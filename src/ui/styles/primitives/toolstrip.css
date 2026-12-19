@@ -1,0 +1,32 @@
+/**
+ * ToolStrip：28px 工具条容器，溢出时换行（不出现横向滚动条）。
+ *
+ * 供调用方使用的两个类：
+ * - `.al-toolstrip__group`：把一组按钮包成 flex 行，组内间隙 6px；
+ * - `.al-toolstrip__sep`：组间分隔线，1px 宽、16px 高、色 --color-border。
+ */
+.al-toolstrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+  min-height: var(--toolstrip-h);
+  padding: 0 var(--space-2);
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+/* 调用方使用：按钮组容器 */
+.al-toolstrip__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+/* 调用方使用：组间分隔线 */
+.al-toolstrip__sep {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: var(--color-border);
+}

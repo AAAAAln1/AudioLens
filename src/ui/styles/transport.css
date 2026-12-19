@@ -1,0 +1,203 @@
+/**
+ * 底部传输条：传输键、时间码、定位、A/B、速率、监听音量、表桥与响度读数。
+ */
+.transport {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+  padding: 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.transport__group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.transport__label {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.transport__play {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.transport__spacer {
+  flex: 1 1 auto;
+}
+
+.transport__bridge {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 170px;
+}
+
+.transport__scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+}
+
+.transport > * {
+  flex-shrink: 0;
+}
+.transport .al-timecode__selection {
+  display: none;
+}
+.transport .tray__body {
+  bottom: 100%;
+  top: auto;
+  flex-direction: column;
+  align-items: flex-start;
+  width: min(356px, calc(100vw - 24px));
+  max-height: 65vh;
+}
+.transport .tray__body .transport__group {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.transport .al-loudness {
+  flex: none;
+  white-space: nowrap;
+  grid-template-columns: auto auto;
+  gap: 12px;
+}
+.transport .al-loudness__cell {
+  gap: 0;
+}
+.transport .al-loudness__reading,
+.transport .al-loudness__label,
+.transport .al-loudness__unit {
+  line-height: 18px;
+  white-space: nowrap;
+}
+.transport .al-loudness__label {
+  letter-spacing: 0;
+}
+.transport .al-meter__label {
+  line-height: 10px;
+}
+.transport__scale {
+  line-height: 12px;
+  font-size: 11px;
+  padding-left: 12px;
+}
+.transport .transport__play {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.transport .al-segmented {
+  height: auto;
+}
+.transport [role="group"] .al-segmented__item:first-child,
+.track-origin {
+  color: var(--color-signal-original);
+}
+.transport [role="group"] .al-segmented__item:last-child {
+  color: var(--color-signal-processed);
+}
+.transport [role="group"] .al-segmented__item[aria-checked="true"] {
+  box-shadow: inset 0 -2px currentColor;
+}
+.transport [role="group"] .al-segmented__item:last-child[aria-checked="true"] {
+  box-shadow:
+    inset 0 -1px currentColor,
+    inset 0 -3px var(--color-inset),
+    inset 0 -4px currentColor;
+}
+.bridge-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.bridge-compact {
+  display: none;
+}
+.transport .transport__label {
+  white-space: nowrap;
+}
+.transport #transport-volume {
+  max-width: 190px;
+}
+@media (min-width: 1440px) {
+  .transport .al-timecode__selection {
+    display: inline;
+  }
+}
+@media (max-width: 1120px) {
+  .bridge-group {
+    display: none;
+  }
+  .bridge-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+@media (max-width: 899px) {
+  .transport {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 44px 44px;
+    gap: 2px 6px;
+    padding: 0 6px;
+  }
+  .transport__spacer {
+    display: none;
+  }
+  .transport .transport__group {
+    gap: 2px;
+  }
+  .transport__time {
+    justify-self: end;
+  }
+  .transport .al-timecode__position {
+    font-size: 18px;
+  }
+  .transport .al-timecode__duration {
+    font-size: 12px;
+  }
+  .transport .tray {
+    justify-self: end;
+  }
+  .transport .transport__play {
+    height: 44px;
+    width: 44px;
+  }
+  .transport [role="group"] {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .transport .tray {
+    grid-row: 2;
+    grid-column: 2;
+  }
+  .transport .al-segmented__item {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 380px) {
+  .transport .al-timecode {
+    white-space: normal;
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    line-height: 20px;
+  }
+  .transport .al-timecode__separator {
+    display: none;
+  }
+  .transport .al-timecode__position {
+    line-height: 21px;
+  }
+}

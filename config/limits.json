@@ -1,0 +1,18 @@
+{
+  "maxChannels": 2,
+  "minSampleRate": 8000,
+  "maxSampleRate": 192000,
+  "maxVideoBytes": 1073741824,
+  "maxTurns": 4,
+  "maxToolCalls": 8,
+  "maxRetries": 2,
+  "maxPresetBytes": 1048576,
+  "maxJsonDepth": 8,
+  "memoryBudgetBytes": 0,
+  "memoryBudgetRatio": 0.6,
+  "requiredCopies": 4,
+  "chunkSamples": 96000,
+  "crossfadeSamples": 2048,
+  "visualCacheChunks": 64,
+  "longAudioWarnSeconds": 300
+}

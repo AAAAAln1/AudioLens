@@ -1,0 +1,181 @@
+.agent-stage {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.agent-stage__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text);
+  font-size: var(--text-label);
+}
+
+.agent-stage__time {
+  color: var(--color-accent);
+  font: var(--weight-medium) var(--text-body) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.agent-stage .stage-dots {
+  flex: none;
+  gap: 2px;
+}
+
+.agent-stage .stage-dots i {
+  width: 6px;
+}
+
+.agent-stage__label {
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ 快捷模板 */
+.agent-zone__templates {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* ------------------------------------------------------------------ 输入区 */
+.agent-zone__input {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: var(--control-h-md);
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.agent-zone__input-label {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.agent-zone__textarea {
+  flex: 1 1 auto;
+  min-height: 56px;
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-inset);
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+  resize: none;
+}
+
+.agent-zone__textarea::placeholder {
+  color: var(--color-text-disabled);
+}
+
+.agent-zone__textarea:disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.agent-zone__dialog-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+}
+
+.agent-zone__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1-5);
+}
+
+/* ------------------------------------------------------------------ 补丁建议条 */
+.agent-patch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1-5) var(--space-2);
+  padding: var(--space-1-5) var(--space-2);
+  border-top: 1px solid var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.agent-patch-bar__title {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.agent-patch-bar__diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-patch-bar__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.agent-patch-bar__old {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+}
+
+.agent-patch-bar__arrow {
+  color: var(--color-text-muted);
+}
+
+.agent-patch-bar__new {
+  color: var(--color-signal-processed);
+  font-family: var(--font-mono);
+}
+
+.agent-patch-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ 独立确认卡 */
+.agent-approval {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-raised);
+}
+
+.agent-approval__table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.agent-approval__table th,
+.agent-approval__table td {
+  padding: 2px var(--space-1);
+  border-bottom: 1px solid var(--color-border-subtle);
+  text-align: left;
+}
+
+.agent-approval__evaluation {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}

@@ -1,0 +1,288 @@
+@import "./models.css";
+
+.settings-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-overlay);
+}
+
+.al-dialog.settings-dialog {
+  display: flex;
+  width: min(640px, 100%);
+  max-height: 94vh;
+  padding: 8px 10px 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-panel);
+  box-shadow:
+    0 20px 72px #03051c90,
+    inset 0 2px #838eff30;
+}
+.settings-dialog .al-dialog__header {
+  justify-content: flex-start;
+  height: 48px;
+}
+.settings-dialog .al-dialog__header > .studio-cat {
+  width: 30px;
+  height: 29px;
+}
+.settings-dialog .al-dialog__header .al-dialog__close:last-child {
+  margin-left: auto;
+}
+.settings-dialog .al-dialog__header .al-dialog__title {
+  font-size: 18px;
+}
+.settings-dialog .al-dialog__header.model-header {
+  height: 82px;
+  margin: -8px -10px 5px;
+  padding-inline: 15px 21px;
+  border-bottom: 1px solid var(--color-border);
+  background: radial-gradient(ellipse 42% 120% at 74% 100%, #7551ff65, transparent), var(--color-panel);
+}
+.model-header .settings-dialog__heading {
+  display: grid;
+  gap: 5px;
+}
+.model-header .settings-dialog__heading .al-dialog__title {
+  font-size: 20px;
+  margin: 0;
+}
+.model-header .settings-dialog__heading small {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.model-header__scene {
+  position: relative;
+  align-self: flex-end;
+  width: 52%;
+  max-width: 314px;
+  height: 100%;
+  margin-left: auto;
+}
+.model-header__scene > svg:first-child {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+}
+.model-header__scene .studio-cat {
+  position: absolute;
+  bottom: 3px;
+  left: 58%;
+  width: 70px;
+  transform: translateX(-50%);
+}
+.model-header__scene[data-state="error"] .model-header__peak {
+  stroke: var(--color-status-error);
+}
+@media (max-height: 810px) {
+  .settings-dialog .al-dialog__header.model-header {
+    height: 66px;
+    margin-bottom: 0;
+  }
+  .model-header__scene {
+    max-width: 252px;
+  }
+  .model-header__scene .studio-cat {
+    width: 58px;
+  }
+}
+@media (max-width: 560px) {
+  .settings-dialog .al-dialog__header.model-header {
+    height: 64px;
+    padding-inline: 6px;
+    margin-inline: -2px;
+    gap: 4px;
+  }
+  .model-header .settings-dialog__heading .al-dialog__title {
+    font-size: 16px;
+  }
+  .model-header .settings-dialog__heading small {
+    font-size: 10px;
+  }
+  .model-header__scene {
+    flex: 1;
+    max-width: 122px;
+    align-self: center;
+    height: 45px;
+  }
+  .model-header__scene .studio-cat {
+    width: 42px;
+  }
+}
+@media (max-width: 355px) {
+  .model-header__scene {
+    display: none;
+  }
+}
+.settings-dialog .al-dialog__body.model-body {
+  padding-bottom: 0;
+}
+.settings-dialog .model-body .model-form__footer {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-panel);
+}
+@media (min-width: 860px) {
+  .al-dialog.settings-dialog--editor {
+    width: min(900px, 100%);
+    padding: 0;
+  }
+  .settings-dialog--editor .al-dialog__header.model-header {
+    height: 64px;
+    margin: 0;
+    padding-inline: 17px;
+    background: var(--color-panel);
+    border-bottom-color: var(--color-border-subtle);
+  }
+  .settings-dialog--editor .model-header__scene {
+    display: none;
+  }
+  .model-header .settings-dialog__heading {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 16px;
+  }
+  .model-header .settings-dialog__heading .al-dialog__title {
+    font-size: 17px;
+  }
+  .model-header .settings-dialog__heading small {
+    border-left: 1px solid var(--color-border);
+    padding-left: 16px;
+    color: var(--color-text-muted);
+  }
+  .settings-dialog--editor .al-dialog__body.model-body {
+    padding: 0;
+  }
+  .model-editor.model-form {
+    grid-template-columns: 30% minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    padding: 0;
+    gap: 0;
+  }
+  .model-editor fieldset {
+    padding: 25px 28px 18px;
+    align-content: center;
+  }
+  .model-editor .model-form__footer {
+    margin-inline: 28px;
+    padding: 20px 0 22px;
+  }
+  .model-editor .model-form__actions {
+    gap: 8px;
+  }
+  .model-editor .model-form__actions button {
+    padding-inline: 12px;
+  }
+  .model-editor .model-editor__note {
+    margin-right: 8px;
+  }
+}
+@media (min-width: 860px) and (max-height: 810px) {
+  .settings-dialog--editor .al-dialog__header.model-header {
+    height: 52px;
+  }
+  .model-editor fieldset {
+    padding-block: 15px;
+  }
+  .model-editor .model-form__footer {
+    padding-block: 12px 14px;
+  }
+}
+.settings-dialog .al-dialog__footer {
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border);
+}
+.settings-dialog .al-dialog__body {
+  padding-block: 8px;
+}
+.settings-dialog .settings-dialog__hint {
+  margin: 10px 0 0;
+}
+
+.settings-dialog__header {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-dialog__title {
+  font-size: 18px;
+}
+
+.settings-dialog__field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.settings-dialog__label {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.settings-dialog__input {
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel);
+}
+
+.settings-dialog__hint {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.settings-dialog__error {
+  color: var(--color-status-error);
+  font-size: 13px;
+}
+
+.settings-dialog__saved {
+  color: var(--color-status-ok);
+  font-size: 13px;
+}
+
+.settings-dialog__section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+}
+
+.settings-dialog__subtitle {
+  font-size: 14px;
+}
+
+.settings-dialog__list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  font-size: 13px;
+}
+
+.settings-dialog__list dt {
+  color: var(--color-text-muted);
+}
+
+.settings-dialog__list dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

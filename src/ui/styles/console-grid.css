@@ -1,0 +1,488 @@
+.console--wide-task .agent-zone__templates,
+.console__right--mobile .agent-zone__templates {
+  flex-wrap: wrap;
+  max-height: calc(var(--hit-min) + 12px);
+  overflow-y: auto;
+}
+.console--wide-task .agent-zone__templates button,
+.console__right--mobile .agent-zone__templates button {
+  flex: none;
+}
+.console--wide-task .agent-zone__input,
+.console__right--mobile .agent-zone__input {
+  min-height: 96px !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px;
+}
+.console--wide-task .agent-zone__input-label,
+.console__right--mobile .agent-zone__input-label {
+  grid-column: 1/-1;
+}
+.console--wide-task .agent-zone__header,
+.console__right--mobile .agent-zone__header {
+  height: var(--hit-min);
+}
+.console__right--mobile .agent-zone__textarea {
+  font-size: 16px;
+}
+.console--wide-task .agent-chips,
+.console__right--mobile .agent-chips {
+  max-height: 54px;
+  overflow-y: auto;
+}
+.console__right--mobile .agent-zone__header button {
+  width: 44px;
+  height: 44px;
+}
+.agent-zone__actions {
+  min-width: 0;
+}
+.sidebar > .al-panel,
+.sidebar__nav {
+  order: 2;
+}
+.sidebar__nav {
+  order: -2;
+}
+.sidebar > .al-panel:nth-of-type(3) {
+  order: -3;
+}
+.sidebar > .al-panel:nth-of-type(4) {
+  order: -1;
+}
+.sidebar__footer {
+  order: 3;
+}
+.sidebar__nav {
+  display: flex;
+  flex-flow: row wrap;
+}
+.sidebar__nav-item {
+  width: auto;
+  min-height: 28px;
+}
+.sidebar__info-row dd {
+  min-width: 0;
+}
+.sidebar__chain {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.sidebar .sidebar__chain-item {
+  min-height: 26px;
+}
+.sidebar__chain li {
+  min-width: 0;
+}
+.sidebar .al-panel__title {
+  color: var(--color-text);
+  font-size: 14px;
+}
+.sidebar__info-row:first-child dd {
+  font-size: 16px;
+}
+.agent-zone .agent-zone__header {
+  height: max(36px, var(--hit-min));
+  padding: 0 12px;
+}
+.agent-zone .agent-zone__title {
+  font-size: 16px;
+}
+.console__right .agent-zone__empty {
+  border: none;
+  text-align: left;
+  line-height: 1.7;
+}
+.agent-zone__scroll {
+  min-width: 0;
+}
+.al-segmented {
+  height: auto;
+  min-height: var(--hit-min);
+  padding: 0;
+  border: none;
+}
+.al-segmented__item {
+  min-height: var(--hit-min);
+}
+.al-icon-button[aria-disabled="true"] {
+  opacity: 1;
+  color: var(--color-text-disabled);
+}
+@media (pointer: coarse) {
+  button:not(.console__rail-toggle),
+  .al-segmented .al-segmented__item {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .console .workbench__mobile-nav-item {
+    flex: 1;
+    padding: 0 4px;
+  }
+  .console__right--mobile .agent-zone__input {
+    padding: 4px 8px;
+  }
+  .agent-zone__templates .al-button {
+    min-width: max-content;
+  }
+  .panel-separator--vertical:after {
+    content: "";
+    position: absolute;
+    inset: 0 -3px;
+  }
+  .panel-separator--horizontal:after {
+    content: "";
+    position: absolute;
+    inset: -3px 0;
+  }
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .parameter-panel__rack {
+    grid-template-columns: repeat(2, minmax(280px, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .parameter-panel__rack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.view--diagnosis > .view__actions {
+  justify-content: flex-end;
+}
+.view--diagnosis > .view__header:empty {
+  display: none;
+}
+.console__view {
+  overflow-anchor: none;
+}
+.console__view > .view {
+  grid-template-columns: minmax(0, 1fr);
+}
+.view--diagnosis > .view__header {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+.console--audio .view--diagnosis {
+  gap: 8px;
+}
+.console--audio .view--verify {
+  gap: 12px;
+}
+.view--verify .ab-player__controls {
+  flex: 1 1 225px;
+  margin: 0;
+}
+.view--verify .ab-player__match {
+  margin: 0;
+}
+.ab-player__track-button {
+  --ink: var(--color-signal-original);
+}
+.ab-player__track-button:last-child {
+  --ink: var(--color-signal-processed);
+  border-bottom: 3px double var(--ink);
+}
+.ab-player__track-button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--color-inset);
+  border-color: var(--ink);
+}
+.ab-player__track-button[aria-pressed="false"] {
+  color: var(--ink);
+}
+.view--verify .verify-match {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+.view--verify .ab-player__tracks {
+  order: -1;
+}
+@media (max-width: 899px) {
+  .console--solo .task-heading {
+    max-width: 100%;
+  }
+  .console--solo .guide-hint__text {
+    overflow-wrap: anywhere;
+  }
+  .console--solo .task-heading .guide-hint {
+    min-width: 44px;
+  }
+  .console--solo .console__context {
+    flex: none;
+  }
+  .console--solo .guide-hint .al-icon-button {
+    flex: none;
+  }
+}
+.console--solo .console__view {
+  margin-right: 0;
+}
+.console__view > *,
+.view > * {
+  min-width: 0;
+}
+.console__view .parameter-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+.console__view .parameter-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+.console__view .parameter-panel__section {
+  grid-template-columns: minmax(0, 1fr);
+}
+.console__view .parameter-panel__grid {
+  min-width: 0;
+}
+.console__view .al-panel__body {
+  min-width: 0;
+}
+.console__view .al-panel {
+  min-width: 0;
+}
+.console__view .parameter-panel__actions {
+  z-index: 10;
+}
+.console__view .parameter-panel__rack > * {
+  min-width: 0;
+}
+.console__view .parameter-panel__l1 {
+  min-width: 0;
+}
+.agent-zone--drawer,
+.agent-zone--drawer > * {
+  min-width: 0;
+}
+.agent-zone--drawer .agent-zone__templates {
+  padding: 4px;
+  gap: 4px;
+}
+.agent-zone--drawer .agent-zone__actions {
+  gap: 4px;
+  align-content: center;
+}
+.agent-zone--drawer .agent-zone__textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.agent-zone--drawer .agent-zone__input .al-button {
+  padding: 0 6px;
+}
+.agent-zone--drawer .agent-zone__actions .al-button[aria-disabled="true"] {
+  border-style: dashed;
+}
+.agent-zone--drawer .agent-zone__input .al-button--danger[aria-disabled="true"] {
+  display: none;
+}
+.agent-zone--drawer .agent-zone__controls .al-switch {
+  min-height: 22px;
+}
+.agent-zone--drawer .agent-zone__scroll {
+  flex-basis: 60px;
+}
+.agent-zone--drawer > .panel-separator {
+  display: none;
+}
+.console__right--mobile .agent-zone__header {
+  height: 44px;
+}
+.agent-zone--drawer .agent-zone__templates .al-button {
+  min-height: 44px;
+}
+.agent-zone__scroll > * {
+  flex: none;
+}
+.console .console__left {
+  max-height: 100%;
+}
+.console .console__right {
+  min-width: 0;
+}
+.console--wide-task .agent-zone__textarea {
+  min-width: 0;
+  width: 100%;
+}
+.console--wide-task .agent-zone__input .al-button {
+  padding-inline: 6px;
+}
+.console--wide-task .agent-zone__scroll {
+  flex-basis: 50px;
+}
+.console .al-switch {
+  min-height: 18px;
+}
+.al-switch--on {
+  background: var(--color-selected);
+}
+.al-switch--on .al-switch__thumb {
+  transform: translateX(calc(var(--control-h-md) - 16px));
+}
+.al-switch--sm.al-switch--on .al-switch__thumb {
+  transform: translateX(calc(var(--control-h-sm) - 14px));
+}
+.console--audio .console__center > .agent-patch-bar {
+  padding: 4px 8px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--color-border-strong);
+  background: var(--color-panel);
+}
+.agent-patch-bar .agent-patch-bar__diff {
+  display: none;
+}
+.agent-patch-bar .agent-patch-bar__title {
+  font-size: 12px;
+}
+.console__center > .error-banner {
+  z-index: 42;
+}
+.console--wide-task .agent-zone__input {
+  padding-block: 2px;
+}
+.console--wide-task .agent-chips {
+  max-height: 26px;
+}
+.console--wide-task .agent-zone__templates {
+  max-height: 34px;
+}
+.console--wide-task .agent-zone__input-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.console--wide-task .agent-zone__input {
+  min-height: 64px !important;
+}
+.agent-zone--drawer .agent-zone__actions {
+  max-width: 100%;
+}
+.console--solo .agent-zone--drawer {
+  overflow-y: auto;
+}
+.console--solo .agent-zone__scroll {
+  min-height: 92px;
+}
+.console--solo .agent-zone--drawer .agent-zone__header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-panel);
+}
+.console--solo .agent-zone--drawer .agent-zone__input {
+  position: sticky;
+  bottom: 0;
+  background: var(--color-panel);
+}
+.console--solo .console__menu-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.console--wide-task .agent-zone {
+  overflow: auto;
+}
+.console__center > .agent-patch-bar .agent-patch-bar__actions {
+  margin-left: auto;
+}
+@media (max-width: 430px) {
+  .agent-patch-bar .agent-patch-bar__title {
+    max-width: 116px;
+  }
+  .agent-patch-bar .agent-patch-bar__actions .al-button {
+    padding-inline: 5px;
+  }
+}
+.menu-pocket {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  color: var(--color-text);
+  border: 0;
+  width: 44px;
+  height: 44px;
+}
+.console__menu--sheet {
+  position: relative;
+  z-index: 42;
+}
+.console__menu--sheet .console-menu--sheet {
+  display: block;
+  position: absolute;
+  top: 44px;
+  left: 4px;
+  background: var(--color-panel);
+  padding: 0;
+  width: 90px;
+  box-shadow: 1px 0 0 var(--color-border-strong);
+}
+.console-menu--sheet:nth-of-type(2) {
+  top: 88px;
+}
+.console-menu--sheet:nth-of-type(3) {
+  top: 132px;
+}
+.console-menu--sheet:nth-of-type(4) {
+  top: 176px;
+}
+.console-menu--sheet:nth-of-type(5) {
+  top: 220px;
+}
+.console-menu--sheet:nth-of-type(6) {
+  top: 264px;
+}
+.console-menu--sheet .console-menu__trigger {
+  width: 100%;
+  height: 44px;
+}
+.console-menu--sheet .console-menu__list {
+  position: fixed;
+  left: 94px;
+  right: 8px;
+  top: 44px;
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+}
+.console-menu--sheet .console-menu__item {
+  min-height: 44px;
+  height: auto;
+}
+.console--solo .console__menu .al-icon-button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.console--solo .console__menu .al-icon-button--24 {
+  width: 44px;
+  height: 44px;
+}
+.console--solo .console__menu .console__menu-file {
+  max-width: none;
+}
+.console__menu-agent:has(.console__menu-badge) {
+  gap: 2px;
+}
+.console__menu .console__menu-badge {
+  position: static;
+  order: -1;
+  pointer-events: none;
+}
+.console__menu .console__menu-file {
+  min-width: 0;
+}
+.sidebar .sidebar__info-row dd[data-testid="capacity-label"] {
+  white-space: normal;
+  line-height: 18px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.sidebar__info-row:first-child dd:focus {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.console__right .agent-zone__scroll .agent-pending__new {
+  color: var(--color-source-model);
+}
+.console__right--mobile .agent-zone__header {
+  min-height: 46px;
+}

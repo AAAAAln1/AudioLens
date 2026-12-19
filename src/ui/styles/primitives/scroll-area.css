@@ -1,0 +1,27 @@
+/**
+ * ScrollArea：细滚动条的可滚动区域（仅视图主体、左栏、Agent 消息区可滚动）。
+ */
+.al-scroll {
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.al-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.al-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.al-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.al-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-strong);
+}

@@ -1,0 +1,471 @@
+/* 新手路径沿用首页的夜景，切到专业模式或收起后复用紧凑摘要。 */
+.console--focused .diagnosis-stage .diagnosis-overview {
+  --edge: clamp(24px, 3vw, 64px);
+  --panorama: clamp(148px, 18.5vh, 192px);
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  grid-template-columns: clamp(165px, 20vw, 338px) 1fr minmax(375px, 32vw);
+  align-content: center;
+  justify-items: start;
+  min-height: var(--panorama);
+  gap: 2vw;
+  padding: 10px var(--edge) 10px 0;
+  overflow: hidden;
+  background:
+    linear-gradient(90deg, transparent 7%, #0b0c2455 15%, #0b0c24ed 23%, #0b0c24 46%, #0b0c24b3 75%, #0b0c24e6),
+    var(--night-sky) -25vw 52% / 48vw auto no-repeat,
+    var(--night-sky) right 79% / 68% auto no-repeat,
+    #090a1d;
+  border-bottom: 2px solid #444777;
+}
+.diagnosis-overview .diagnosis-stage__art {
+  position: relative;
+  width: 94%;
+  justify-self: center;
+  height: calc(var(--panorama) - 20px);
+  margin: 0 0 -6px;
+  background-position: center bottom;
+  filter: drop-shadow(5px 0 #05071b);
+}
+.diagnosis-overview .diagnosis-stage__art:not([data-state="HEALTHY"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  animation: scan-in 680ms steps(5) both;
+}
+@keyframes scan-in {
+  0%,
+  42% {
+    clip-path: polygon(0 16%, 100% 16%, 100% 24%, 0 24%, 0 61%, 100% 61%, 100% 66%, 0 66%);
+    transform: translateX(-14px);
+    filter: hue-rotate(50deg);
+  }
+  54%,
+  72% {
+    clip-path: inset(52% 0 34%);
+    transform: translateX(8px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+}
+.diagnosis-stage__toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  min-height: 30px;
+  border: none;
+  color: var(--color-text-muted);
+  background: transparent;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.diagnosis-stage__toggle::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.diagnosis-stage__toggle:hover {
+  color: var(--color-accent);
+  border-color: currentColor;
+}
+.diagnosis-stage__toggle[aria-expanded="true"]::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.console--focused .diagnosis-overview .diagnosis-summary {
+  position: relative;
+  min-width: 0;
+}
+.console .diagnosis-stage .diagnosis-overview .diagnosis-stage__label {
+  margin-bottom: 8px;
+  font-size: 15px;
+}
+.console .diagnosis-stage .diagnosis-overview .view__card-title {
+  font-size: clamp(25px, 2.75vw, 46px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-shadow: 0 4px #444580;
+}
+.diagnosis-overview .diagnosis-summary__effect {
+  color: #78eeff;
+  text-shadow: 0 4px #235787;
+}
+.console .diagnosis-stage .diagnosis-overview .diagnosis-summary__counts {
+  margin-top: 10px;
+  font-size: 16px;
+  gap: 6px 20px;
+}
+.console .diagnosis-stage .diagnosis-overview .diagnosis-summary__count,
+.console .diagnosis-stage .diagnosis-overview .diagnosis-summary__total {
+  font-size: inherit;
+}
+.diagnosis-stage .diagnosis-overview .diagnosis-view__controls {
+  margin: 0;
+  justify-self: end;
+  align-items: flex-end;
+  gap: 17px;
+}
+.diagnosis-stage .diagnosis-overview .diagnosis-view__keys {
+  gap: 22px;
+  margin-bottom: 5px;
+}
+.console .diagnosis-stage .diagnosis-overview .diagnosis-view__keys .al-button--primary {
+  width: clamp(182px, 15vw, 228px);
+  font-size: 19px;
+}
+.console .diagnosis-stage .diagnosis-overview .diagnosis-view__keys .al-button--secondary {
+  background: #25264c;
+}
+.console--focused .diagnosis-overview .guide-tour--docked {
+  width: auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 9px;
+}
+.console--focused .diagnosis-overview .guide-tour__body {
+  font-size: 15px;
+  order: -1;
+  flex-basis: auto;
+}
+.console--focused .diagnosis-overview .guide-tour__counter {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.console--focused .diagnosis-overview .guide-tour__actions {
+  gap: 6px;
+}
+.console--focused .diagnosis-overview .guide-tour__actions .al-button {
+  font-size: 14px;
+}
+.console--focused .diagnosis-overview .guide-tour__actions .al-button:last-child {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.console .guide-tour--docked .guide-tour__actions .al-button:not(:last-child) {
+  font: 500 20px/1 var(--font-mono);
+  min-width: 30px;
+  color: var(--color-text-muted);
+}
+.console .guide-tour--docked [data-testid="guide-tour-skip"] {
+  order: 2;
+}
+.console--focused .diagnosis-stage .diagnosis-summary__distribution,
+.console--focused .diagnosis-stage .diagnosis-summary__total {
+  display: none;
+}
+.console--focused .diagnosis-stage .diagnosis-summary__counts {
+  color: var(--color-text-secondary);
+}
+.console--focused .diagnosis-stage .diagnosis-summary__count:nth-last-child(3) {
+  color: var(--color-text);
+}
+.console--focused .diagnosis-stage .diagnosis-summary__count:last-child {
+  color: var(--color-text-secondary);
+}
+.console--focused .diagnosis-stage .diagnosis-stage__label span:first-child {
+  color: var(--color-signal-original);
+}
+.console--focused .diagnosis-summary.guide-target .diagnosis-stage__label::before {
+  display: none;
+}
+.console--focused .console__center .audio-workbench__plot .waveform__readout,
+.console--focused .console__center .audio-workbench__plot .spectrogram__readout {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+/* 分析区共用一次滚动，避免诊断结果落在只能滚动几行的窗口里。 */
+.console--focused .console__center {
+  grid-area: 1/2/3/4;
+  grid-template-columns: minmax(0, 1fr);
+  --report-row: clamp(66px, 9vh, 90px);
+  grid-template-rows: max(236px, calc(100% - var(--report-row) + var(--display-offset))) auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-padding: 16px;
+}
+.console--focused .console__center > .audio-workbench,
+.console--focused .console__center > .agent-patch-bar,
+.console--focused .console__center > .error-banner,
+.console--focused .console__center > .console__notice {
+  grid-area: 1/1;
+}
+.console--focused .console__center > .audio-workbench {
+  align-self: stretch;
+  min-height: 0;
+  border: 0;
+}
+.console--focused .console__center .audio-workbench__plot {
+  flex: 1 1 0;
+}
+.console--focused .console__center > .console__view .view--diagnosis {
+  row-gap: 0;
+}
+.console--focused .console__center > .console__view .view--diagnosis > .al-panel {
+  margin-top: 16px;
+}
+.diagnosis-link {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: var(--color-text);
+  font-size: 16px;
+  min-height: var(--report-row);
+}
+.diagnosis-link__title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--color-text-secondary);
+}
+.diagnosis-link__title::before {
+  content: "";
+  width: 28px;
+  height: 28px;
+  background: var(--diagnosis-icon) center/contain no-repeat;
+  image-rendering: pixelated;
+}
+.diagnosis-link__action {
+  display: inline-flex;
+  gap: 10px;
+  color: var(--color-signal-original);
+  font-weight: 600;
+}
+.diagnosis-link:hover .diagnosis-link__action {
+  text-decoration: underline;
+}
+.diagnosis-link:hover .diagnosis-link__action span {
+  transform: translateY(3px);
+}
+.console--focused .console__center .diagnosis-link:focus-visible {
+  outline-offset: -4px;
+}
+.console--focused .console__center > .console__view {
+  grid-area: 2/1;
+  padding-top: 0;
+  overflow: visible;
+  margin: 0;
+}
+.console--focused .sidebar .sidebar__actions {
+  display: flex;
+}
+.console--focused .sidebar .sidebar__actions [data-testid="reset-demo"] {
+  height: 32px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  justify-content: flex-start;
+}
+.console--focused .sidebar .sidebar__actions [data-testid="reset-demo"]::before {
+  content: "↺";
+  font-size: 19px;
+}
+.console--focused .sidebar > .al-panel:first-of-type {
+  order: 3;
+}
+.console--focused .sidebar .sidebar__footer {
+  display: grid;
+  grid-template-columns: auto auto;
+  padding-block: 10px;
+}
+.console--focused .sidebar .sidebar__footer .al-button {
+  padding: 0 2px;
+  font-size: 13px;
+}
+.console--focused .sidebar .sidebar__footer .sidebar__hint {
+  grid-column: 1/-1;
+  text-align: center;
+}
+.console--focused .sidebar .sidebar__nav .sidebar__nav-item {
+  height: clamp(42px, 5.7vh, 58px);
+}
+.console--focused .sidebar .sidebar__nav .sidebar__nav-item:last-child {
+  height: 32px;
+}
+.console--focused .sidebar .sidebar__nav {
+  padding-bottom: 10px;
+}
+.console--focused .sidebar .sidebar__session .al-panel__body {
+  padding-bottom: 10px;
+}
+.console--focused .console__center .audio-workbench {
+  margin-inline: clamp(16px, 2.4vw, 48px);
+}
+.console--focused .console__center .console__view {
+  padding-inline: clamp(16px, 2.4vw, 48px);
+}
+.console--focused .console__center .audio-workbench .audio-workbench__plot {
+  border: 0;
+  position: relative;
+  padding: 18px 22px;
+  gap: 14px;
+  background: var(--color-inset);
+  box-shadow:
+    inset 0 0 0 6px var(--color-raised),
+    inset 0 0 0 8px var(--color-canvas),
+    0 3px var(--color-border),
+    0 -2px var(--color-border-strong);
+}
+.console--focused .audio-workbench__plot--composite .waveform,
+.console--focused .audio-workbench__plot--composite .spectrogram {
+  flex: 1 1 0;
+}
+.console--focused .console__center :is(.waveform__title, .spectrogram__title) {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.025em;
+}
+.console--focused .console__center .audio-workbench__toolbar {
+  height: var(--toolstrip-h);
+}
+.console--focused .console__body {
+  --toolstrip-h: clamp(58px, 8vh, 80px);
+}
+.console--focused .console__center .audio-workbench__toolbar > .al-segmented {
+  padding: 5px;
+  gap: 3px;
+  background: var(--color-inset);
+  box-shadow:
+    inset 0 2px var(--color-border-subtle),
+    0 1px var(--color-border);
+}
+.console--focused .audio-workbench__toolbar .tray summary {
+  font-size: 15px;
+  height: 36px;
+  color: var(--color-text-secondary);
+}
+.console--focused .audio-zoom {
+  margin-left: auto;
+  margin-right: 20px;
+}
+.console--focused .audio-zoom .al-icon-button {
+  width: 34px;
+  height: 34px;
+  background: var(--color-raised);
+  border-bottom: 3px solid var(--color-border);
+}
+.console--focused .audio-workbench__zoom {
+  font-size: 15px;
+  color: var(--color-text);
+}
+.console--focused .console__center .waveform__header {
+  min-height: 24px;
+}
+.console--focused .console__transport {
+  min-height: clamp(64px, 8vh, 80px);
+}
+.console--focused .console__transport .transport .al-icon-button {
+  min-width: 40px;
+  height: 38px;
+  box-shadow:
+    inset 0 2px #ffffff32,
+    0 4px var(--color-border),
+    0 6px var(--color-inset);
+}
+.console--focused .console__transport .transport .transport__play {
+  width: 68px;
+  box-shadow:
+    inset 0 3px #ffffff52,
+    0 4px #287994,
+    0 6px #05071b;
+}
+.console--focused .console__transport .transport .al-icon-button:enabled:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px #0003;
+}
+.console--focused .console__transport .transport__scale {
+  font-size: 12px;
+}
+@media (max-height: 790px) {
+  .console .diagnosis-stage .diagnosis-overview .diagnosis-summary__counts {
+    margin-top: 8px;
+  }
+  .console--focused .diagnosis-stage .diagnosis-view__keys .al-button {
+    height: 46px;
+  }
+  .diagnosis-stage .diagnosis-overview .diagnosis-view__controls {
+    gap: 10px;
+  }
+  .console--focused .console__center .audio-workbench .audio-workbench__plot {
+    padding: 11px 18px;
+    gap: 8px;
+  }
+}
+@media (max-width: 1199px) {
+  .console--focused .diagnosis-stage .diagnosis-overview {
+    grid-template-columns: 17vw 1fr 36vw;
+    padding-inline-end: 2vw;
+  }
+  .console .diagnosis-stage .diagnosis-overview .diagnosis-summary__counts {
+    gap: 6px 9px;
+    font-size: 14px;
+  }
+  .console .diagnosis-stage .diagnosis-overview .diagnosis-view__keys .al-button--primary {
+    width: 156px;
+    font-size: 16px;
+  }
+  .console .diagnosis-stage .diagnosis-overview .diagnosis-stage__label {
+    gap: 7px;
+    font-size: 14px;
+  }
+  .diagnosis-stage__toggle {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .console--focused .diagnosis-view__controls .guide-tour--docked {
+    gap: 2px 8px;
+  }
+  .console--focused .diagnosis-stage .view__actions:not(.diagnosis-overview) .diagnosis-stage__art {
+    display: none;
+  }
+  .console--focused .diagnosis-stage .view__actions:not(.diagnosis-overview) {
+    padding-left: 20px;
+    background: var(--night);
+  }
+  .console--focused .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1299px) {
+  .console--focused .diagnosis-overview .guide-tour__body {
+    font-size: 14px;
+  }
+  .console--focused .diagnosis-overview .guide-tour__actions {
+    gap: 0;
+  }
+  .console--focused .console__transport .transport .al-icon-button {
+    min-width: 32px;
+  }
+  .console--focused .console__transport .transport .transport__play {
+    width: 50px;
+  }
+  .console--focused .console__transport .transport {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 1110px) {
+  .console--focused .view--diagnosis .diagnosis-view__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.console--solo[data-view="diagnosis"] .task-heading .guide-hint {
+  display: none;
+}

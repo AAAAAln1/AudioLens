@@ -1,0 +1,52 @@
+/**
+ * LED 指示灯：busy 以 1Hz 闪烁，reduced-motion 下常亮。
+ */
+
+.al-led {
+  display: inline-block;
+  flex: none;
+  width: var(--led-size);
+  height: var(--led-size);
+  border-radius: var(--radius-xs);
+  background: var(--color-led-off);
+}
+
+/* 设计稿给出的标题处 8px 没有对应令牌 */
+.al-led--8 {
+  width: 8px;
+  height: 8px;
+}
+
+.al-led--on {
+  background: var(--color-led-on);
+}
+
+.al-led--off {
+  background: var(--color-led-off);
+}
+
+.al-led--busy {
+  background: var(--color-status-warn);
+  animation: al-led-blink 1s linear infinite;
+}
+
+.al-led--error {
+  background: var(--color-status-error);
+}
+
+@keyframes al-led-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .al-led--busy {
+    animation: none;
+  }
+}

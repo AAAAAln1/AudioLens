@@ -1,0 +1,48 @@
+/**
+ * 图标按钮：正方形、只含图标；可访问名同时写入 aria-label 与原生 title。
+ */
+
+.al-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-secondary);
+  box-shadow: none;
+  transition: border-color var(--duration-base) linear;
+}
+
+.al-icon-button--24 {
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
+}
+
+.al-icon-button--28 {
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+}
+
+/* 设计稿给出的 32px 边长没有对应令牌 */
+.al-icon-button--32 {
+  width: 32px;
+  height: 32px;
+}
+
+.al-icon-button:not([aria-disabled="true"]):hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.al-icon-button:not([aria-disabled="true"]):active {
+  background: var(--color-active);
+}
+
+.al-icon-button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

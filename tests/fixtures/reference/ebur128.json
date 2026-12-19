@@ -1,0 +1,52 @@
+{
+  "clicks-regular.wav": {
+    "integratedLufs": -26.2,
+    "lra": 0,
+    "truePeakDbtp": -3.7
+  },
+  "clicks-varied.wav": {
+    "integratedLufs": -26.3,
+    "lra": 0.1,
+    "truePeakDbtp": -3.1
+  },
+  "clipped.wav": {
+    "integratedLufs": 0.9,
+    "lra": 0,
+    "truePeakDbtp": 0
+  },
+  "dc-offset.wav": {
+    "integratedLufs": -43.8,
+    "lra": 0,
+    "truePeakDbtp": -30.5
+  },
+  "harsh-bump.wav": {
+    "integratedLufs": -6.3,
+    "lra": 0,
+    "truePeakDbtp": -6.2
+  },
+  "hf-cut.wav": {
+    "integratedLufs": -11.4,
+    "lra": 0,
+    "truePeakDbtp": -6.4
+  },
+  "hot-sine.wav": {
+    "integratedLufs": -3.9,
+    "lra": 0,
+    "truePeakDbtp": -0.9
+  },
+  "mud-bump.wav": {
+    "integratedLufs": -8.3,
+    "lra": 0,
+    "truePeakDbtp": -4.4
+  },
+  "silence.wav": {
+    "integratedLufs": -70,
+    "lra": 0,
+    "truePeakDbtp": null
+  },
+  "sine-1k.wav": {
+    "integratedLufs": -20,
+    "lra": 0,
+    "truePeakDbtp": -17
+  }
+}

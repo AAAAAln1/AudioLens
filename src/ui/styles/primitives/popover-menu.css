@@ -1,0 +1,119 @@
+/**
+ * PopoverMenu：按钮触发器 + listbox 下拉列表。
+ *
+ * 列表底色按设计稿写死 #1B2128（浮层专用表面）；其余尺寸、颜色、层级全部引用令牌。
+ */
+.al-popover-menu {
+  display: inline-flex;
+  position: relative;
+}
+
+.al-popover-menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 96px;
+  height: var(--control-h-md);
+  padding: 0 var(--space-2);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.al-popover-menu__trigger:hover {
+  background: var(--color-hover);
+}
+
+.al-popover-menu__trigger:active {
+  background: var(--color-active);
+}
+
+.al-popover-menu__value {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.al-popover-menu__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.al-popover-menu__list {
+  position: fixed;
+  z-index: var(--z-dropdown);
+  max-height: 320px;
+  margin: 0;
+  padding: var(--space-1) 0;
+  overflow-y: auto;
+  list-style: none;
+  background: #1b2128;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-overlay);
+}
+
+.al-popover-menu__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-h-md);
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  cursor: pointer;
+}
+
+.al-popover-menu__option--two-line {
+  height: 40px;
+}
+
+.al-popover-menu__option:hover,
+.al-popover-menu__option--active {
+  background: var(--color-hover);
+}
+
+.al-popover-menu__option--selected {
+  color: var(--color-accent);
+}
+
+.al-popover-menu__option--disabled {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.al-popover-menu__icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.al-popover-menu__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.al-popover-menu__label,
+.al-popover-menu__description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.al-popover-menu__description {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.al-popover-menu__check {
+  flex: none;
+  color: var(--color-accent);
+}

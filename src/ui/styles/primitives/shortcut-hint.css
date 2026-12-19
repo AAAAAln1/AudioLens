@@ -1,0 +1,16 @@
+/**
+ * 快捷键提示 kbd：高 18px、内边距 0 5px（02 §20，无对应尺寸令牌，按设计稿取值）。
+ */
+.al-kbd {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-inset);
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-micro) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -1,0 +1,52 @@
+/**
+ * 响度读数：3 列 × 2 行；标签与单位用 --text-micro，数值用 --text-readout 等宽。
+ */
+.al-loudness {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1-5) var(--space-3);
+  margin: 0;
+}
+
+.al-loudness--compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.al-loudness__cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.al-loudness__label,
+.al-loudness__unit {
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.04em;
+}
+
+.al-loudness__reading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-0);
+  margin: 0;
+}
+
+.al-loudness__value {
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-readout) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.al-loudness__value--warn {
+  color: var(--color-status-warn);
+}
+
+.al-loudness__value--error {
+  color: var(--color-status-error);
+}
+
+.al-loudness__value--muted {
+  color: var(--color-text-muted);
+}

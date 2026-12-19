@@ -1,0 +1,123 @@
+/**
+ * 步进数值原语：− / + 按钮 + 数字输入框 + 单位。
+ *
+ * 按钮视觉尺寸 20×20，命中区用 ::before 扩到 24×24（触屏 44×44）。
+ */
+.al-stepper {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-h-md);
+  padding: var(--space-1);
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+}
+
+.al-stepper--invalid {
+  border-color: var(--color-status-error);
+}
+
+.al-stepper--disabled {
+  opacity: 0.4;
+}
+
+.al-stepper__button {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-muted);
+}
+
+/* 命中区扩展到 24×24（触屏 44×44） */
+.al-stepper__button::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--hit-min);
+  height: var(--hit-min);
+  margin: calc(var(--hit-min) / -2) 0 0 calc(var(--hit-min) / -2);
+}
+
+@media (pointer: coarse) {
+  .al-stepper__button::before {
+    width: var(--hit-touch);
+    height: var(--hit-touch);
+    margin: calc(var(--hit-touch) / -2) 0 0 calc(var(--hit-touch) / -2);
+  }
+}
+
+.al-stepper__button:hover:not(:disabled) {
+  color: var(--color-text);
+}
+
+.al-stepper__input {
+  min-width: 48px;
+  max-width: 96px;
+  height: 18px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.al-stepper__input::-webkit-outer-spin-button,
+.al-stepper__input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.al-stepper__input:disabled {
+  cursor: not-allowed;
+}
+
+.al-stepper__unit {
+  flex: none;
+  color: var(--color-text-muted);
+  font: var(--text-micro) var(--font-sans);
+}
+
+/* 已修改：输入框下方 4px 来源圆点 */
+.al-stepper--modified::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--radius-pill);
+  background: var(--al-stepper-dot, var(--color-source-default));
+}
+
+.al-stepper--source-default {
+  --al-stepper-dot: var(--color-source-default);
+}
+
+.al-stepper--source-derived {
+  --al-stepper-dot: var(--color-source-derived);
+}
+
+.al-stepper--source-model {
+  --al-stepper-dot: var(--color-source-model);
+}
+
+.al-stepper--source-user {
+  --al-stepper-dot: var(--color-source-user);
+}

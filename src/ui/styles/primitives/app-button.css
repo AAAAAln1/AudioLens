@@ -1,0 +1,134 @@
+/**
+ * 按钮：四种变体与三档尺寸；无阴影、无位移，只过渡背景色。
+ */
+
+.al-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--control-h-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  white-space: nowrap;
+  box-shadow: none;
+  /* 不过渡背景色：禁用 ↔ 可用切换的中间态会削弱文字对比度（axe color-contrast）。 */
+  transition: border-color var(--duration-fast) linear;
+}
+
+.al-button--sm {
+  height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+}
+
+.al-button--lg {
+  gap: var(--space-1-5);
+  height: var(--control-h-lg);
+  padding: 0 var(--space-4);
+  font: var(--weight-strong) var(--text-body) var(--font-sans);
+}
+
+.al-button--block {
+  display: flex;
+  width: 100%;
+}
+
+/* 主按钮：强调色实心 */
+.al-button--primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.al-button--primary:not([aria-disabled="true"]):hover {
+  background: var(--primary-hover);
+}
+
+.al-button--primary:not([aria-disabled="true"]):active {
+  background: var(--primary-active);
+}
+
+/* 次按钮 */
+.al-button--secondary:not([aria-disabled="true"]):hover {
+  background: var(--color-hover);
+}
+
+.al-button--secondary:not([aria-disabled="true"]):active {
+  background: var(--color-active);
+}
+
+/* 幽灵按钮：无边框 */
+.al-button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.al-button--ghost:not([aria-disabled="true"]):hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.al-button--ghost:not([aria-disabled="true"]):active {
+  background: var(--color-active);
+}
+
+/* 危险按钮：只有描边与文字用错误色 */
+.al-button--danger {
+  border-color: var(--color-status-error);
+  background: transparent;
+  color: var(--color-status-error);
+}
+
+.al-button--danger:not([aria-disabled="true"]):hover {
+  background: var(--color-status-error-soft);
+}
+
+.al-button--danger:not([aria-disabled="true"]):active {
+  background: var(--color-status-error-soft);
+}
+
+/* 禁用（loading 等价禁用）：不响应悬停与按下；用不透明配色而非整体透明度，保证文字对比度 */
+.al-button[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.al-button--primary[aria-disabled="true"],
+.al-button--secondary[aria-disabled="true"],
+.al-button--danger[aria-disabled="true"] {
+  border-color: var(--color-border);
+  background: var(--color-raised);
+  color: var(--color-text-muted);
+}
+
+.al-button--ghost[aria-disabled="true"] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+/* 加载：12px 环形进度，1.5px 描边，颜色跟随按钮文字色 */
+.al-button__spinner {
+  flex: none;
+  width: var(--space-3);
+  height: var(--space-3);
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--radius-pill);
+  animation: al-button-spin 1s linear infinite;
+}
+
+@keyframes al-button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.al-button__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

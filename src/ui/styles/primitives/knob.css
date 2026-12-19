@@ -1,0 +1,211 @@
+/**
+ * 旋钮原语：dial（SVG 弧 + 帽 + 指针）+ 读数 + 标签 + 内置提示气泡。
+ *
+ * 颜色经 CSS 自定义属性下发到 SVG，状态只需改写变量。
+ */
+.al-knob {
+  --al-knob-size: var(--knob-md);
+  --al-knob-stroke: 3;
+  --al-knob-track: var(--color-border);
+  --al-knob-value: var(--color-accent);
+  --al-knob-cap-stroke: var(--color-border-strong);
+  --al-knob-cap-fill: var(--color-panel);
+
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.al-knob--sm {
+  --al-knob-size: var(--knob-sm);
+}
+
+.al-knob--lg {
+  --al-knob-size: var(--knob-lg);
+  --al-knob-stroke: 4;
+}
+
+.al-knob__dial {
+  width: var(--al-knob-size);
+  height: var(--al-knob-size);
+  border-radius: var(--radius-pill);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.al-knob__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.al-knob__arc {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: var(--al-knob-stroke);
+}
+
+.al-knob__arc--track {
+  stroke: var(--al-knob-track);
+}
+
+.al-knob__arc--value {
+  stroke: var(--al-knob-value);
+}
+
+.al-knob__cap {
+  fill: var(--al-knob-cap-fill);
+  stroke: var(--al-knob-cap-stroke);
+  stroke-width: 1;
+}
+
+.al-knob__pointer {
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* 悬停与键盘焦点：轨道与帽描边升档 */
+.al-knob__dial:hover,
+.al-knob__dial:focus-visible {
+  --al-knob-track: var(--color-border-strong);
+  --al-knob-cap-stroke: var(--color-accent);
+}
+
+/* 拖拽中：值弧与帽底切换到拖拽态 */
+.al-knob--dragging .al-knob__dial {
+  --al-knob-track: var(--color-border-strong);
+  --al-knob-value: var(--color-accent);
+  --al-knob-cap-stroke: var(--color-accent);
+  --al-knob-cap-fill: var(--color-active);
+}
+
+/* 非法 */
+.al-knob--invalid .al-knob__dial {
+  --al-knob-track: var(--color-status-error);
+  --al-knob-value: var(--color-status-error);
+  --al-knob-cap-stroke: var(--color-status-error);
+}
+
+/* 禁用 */
+.al-knob--disabled {
+  opacity: 0.4;
+}
+
+.al-knob--disabled .al-knob__dial {
+  --al-knob-track: var(--color-border-subtle);
+  --al-knob-value: var(--color-border);
+  --al-knob-cap-stroke: var(--color-border);
+  cursor: not-allowed;
+}
+
+.al-knob__value {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-0);
+  min-height: 20px;
+  padding-bottom: 6px;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-readout) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.al-knob--sm .al-knob__value {
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+}
+
+.al-knob--disabled .al-knob__value {
+  cursor: not-allowed;
+}
+
+.al-knob__unit {
+  color: var(--color-text-muted);
+  font: var(--text-micro) var(--font-sans);
+}
+
+.al-knob__input {
+  width: 64px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 已修改：读数下方 4px 来源圆点 */
+.al-knob__dot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-source-default);
+}
+
+.al-knob__dot--default {
+  background: var(--color-source-default);
+}
+
+.al-knob__dot--derived {
+  background: var(--color-source-derived);
+}
+
+.al-knob__dot--model {
+  background: var(--color-source-model);
+}
+
+.al-knob__dot--user {
+  background: var(--color-source-user);
+}
+
+.al-knob__label {
+  color: var(--color-text-secondary);
+  font: var(--text-label);
+  text-align: center;
+}
+
+/* 内置提示气泡：定位在旋钮整体上方，不遮挡旋钮本体 */
+.al-knob__tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0);
+  max-width: 280px;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: var(--text-label);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.al-knob__tip-label {
+  font-weight: var(--weight-medium);
+}
+
+.al-knob__tip-value {
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.al-knob__tip-range {
+  color: var(--color-text-muted);
+}

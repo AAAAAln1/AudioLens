@@ -1,0 +1,210 @@
+:root {
+  color-scheme: dark;
+
+  /* 表面 */
+  --color-canvas: #090a1d;
+  --color-panel: #11142d;
+  --color-raised: #1a1e40;
+  --color-inset: #07091a;
+  --color-hover: #262c52;
+  --color-active: #333968;
+  --color-selected: #292e52;
+  --color-overlay: rgba(5, 7, 9, 0.72);
+
+  /* 边框 */
+  --color-border-subtle: #252b4a;
+  --color-border: #373d60;
+  --color-border-strong: #7e86b2;
+  --color-border-focus: #c0ff49;
+
+  /* 文本 */
+  --color-text: #f6f6ff;
+  --color-text-secondary: #bdc5ed;
+  --color-text-muted: #a8b0d2;
+  --color-text-disabled: #9ca3c6;
+  --color-on-accent: #111820;
+
+  /* 交互 */
+  --color-accent: #c0ff49;
+  --color-accent-soft: #26353b;
+
+  /* 信号 */
+  --color-signal-original: #67e5ff;
+  --color-signal-processed: #ff8ece;
+  --color-signal-diff: #bba7ff;
+
+  /* LED 与状态 */
+  --color-led-on: #87dbac;
+  --color-led-off: #565e89;
+  --color-status-ok: #87dbac;
+  --color-status-warn: #f6d483;
+  --color-status-error: #ffa8a4;
+  --color-status-info: #89e3ff;
+  --color-status-ok-soft: #12372c;
+  --color-status-warn-soft: #352c18;
+  --color-status-error-soft: #3c2023;
+
+  /* 电平表 */
+  --color-meter-low: #87dbac;
+  --color-meter-mid: #f6d483;
+  --color-meter-high: #ffa8a4;
+  --color-meter-off: #373d60;
+
+  /* 参数来源 */
+  --color-source-default: #a6b9ba;
+  --color-source-derived: #b1dde4;
+  --color-source-model: #dcc0f9;
+  --color-source-user: #b1dde4;
+
+  /* 阴影：面板一律无阴影，仅浮层有 */
+  --shadow-none: none;
+  --shadow-overlay: 0 12px 32px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.4);
+
+  /* 间距 */
+  --space-0: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* 圆角 */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-pill: 3px;
+
+  /* 字体：仅本地字体名，禁止外链 */
+  --font-sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --font-mono: Consolas, SFMono-Regular, monospace;
+
+  /* 文本角色（font 简写：字号/行高） */
+  --text-micro: 12px/18px;
+  --text-label: 13px/20px;
+  --text-body: 14px/22px;
+  --text-readout: 14px/20px;
+  --text-title: 16px/24px;
+  --text-timecode: 22px/28px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-strong: 600;
+
+  /* 控件与结构尺寸 */
+  --control-h-sm: 24px;
+  --control-h-md: 28px;
+  --control-h-lg: 36px;
+  --icon-sm: 14px;
+  --icon-md: 16px;
+  --icon-lg: 20px;
+  --menubar-h: 28px;
+  --panel-header-h: 24px;
+  --toolstrip-h: 28px;
+  --transport-h: 48px;
+  --knob-sm: 32px;
+  --knob-md: 44px;
+  --knob-lg: 56px;
+  --fader-h: 96px;
+  --fader-w: 28px;
+  --led-size: 6px;
+  --meter-h: 8px;
+  --meter-seg: 2px;
+  --meter-gap: 1px;
+  --hit-min: 24px;
+  --hit-touch: 44px;
+
+  /* 层级 */
+  --z-rail: 20;
+  --z-dropdown: 30;
+  --z-tooltip: 40;
+  --z-overlay: 50;
+  --z-dialog: 60;
+  --z-toast: 70;
+
+  /* 动效 */
+  --duration-fast: 80ms;
+  --duration-base: 120ms;
+  --duration-slow: 180ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #f6f6f0;
+  --color-panel: #e8eee9;
+  --color-raised: #fffef8;
+  --color-inset: #fffef8;
+  --color-hover: #dbe6df;
+  --color-active: #d1e0d9;
+  --color-selected: #d8e9dd;
+  --color-overlay: rgba(16, 22, 30, 0.55);
+
+  --color-border-subtle: #dce4df;
+  --color-border: #c1cfca;
+  --color-border-strong: #627a7c;
+  --color-border-focus: #006450;
+
+  --color-text: #172527;
+  --color-text-secondary: #455c60;
+  --color-text-muted: #455c60;
+  --color-text-disabled: #53686b;
+  --color-on-accent: #fffef8;
+
+  --color-accent: #006450;
+  --color-accent-soft: #daede4;
+
+  --color-signal-original: #135e94;
+  --color-signal-processed: #994308;
+  --color-signal-diff: #60409d;
+
+  --color-led-on: #17653f;
+  --color-led-off: #a8bbb4;
+  --color-status-ok: #17653f;
+  --color-status-warn: #795100;
+  --color-status-error: #a22927;
+  --color-status-info: #006450;
+  --color-status-ok-soft: #e0f0e7;
+  --color-status-warn-soft: #fbf0ce;
+  --color-status-error-soft: #fbe5e1;
+
+  --color-meter-low: #17653f;
+  --color-meter-mid: #795100;
+  --color-meter-high: #a22927;
+  --color-meter-off: #c1cfca;
+
+  --color-source-default: #455c60;
+  --color-source-derived: #235b6c;
+  --color-source-model: #653594;
+  --color-source-user: #235b6c;
+
+  --shadow-overlay: 0 12px 32px rgba(16, 22, 30, 0.18);
+}
+
+:root {
+  --primary-hover: #d9ff8b;
+  --primary-active: #ade443;
+  --mobile-nav-h: 44px;
+}
+:root[data-theme="light"] {
+  --primary-hover: #005442;
+  --primary-active: #003e32;
+}
+@media (pointer: coarse) {
+  :root {
+    --control-h-sm: 44px;
+    --control-h-md: 44px;
+    --control-h-lg: 44px;
+    --hit-min: 44px;
+    --menubar-h: 44px;
+    --toolstrip-h: 44px;
+  }
+}
+@media (max-width: 899px) {
+  :root {
+    --menubar-h: 44px;
+    --text-body: 15px/24px;
+  }
+}

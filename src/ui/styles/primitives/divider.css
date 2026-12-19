@@ -1,0 +1,18 @@
+/**
+ * 分隔线：水平 1px 通栏；垂直 1px 宽 × 16px（--space-4）。
+ */
+.al-divider {
+  flex: none;
+  background: var(--color-border-subtle);
+}
+
+.al-divider--horizontal {
+  width: 100%;
+  height: 1px;
+}
+
+.al-divider--vertical {
+  align-self: center;
+  width: 1px;
+  height: var(--space-4);
+}

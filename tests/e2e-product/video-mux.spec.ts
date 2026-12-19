@@ -1,0 +1,164 @@
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { expect, test, type Page } from "@playwright/test";
+import { applyAndVerify, enterParameters, expectNoHorizontalScroll, openApp } from "../e2e/helpers";
+
+async function upload(page: Page, name: "mux-av.mp4" | "mux-audio.mp4") {
+  await openApp(page);
+  const file = fileURLToPath(new URL(`../fixtures/input/${name}`, import.meta.url));
+  await page.setInputFiles("#audiolens-file-input", file);
+}
+
+test("video: 音轨替换成功并下载含原画面和新音轨的 MP4", async ({ page }) => {
+  await upload(page, "mux-av.mp4");
+  await expect(page.getByTestId("video-track")).toBeVisible({ timeout: 60000 });
+  await enterParameters(page);
+  await applyAndVerify(page, "MP4");
+  const video = page.getByTestId("export-video");
+  await expect(video).toHaveClass(/al-button--secondary/);
+  await expect(video).toBeEnabled();
+  const details = page.getByRole("button", { name: "指标与处理记录" });
+  await details.click();
+  await expect(page.locator(".review-report .metric-table__table")).toBeVisible();
+  await expect(page.locator(".stage-log")).toBeVisible();
+  await details.click();
+  await expect(page.locator(".review-report")).toBeHidden();
+  const play = page.locator(".ab-player__play");
+  await expect(play).toHaveClass(/al-button--primary/);
+  await expect(page.locator(".film-screen figcaption")).toContainText("试听 · B");
+  await expect(page.locator(".ab-player__track-button").last()).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".ab-player__track-button").first().click();
+  await expect(page.locator(".film-screen figcaption")).toContainText("试听 · A");
+  await expect(page.locator(".finish")).toHaveAttribute("data-track", "A");
+  await expect(page.locator(".export-panel__spec")).toContainText("使用 B 处理后音轨");
+  const cover = page.locator(".video-monitor img");
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await page.locator(".ab-player__track-button").last().click();
+  await expect(page.locator(".film-screen figcaption")).toContainText("试听 · B");
+  await expect(page.locator(".finish")).toHaveAttribute("data-track", "B");
+  await expect(video).toHaveClass(/al-button--secondary/);
+  await video.click();
+  await expect(page.locator(".video-dialog__tracks")).toContainText("使用 B 处理后音轨");
+  const confirm = page.getByTestId("mux-confirm");
+  await expect(confirm).toBeEnabled();
+  await expect(page.getByTestId("mux-check")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("mux-approval")).toHaveCount(0);
+  await play.click();
+  await expect(video).toHaveClass(/al-button--primary/);
+  await expect(play).toHaveClass(/al-button--secondary/);
+  await video.click();
+  const pending = page.waitForEvent("download");
+  await confirm.click();
+  await expect(page.getByTestId("mux-status")).toHaveText("核对通过，已开始下载", { timeout: 60000 });
+  const download = await pending;
+  expect(download.suggestedFilename()).toBe("mux-av-audiolens.mp4");
+  const bytes = await readFile(await download.path());
+  expect(bytes.toString("ascii", 4, 8)).toBe("ftyp");
+  expect(bytes.includes("mdat")).toBe(true);
+  expect(bytes.includes("avcC")).toBe(true);
+  // 源片为 32 kHz，检查 mp4a 样本条目中的 16.16 定点采样率，排除直接下载源片。
+  const audio = bytes.indexOf("mp4a");
+  expect(audio).toBeGreaterThan(0);
+  expect(bytes.readUInt32BE(audio + 28)).toBe(48000 * 65536);
+});
+
+test("video: 移动端可切换分析工具、展开音频下载并回到导出", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await upload(page, "mux-av.mp4");
+  await page.getByTestId("diagnosis-enhance").click();
+  const video = page.getByTestId("export-video");
+  await expect(video).toBeEnabled({ timeout: 60000 });
+  await expect(video).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "看画面" }).click();
+  await expect(page.locator(".video-monitor img")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".waveform")).toBeHidden();
+  await page.getByRole("button", { name: "看波形" }).click();
+  await expect(page.locator(".waveform")).toBeVisible();
+  await page.getByRole("button", { name: "分析工具", exact: true }).click();
+  await expect(page.locator(".audio-workbench__toolbar")).toBeVisible();
+  await page.getByRole("button", { name: "收起工具", exact: true }).click();
+  await expect(page.locator(".audio-workbench__toolbar")).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 650 });
+  await expect(video).toBeInViewport({ ratio: 1 });
+  const nav = page.locator(".workbench__mobile-nav");
+  await expect(nav.getByRole("button")).toHaveText(["导入", "诊断", "参数", "对比导出"]);
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("对比导出");
+  expect(await nav.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const header = page.locator(".console__menu");
+  await expect(header.getByTestId("undo-button")).toHaveCount(0);
+  await expect(header.getByTestId("redo-button")).toHaveCount(0);
+  const filename = header.locator(".console__menu-file");
+  await expect(filename).toHaveText("mux-av.mp4");
+  await expect(filename).toBeVisible();
+  expect(await filename.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await header.getByRole("button", { name: "工作台菜单" }).click();
+  await header.getByRole("button", { name: "编辑", exact: true }).click();
+  await expect(header.getByRole("menuitem")).toHaveText(["撤销", "重做"]);
+  await header.getByRole("button", { name: "文件", exact: true }).click();
+  await header.getByRole("menuitem", { name: "工作区" }).click();
+  await expect(nav.locator('[aria-current="page"]')).toHaveText("工作区");
+  await nav.getByRole("button", { name: "对比导出" }).click();
+  await expect(video).toBeInViewport({ ratio: 1 });
+  const settings = page.locator(".transport .tray summary");
+  await settings.click();
+  const loop = page.locator(".transport__extras").getByRole("button", { name: /循环/ });
+  await expect(loop).toBeInViewport({ ratio: 1 });
+  const prior = await loop.getAttribute("aria-pressed");
+  await loop.click();
+  await expect(loop).toHaveAttribute("aria-pressed", prior === "true" ? "false" : "true");
+  await page.locator(".transport__extras").getByRole("button", { name: "停止" }).click();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeFocused();
+  const more = page.getByRole("button", { name: "其他下载", exact: true });
+  await more.click();
+  const wav = page.getByRole("button", { name: "下载 WAV", exact: true });
+  await wav.scrollIntoViewIfNeeded();
+  await expect(wav).toBeInViewport({ ratio: 1 });
+  await expectNoHorizontalScroll(page);
+  await more.click();
+  await expect(wav).toHaveCount(0);
+  await video.click();
+  await expect(page.getByTestId("mux-confirm")).toBeInViewport({ ratio: 1 });
+  const format = page.locator(".video-dialog__file span");
+  await expect(format).toHaveText("MP4");
+  await expect(format).toHaveCSS("white-space", "nowrap");
+  await expectNoHorizontalScroll(page);
+});
+
+test("video: 拦截本地 FFmpeg WASM 后明确报 FFMPEG_MISSING 且无下载", async ({ page }) => {
+  let blocked = 0;
+  let downloads = 0;
+  page.on("download", () => {
+    downloads++;
+  });
+  await page.context().route(/\/ffmpeg-core[^/]*\.wasm(?:\?.*)?$/, async (route) => {
+    // Vite 开发模式先加载导出资源地址的 JS 模块，保留它以便真正发起 WASM 请求。
+    if (route.request().resourceType() === "script") return route.continue();
+    blocked++;
+    await route.abort();
+  });
+  await upload(page, "mux-av.mp4");
+  await expect(page.getByRole("alert").filter({ hasText: "FFMPEG_MISSING" })).toBeVisible({ timeout: 60000 });
+  expect(blocked).toBeGreaterThan(0);
+  await expect(page.getByTestId("mux-approval")).toHaveCount(0);
+  await expect(page.getByTestId("mux-status")).toHaveCount(0);
+  await expect(page.getByTestId("export-video")).toHaveCount(0);
+  expect(downloads).toBe(0);
+});
+
+test("video: 纯音频 MP4 可生成 WAV 且不提供视频导出", async ({ page }) => {
+  await upload(page, "mux-audio.mp4");
+  await expect(page.locator(".diagnosis-summary")).toBeVisible({ timeout: 60000 });
+  await expect(page.getByTestId("video-track")).toHaveCount(0);
+  await enterParameters(page);
+  await applyAndVerify(page);
+  await expect(page.getByTestId("export-video")).toHaveCount(0);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "下载 WAV", exact: true }).first().click();
+  const download = await pending;
+  expect(download.suggestedFilename()).toMatch(/\.wav$/i);
+  const bytes = await readFile(await download.path());
+  expect(bytes.toString("ascii", 8, 12)).toBe("WAVE");
+});

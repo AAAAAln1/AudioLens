@@ -1,0 +1,128 @@
+.console__view .parameter-panel__rack .parameter-control__body .al-knob__tip {
+  max-width: 220px;
+}
+.console__view .parameter-panel__rack .al-unit__head .al-switch {
+  flex: none;
+}
+.console .al-knob__input,
+.console .al-fader__input {
+  min-height: var(--hit-min);
+}
+.console .al-segmented__item:focus-visible,
+.console button:focus-visible,
+.console input:focus-visible,
+.console [role="slider"]:focus-visible,
+.console textarea:focus-visible,
+.console summary:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 3px;
+  z-index: 2;
+}
+.console .console__agent-fab:focus-visible,
+.console .library-toggle:focus-visible {
+  position: fixed;
+  z-index: 22;
+}
+.console .console__rail-toggle:focus-visible {
+  z-index: 24;
+}
+.console .agent-zone .agent-zone__input .agent-zone__textarea {
+  outline-offset: 1px;
+}
+.console .step-indicator__item--current {
+  border-radius: 0;
+}
+.console .console__right .agent-zone__input label {
+  font-size: 12px;
+}
+.console--solo .guide-hint__text {
+  max-width: 100%;
+}
+.console__menu-file:focus {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.console .transport .al-timecode__selection {
+  color: var(--color-text-secondary);
+}
+.console--solo .agent-zone__header .al-icon-button {
+  margin-left: auto;
+}
+.console--wide-task .agent-zone__templates {
+  max-height: calc(var(--hit-min) + 12px);
+}
+.console .al-unit .al-unit__toggle {
+  min-width: 0;
+}
+.console__menu .lens-mark {
+  width: 30px;
+  height: 26px;
+}
+.console__menu .console__menu-file {
+  flex-shrink: 1;
+}
+.console .agent-zone__textarea {
+  min-width: 0;
+}
+.guide-hint__text {
+  white-space: normal;
+  max-height: 36px;
+  line-height: 18px;
+}
+.console--solo .task-heading .guide-hint__text {
+  max-height: 48px;
+}
+.guide-term:focus-visible {
+  z-index: 3;
+}
+@media (max-width: 899px) {
+  .console .console__menu-file {
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  .console--solo .console__menu-title {
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .console--solo .console__menu .console__menu-file {
+    max-width: none;
+  }
+  .console--solo .console__menu .al-icon-button {
+    flex-shrink: 0;
+  }
+}
+.console__view .parameter-panel__l1-item .parameter-control__body .al-knob .al-knob__value {
+  padding: 2px 4px;
+}
+.console .al-knob__unit {
+  padding-left: 3px;
+}
+.console .al-knob__tip {
+  font: var(--text-label) var(--font-sans);
+}
+.console .guide-hint__text {
+  line-height: 18px;
+}
+.console--solo .guide-hint__text {
+  line-height: 16px;
+}
+.console .console__menu .lens-mark {
+  width: 32px;
+  height: 28px;
+}
+.console .menu-pocket .lens-mark {
+  width: 30px;
+  height: 26px;
+}
+.console__menu .lens-mark ellipse {
+  vector-effect: non-scaling-stroke;
+}
+.agent-zone__scroll .agent-zone__subtitle {
+  font: 600 var(--text-label) var(--font-sans);
+}
+.agent-zone__scroll .agent-pending__row {
+  gap: 6px;
+}
+.agent-zone__scroll .agent-pending__new {
+  font-weight: 600;
+}

@@ -1,0 +1,492 @@
+.stage-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stage-scene__sky {
+  position: absolute;
+  inset: 0;
+  background: var(--night-sky) center/100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+.stage-scene__sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 19%, #090a1da8 36%, transparent 55%);
+}
+.stage-scene__sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  clip-path: polygon(
+    44% 47%,
+    59% 47%,
+    59% 48%,
+    50% 48%,
+    50% 49%,
+    41% 49%,
+    41% 50%,
+    60% 50%,
+    60% 75%,
+    40% 75%,
+    40% 74%,
+    47% 74%,
+    47% 73%,
+    58% 73%,
+    58% 51%,
+    38% 51%,
+    38% 50.5%,
+    44% 50.5%
+  );
+  transform: translateX(-2.7%);
+  filter: hue-rotate(31deg) brightness(1.55);
+}
+.stage-scene__set {
+  position: absolute;
+  left: 74%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(37vw, 57vh, 660px);
+  aspect-ratio: 220/238;
+  image-rendering: pixelated;
+}
+.stage-scene__ledge {
+  position: absolute;
+  inset: auto auto 0 -22.5%;
+  width: 155.46%;
+  height: 22.27%;
+  background: var(--rooftop) center/100% 100% no-repeat;
+}
+.stage-scene__deck {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0 0 auto;
+  padding: 0;
+  aspect-ratio: 220/200;
+  border: none;
+  width: 100%;
+  background: var(--tape-player) center/100% 100% no-repeat;
+  image-rendering: pixelated;
+  color: var(--game-light);
+  transition: transform 160ms steps(3);
+  transform-origin: center 93%;
+}
+.stage-scene__deck:active {
+  transform: scale(1.02, 0.96);
+}
+.stage-scene__deck::before,
+.stage-scene__deck::after {
+  content: "";
+  position: absolute;
+  top: 26%;
+  left: 25.8%;
+  width: 6.3%;
+  height: 9.5%;
+  background: linear-gradient(#fffef1 44%, #080822 44% 61%, #fffef1 61%);
+  opacity: 0;
+  animation: cat-blink 6s step-end infinite;
+}
+.stage-scene__deck::after {
+  left: 43.2%;
+}
+.stage-scene__label {
+  position: absolute;
+  bottom: -15%;
+  left: 46%;
+  opacity: 0;
+  width: max-content;
+  background: var(--game-ink);
+  color: var(--game-lime);
+  border: 2px solid currentColor;
+  box-shadow: 3px 3px 0 #050714;
+  padding: 6px 12px;
+  font-weight: 600;
+  transform: translate(-50%, 8px);
+  transition:
+    transform 120ms steps(3),
+    opacity 100ms;
+}
+.stage-scene__deck:is(:hover, :focus-visible) .stage-scene__label {
+  transform: translate(-50%, 0);
+  opacity: 1;
+}
+.stage-scene__meter {
+  position: absolute;
+  background: #080822;
+  top: 61.5%;
+  left: 33.8%;
+  width: 18%;
+  height: 8%;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+}
+.stage-scene__meter i {
+  height: 100%;
+  width: 5%;
+  background: repeating-linear-gradient(#080822 0 6%, transparent 6% 13%),
+    linear-gradient(#ff6dbb 0 25%, var(--game-lime) 25% 56%, #61f6ff 56%);
+  animation: meter-jump 1.1s steps(5) infinite alternate;
+}
+.stage-scene__meter i:nth-child(2n) {
+  clip-path: inset(33% 0 0);
+  animation-delay: -0.45s;
+}
+.stage-scene__meter i:nth-child(3n) {
+  clip-path: inset(54% 0 0);
+  animation-delay: -0.84s;
+}
+.stage-scene__meter i:nth-child(4n) {
+  clip-path: inset(12% 0 0);
+  animation-duration: 0.65s;
+}
+.stage-scene__meter i:nth-child(5n) {
+  animation-delay: -1.2s;
+}
+.stage-scene__deck:hover i {
+  animation-duration: 480ms;
+}
+.stage-scene__note,
+.stage-scene__star {
+  position: absolute;
+  width: 10%;
+  height: auto;
+  filter: drop-shadow(0 3px 0 #211652) drop-shadow(2px 0 0 #211652);
+  animation: note-drift 3.6s steps(7) infinite alternate;
+}
+.stage-scene__note--left {
+  left: -7%;
+  top: 22%;
+  color: var(--game-lime);
+}
+.stage-scene__note--high {
+  right: 5%;
+  top: 5%;
+  width: 8.5%;
+  color: #ff7cca;
+  animation-delay: -1.6s;
+}
+.stage-scene__note--right {
+  right: -9%;
+  top: 37%;
+  width: 7%;
+  color: #70fcff;
+  animation-delay: -2.1s;
+}
+.stage-scene__star {
+  left: -11%;
+  top: 47%;
+  width: 6%;
+  color: #feffff;
+  animation: star-pulse 2.2s steps(3) infinite alternate;
+}
+@keyframes cat-blink {
+  0%,
+  47%,
+  100% {
+    opacity: 0;
+  }
+  44% {
+    opacity: 1;
+  }
+}
+@keyframes meter-jump {
+  0%,
+  100% {
+    clip-path: inset(67% 0 0);
+  }
+  45% {
+    clip-path: inset(0);
+  }
+  68% {
+    clip-path: inset(45% 0 0);
+  }
+  83% {
+    clip-path: inset(20% 0 0);
+  }
+}
+@keyframes note-drift {
+  0% {
+    transform: translateY(8%) rotate(-8deg);
+  }
+  100% {
+    transform: translateY(-18%) rotate(6deg);
+  }
+}
+@keyframes star-pulse {
+  from {
+    transform: scale(0.55);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 7/5) {
+  .stage-scene__sky {
+    top: auto;
+    height: min(100%, 57vw);
+    background-position: 73% 100%;
+    background-size: auto 100%;
+    mask-image: linear-gradient(transparent, black 25%);
+    -webkit-mask-image: linear-gradient(transparent, black 25%);
+  }
+  .stage-scene__sky::after {
+    background: linear-gradient(90deg, #080a1d 14%, #080a1dc4 38%, transparent 63%);
+  }
+  .stage-scene__set {
+    width: 41vw;
+  }
+}
+@media (max-width: 1050px) {
+  .console--landing {
+    --start-gutter: 5vw;
+  }
+  .stage-route__stop:not(:last-child)::after {
+    margin: 0;
+  }
+  .stage-route__copy p {
+    font-size: 12px;
+  }
+  .stage-route__path {
+    gap: 10px;
+  }
+  .start-stage__copy {
+    max-width: 49%;
+  }
+  .stage-title {
+    width: 34vw;
+  }
+  .stage-key {
+    width: 16vw;
+  }
+  .stage-key--select {
+    width: 18vw;
+  }
+  .start-stage__actions {
+    gap: 16px;
+  }
+  .start-stage__formats {
+    font-size: 13px;
+  }
+}
+@media (max-width: 899px) {
+  .stage-route__stop:not(:last-child)::after {
+    display: none;
+  }
+  .stage-route__stop:not(:last-child) {
+    flex: none;
+  }
+  .stage-route__badge {
+    width: 38px;
+  }
+  .stage-route__stop {
+    gap: 7px;
+  }
+  .stage-route__copy h3 {
+    font-size: 15px;
+  }
+  .start-menu button {
+    font-size: 14px;
+    padding: 0 8px;
+  }
+  .start-menu button:nth-child(-n + 2) {
+    margin-right: 2px;
+  }
+}
+@media (max-width: 760px), (max-width: 1050px) and (max-aspect-ratio: 9/10) {
+  .console--landing {
+    --start-gutter: max(5.3vw, (100vw - 480px) / 2);
+    --scene-height: clamp(178px, min(58vw, 27vh), 360px);
+  }
+  .console--landing .console__menu {
+    height: 58px;
+    padding: 0 4vw;
+  }
+  .console .start-menu__logo .lens-mark {
+    width: 26px;
+    height: 24px;
+  }
+  .start-menu__logo {
+    gap: 7px;
+  }
+  .start-menu__logo svg:last-child {
+    width: min(26vw, 134px);
+  }
+  .start-menu {
+    position: relative;
+    gap: clamp(0px, 8vw - 24px, 10px);
+  }
+  .start-menu button {
+    min-width: 40px;
+    padding: 0 4px;
+    font-size: 13px;
+  }
+  .start-screen .drop-zone.start-stage {
+    padding: 0 0 18px;
+    min-height: auto;
+    flex: 1 0 auto;
+    text-align: center;
+    justify-content: flex-start;
+  }
+  .stage-scene {
+    position: relative;
+    order: -1;
+    min-height: var(--scene-height);
+    flex: 1 0 var(--scene-height);
+    max-height: max(26vh, var(--scene-height));
+    width: 100%;
+  }
+  .stage-scene__sky {
+    top: 0;
+    height: 100%;
+    -webkit-mask-image: none;
+    mask-image: none;
+    background-size: max(165%, calc(var(--scene-height) * 2.35)) 100%;
+    background-position: 98% 100%;
+  }
+  .stage-scene__sky::before,
+  .stage-scene__sky::after,
+  .stage-scene__signal,
+  .stage-title__arrows {
+    display: none;
+  }
+  .stage-scene__set {
+    width: auto;
+    height: 94%;
+    max-width: 76vw;
+    left: 52%;
+  }
+  .stage-scene__label {
+    font-size: 12px;
+    bottom: -15%;
+    padding: 2px 5px;
+  }
+  .stage-scene__note--right {
+    right: -14%;
+  }
+  .stage-scene__note--left {
+    left: -12%;
+  }
+  .start-stage__copy {
+    width: 100%;
+    max-width: none;
+    padding: 0 var(--start-gutter);
+    margin-block: auto;
+    padding-top: 8px;
+  }
+  .start-stage__eyebrow {
+    gap: 9px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .start-stage__eyebrow span {
+    font-size: 13px;
+  }
+  .start-stage__eyebrow svg {
+    width: 15px;
+  }
+  .stage-title {
+    position: relative;
+    margin: 13px auto 17px;
+    width: min(79vw, 420px);
+    aspect-ratio: 142/21;
+  }
+  .stage-title svg {
+    position: absolute;
+    width: 61.26%;
+    inset: 0 auto auto 0;
+  }
+  .stage-title__lower {
+    transform: translate(73px, 0);
+    filter: drop-shadow(0 2px #467848);
+  }
+  .stage-title__top {
+    filter: drop-shadow(0 2px #6868b2);
+  }
+  .start-stage__lead {
+    font-size: 15px;
+    line-height: 1.6;
+    width: 18em;
+    max-width: 100%;
+    margin: auto;
+  }
+  .start-stage__actions {
+    margin-top: 18px;
+    justify-content: center;
+    gap: 14px;
+  }
+  .stage-key {
+    width: 41%;
+    font-size: 16px;
+    height: 48px;
+    gap: 8px;
+  }
+  .stage-key--select {
+    width: 54%;
+  }
+  .start-stage__formats {
+    margin-top: 21px;
+    justify-content: center;
+    font-size: 12px;
+  }
+  .start-stage__drag {
+    display: none;
+  }
+  .stage-route__path {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px 12px;
+    padding: 40px 0;
+  }
+  .stage-route__copy p {
+    line-height: 1.35;
+    margin-top: 6px;
+    font-size: 13px;
+  }
+  .stage-route__privacy {
+    padding: 15px 0;
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .stage-route__badge {
+    width: 29px;
+  }
+  .stage-route__stop {
+    gap: 4px;
+  }
+  .start-menu button {
+    font-size: 12px;
+    padding-inline: 2px;
+    min-width: 36px;
+  }
+  .stage-route__copy h3 {
+    font-size: 14px;
+  }
+  .stage-route__copy p {
+    font-size: 12px;
+  }
+}
+:root[data-theme="light"] .console--landing {
+  --game-hairline: #bcbfdd;
+  --color-border-focus: #4b37c3;
+}
+:root[data-theme="light"] .console--landing :is(.console__menu, .stage-route) {
+  background: #f0f2ff;
+  color: #16183b;
+}
+:root[data-theme="light"] .console--landing :is(.start-menu button, .stage-route p) {
+  color: #353b5b;
+}
+:root[data-theme="light"] .console--landing .start-menu__logo {
+  --color-accent: #5244c2;
+}
+:root[data-theme="light"] .stage-route__index {
+  color: #5540b9;
+}
+:root[data-theme="light"] .start-stage {
+  --color-border-focus: var(--game-lime);
+}

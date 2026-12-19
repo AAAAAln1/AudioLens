@@ -1,0 +1,388 @@
+/**
+ * Agent 专属区样式：标题条、控制条、消息流、卡片、阶段进度与补丁建议条。
+ *
+ * 只使用 tokens.css 中的颜色 / 圆角 / 间距 / 排版令牌；最小字号 11px（--text-micro）。
+ */
+
+/* ------------------------------------------------------------------ 区域骨架 */
+.agent-zone {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-panel);
+  border-left: 1px solid var(--color-border);
+}
+
+/* 窄屏底部抽屉：由 App.vue 在 < 900px 时追加该类 */
+.agent-zone--drawer {
+  max-height: 60vh;
+}
+
+.agent-zone__header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--panel-header-h);
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.agent-zone__title {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-label) var(--font-sans);
+  letter-spacing: 0.02em;
+}
+
+.agent-zone__header .al-icon-button {
+  margin-left: auto;
+}
+
+.agent-zone__privacy {
+  flex: none;
+  margin: 0;
+  padding: 2px var(--space-2) 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+/* ------------------------------------------------------------------ 控制条 */
+.agent-zone__controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: var(--control-h-md);
+  padding: 0 var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.agent-zone__switch-label {
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.agent-zone__controls .al-button {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------------ 上下文 chips */
+.agent-chips {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-1-5);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-2) var(--space-1-5);
+  list-style: none;
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.agent-chips__item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.agent-chips__item .al-pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------------------ 消息流容器 */
+.agent-zone__scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.agent-zone__scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.agent-zone__scroll::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-pill);
+  background: var(--color-border);
+}
+
+.agent-zone__scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.agent-zone__empty {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+  text-align: center;
+}
+
+.agent-zone__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.agent-zone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+/* ------------------------------------------------------------------ 消息气泡 */
+.agent-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-messages__item {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+.agent-messages__text {
+  white-space: pre-wrap;
+}
+
+.agent-messages__author {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-label);
+  color: var(--color-text-secondary);
+}
+
+.agent-messages__item--user {
+  align-self: flex-end;
+  max-width: 90%;
+  border-inline-end: 2px solid var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.agent-messages__item--agent {
+  align-self: flex-start;
+  padding: 4px 2px;
+}
+
+.agent-messages__item--agent .agent-messages__author {
+  color: var(--color-accent);
+}
+
+.agent-zone__latest {
+  flex: none;
+  align-self: center;
+  padding: 4px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+.agent-messages__item--system {
+  align-self: center;
+  max-width: 100%;
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ 计划卡 */
+.agent-plan,
+.agent-tools {
+  border-top: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+
+.agent-zone__scroll details > summary {
+  cursor: pointer;
+  padding-block: 6px;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  letter-spacing: normal;
+}
+
+.agent-zone__scroll details > summary:hover {
+  color: var(--color-accent);
+}
+
+.agent-plan__steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-plan__step {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.agent-plan__index {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+}
+
+.agent-plan__tool {
+  color: var(--color-accent);
+  font-family: var(--font-mono);
+}
+
+.agent-plan__reason {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.agent-plan__traces {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: var(--space-1);
+}
+
+.agent-plan__traces-summary {
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+  cursor: pointer;
+}
+
+.agent-plan__trace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+/* ------------------------------------------------------------------ 工具卡 */
+.agent-tools__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent-tools__item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-height: var(--control-h-md);
+  padding: 6px var(--space-1-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-inset);
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.agent-tools__item--ok {
+  border-color: var(--color-status-ok);
+}
+
+.agent-tools__item--failed {
+  border-color: var(--color-status-error);
+}
+
+.agent-tools__item--pending {
+  border-color: var(--color-status-warn);
+}
+
+.agent-tools__name {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+
+.agent-tools__status {
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+
+.agent-tools__summary {
+  grid-column: 2/-1;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+.agent-tools__error {
+  grid-column: 2/-1;
+  overflow-wrap: anywhere;
+  color: var(--color-status-error);
+  font-family: var(--font-mono);
+}
+
+/* ------------------------------------------------------------------ 审批卡 */
+.agent-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.agent-approvals__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--color-status-warn);
+  border-radius: var(--radius-md);
+  background: var(--color-status-warn-soft);
+}
+
+.agent-approvals__summary {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.agent-approvals__token,
+.agent-approvals__note,
+.agent-approvals__ttl {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.agent-approvals__token code {
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.agent-approvals__ttl--expired {
+  color: var(--color-status-error);
+}
+
+/* ------------------------------------------------------------------ 待确认卡 */

@@ -1,0 +1,136 @@
+.parameter-panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.parameter-panel__section {
+  margin-bottom: 0;
+}
+
+.parameter-panel__section-title {
+  margin-bottom: var(--space-3);
+}
+
+.parameter-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-3);
+}
+
+.parameter-panel__error {
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.parameter-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.parameter-panel__hint {
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.parameter-panel__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.parameter-control {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel);
+}
+
+.parameter-control__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.parameter-control__label {
+  font-weight: 700;
+}
+
+.parameter-control__meta {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.parameter-control__input,
+.parameter-control__select {
+  width: 100%;
+  min-height: 38px;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-panel);
+}
+
+.parameter-control__checkbox {
+  width: 20px;
+  height: 20px;
+  margin-top: var(--space-2);
+}
+
+.parameter-control__range-hint,
+.parameter-control__reason {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* 17 段数组的旧数字框样式已由 BandEditor 接管，此处不再保留。 */
+
+.parameter-control__footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.provenance-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.provenance-badge--default {
+  color: var(--color-text-muted);
+  background: var(--color-raised);
+}
+
+.provenance-badge--derived {
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.provenance-badge--model {
+  color: var(--color-status-warn);
+  background: var(--color-status-warn-soft);
+}
+
+.provenance-badge--user {
+  color: var(--color-status-ok);
+  background: var(--color-status-ok-soft);
+}

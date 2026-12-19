@@ -1,0 +1,48 @@
+/**
+ * 状态胶囊：颜色只表达状态语义。
+ *
+ * 选择器带元素名，是为了在引入顺序变化时仍能压过 components.css 里的旧 `.badge` 规则。
+ */
+
+span.al-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 var(--space-1-5);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-raised);
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  white-space: nowrap;
+}
+
+span.al-pill.al-pill--ok {
+  border-color: var(--color-status-ok);
+  background: var(--color-status-ok-soft);
+  color: var(--color-status-ok);
+}
+
+span.al-pill.al-pill--warn {
+  border-color: var(--color-status-warn);
+  background: var(--color-status-warn-soft);
+  color: var(--color-status-warn);
+}
+
+span.al-pill.al-pill--error {
+  border-color: var(--color-status-error);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+}
+
+span.al-pill.al-pill--info {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+span.al-pill.al-pill--neutral {
+  border-color: var(--color-border-strong);
+  background: var(--color-raised);
+  color: var(--color-text-secondary);
+}

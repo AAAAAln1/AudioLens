@@ -1,0 +1,39 @@
+/**
+ * 样式入口：tokens -> base -> components -> primitives -> views -> console -> sidebar -> transport
+ * -> level-meter -> workbench -> visual -> parameter-* -> guide -> agent。
+ */
+@import "./tokens.css";
+@import "./base.css";
+@import "./components.css";
+@import "./primitives.css";
+@import "./views.css";
+@import "./console.css";
+@import "./sidebar.css";
+@import "./transport.css";
+@import "./level-meter.css";
+@import "./workbench.css";
+@import "./visual.css";
+@import "./parameter-control.css";
+@import "./parameter-panel.css";
+@import "./guide.css";
+@import "./agent.css";
+@import "./sleeve.css";
+@import "./console-grid.css";
+@import "./rack.css";
+@import "./precision.css";
+@import "./focus.css";
+@import "./studio.css";
+@import "./diagnosis.css";
+@import "./diagnosis-stage.css";
+@import "./focused.css";
+@import "./diagnosis-overview.css";
+@import "./start-screen.css";
+@import "./stage-scene.css";
+@import "./start-tools.css";
+@import "./studio-feedback.css";
+@import "./verify-console.css";
+@import "./agent-stage.css";
+@import "./video.css";
+@import "./video-review.css";
+@import "./video-actions.css";
+@import "./video-screen.css";

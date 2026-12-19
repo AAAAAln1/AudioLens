@@ -1,0 +1,408 @@
+.progress-overlay__panel,
+.al-dialog.session-dialog {
+  --inset: clamp(14px, 4vw, 24px);
+  width: min(488px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 2px solid var(--color-border-strong);
+  border-radius: 2px;
+  box-shadow:
+    -3px -3px var(--color-signal-original),
+    3px 3px var(--color-signal-processed),
+    0 15px 50px #03041880;
+  animation: panel-arrive 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.progress-overlay__panel {
+  outline: none;
+  padding-bottom: var(--inset);
+}
+.progress-overlay__sky {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 118px;
+  padding: 16px 38% 16px var(--inset);
+  color: #f6f6ff;
+  background:
+    linear-gradient(90deg, #090a24 8%, #0c0f37db 41%, transparent 80%),
+    var(--night-sky) center 66% / cover;
+  border-bottom: 2px solid var(--color-border);
+  image-rendering: pixelated;
+}
+.progress-overlay__cat {
+  display: block;
+  background: var(--tape-player) center bottom / contain no-repeat;
+  image-rendering: pixelated;
+  position: absolute;
+  right: 5%;
+  bottom: -5px;
+  width: 31%;
+  height: 98%;
+  animation: cat-pulse 1.2s steps(2) infinite;
+}
+.progress-overlay__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  font: bold 14px/20px var(--font-sans);
+  color: #79ecff;
+}
+.progress-overlay__title::before {
+  content: "";
+  width: 19px;
+  height: 16px;
+  background: repeating-linear-gradient(90deg, currentColor 0 3px, transparent 3px 5px);
+  clip-path: polygon(
+    0 35%,
+    25% 35%,
+    25% 0,
+    50% 0,
+    50% 25%,
+    75% 25%,
+    75% 10%,
+    100% 10%,
+    100% 90%,
+    75% 90%,
+    75% 75%,
+    50% 75%,
+    50% 100%,
+    25% 100%,
+    25% 65%,
+    0 65%
+  );
+  animation: meter-beat 680ms steps(3) infinite alternate;
+}
+.progress-overlay__sky strong {
+  font: 700 clamp(19px, 4vw, 26px) / 1.35 var(--font-sans);
+  overflow-wrap: anywhere;
+  text-shadow: 2px 2px #27216f;
+}
+.progress-overlay__readout,
+.progress-overlay__bar,
+.progress-overlay__commands {
+  margin: 0 var(--inset);
+}
+.progress-overlay__readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-block: 14px 8px;
+  font: 700 17px/1.2 var(--font-mono);
+  color: var(--color-text-secondary);
+}
+.progress-overlay__readout strong {
+  font-size: 32px;
+  color: var(--color-accent);
+}
+.progress-overlay__readout small {
+  font-size: 20px;
+  margin-left: 3px;
+}
+.progress-overlay__readout span small {
+  margin: 0 6px 0 0;
+  font: 14px var(--font-sans);
+}
+@media (max-width: 420px) {
+  .progress-overlay__readout span small {
+    display: none;
+  }
+  .progress-overlay__sky {
+    padding-right: 31%;
+  }
+  .progress-overlay__cat {
+    right: 1%;
+  }
+}
+.progress-overlay__bar {
+  padding: 4px;
+  gap: 3px;
+  background: var(--color-inset);
+  border: 1px solid var(--color-border);
+}
+.progress-overlay__bar .al-progress__segment {
+  height: 17px;
+  border-radius: 0;
+}
+.progress-overlay__bar .al-progress__fill {
+  background: var(--color-accent);
+  box-shadow: inset 0 -4px #0c101e35;
+}
+.progress-overlay__bar .al-progress__segment--current {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+  animation: meter-cursor 750ms steps(3) infinite alternate;
+}
+.progress-overlay__commands {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+}
+.progress-overlay__cancel kbd {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 4px;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-secondary);
+  font: 12px/17px var(--font-mono);
+  vertical-align: 1px;
+}
+.session-dialog .al-dialog__header {
+  height: 56px;
+  padding: 0 12px 0 var(--inset);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-raised);
+}
+.session-dialog .al-dialog__title {
+  font: bold 20px/1.3 var(--font-sans);
+}
+.session-dialog .al-dialog__body {
+  padding: var(--inset);
+}
+.session-dialog__message {
+  display: grid;
+  grid-template-columns: clamp(52px, 15vw, 76px) minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  color: var(--color-text-secondary);
+  font: 15px/1.6 var(--font-sans);
+}
+.session-dialog__message p {
+  margin: 0;
+}
+.session-dialog__message .studio-cat {
+  width: 100%;
+  animation: cat-pulse 1s steps(2) 2;
+}
+.session-dialog__message[data-kind="replace"] p span {
+  flex: none;
+  padding: 1px 6px;
+  background: var(--color-raised);
+  border-left: 2px solid currentColor;
+  font-size: 13px;
+}
+.session-dialog__message[data-kind="reset"] .session-dialog__file {
+  color: var(--color-text);
+}
+.session-dialog__file,
+.session-dialog__previous {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+.session-dialog__file {
+  color: var(--color-signal-original);
+  font-weight: bold;
+}
+.session-dialog__message .session-dialog__previous {
+  margin-bottom: 6px;
+}
+.session-dialog__message bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.session-dialog__warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--color-status-warn-soft);
+  color: var(--color-status-warn);
+  border-left: 3px solid;
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  font: 14px/1.6 var(--font-sans);
+}
+.session-dialog .al-dialog__footer {
+  padding: 0 var(--inset) var(--inset);
+  gap: 12px;
+}
+.session-dialog .al-button,
+.progress-overlay__cancel {
+  min-width: 100px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 2px #ffffff20,
+    0 3px var(--color-border);
+}
+.session-dialog .al-button--danger {
+  min-width: 122px;
+  box-shadow:
+    inset 0 -2px var(--color-status-error-soft),
+    0 3px var(--color-status-error-soft);
+}
+.session-dialog .al-button--danger:hover {
+  background: var(--color-status-error);
+  color: var(--color-canvas);
+}
+@media (max-width: 395px) {
+  .session-dialog .al-dialog__footer {
+    gap: 8px;
+  }
+  .session-dialog .al-button {
+    min-width: 0;
+    padding: 0 9px;
+    flex: 1;
+  }
+  .session-dialog .al-button--danger {
+    flex: 2;
+  }
+  .session-dialog__message {
+    gap: 8px;
+  }
+  .session-dialog__file,
+  .session-dialog__previous {
+    gap: 6px;
+  }
+}
+.session-dialog .al-button:active,
+.progress-overlay__cancel:active,
+.console .task-actions .al-button:not(:disabled):active,
+.console .preset-gallery__intensity .al-button:not([aria-disabled="true"]):active {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px #090a1d30;
+}
+.console .menu-settings:hover .al-icon {
+  transform: rotate(45deg);
+}
+.menu-settings .al-icon,
+.print-toggle__waves::before,
+.print-toggle__waves::after {
+  transition: transform 180ms ease-out;
+}
+.audio-workbench__toolbar .print-toggle {
+  flex: none;
+  padding: 0 9px;
+  height: max(26px, var(--hit-min));
+  border-left: 1px solid var(--color-border);
+  border-radius: 0;
+}
+.print-toggle .al-button__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.print-toggle__waves {
+  display: grid;
+  width: 22px;
+  gap: 1px;
+}
+.print-toggle__waves::before,
+.print-toggle__waves::after {
+  content: "";
+  height: 8px;
+  background: var(--color-signal-original);
+  clip-path: polygon(
+    0 38%,
+    21% 38%,
+    32% 0,
+    44% 63%,
+    52% 21%,
+    61% 38%,
+    100% 38%,
+    100% 62%,
+    60% 62%,
+    55% 54%,
+    44% 100%,
+    31% 45%,
+    25% 62%,
+    0 62%
+  );
+}
+.print-toggle__waves::after {
+  background: var(--color-signal-processed);
+  transform: rotate(180deg);
+}
+.audio-workbench__toolbar .print-toggle[aria-pressed="true"] {
+  background: var(--color-active);
+  color: var(--color-text);
+  box-shadow: inset 0 -2px var(--color-accent);
+}
+.print-toggle[aria-pressed="true"] .print-toggle__waves::before {
+  transform: translateY(3px);
+}
+.print-toggle[aria-pressed="true"] .print-toggle__waves::after {
+  transform: translateY(-3px) rotate(180deg);
+}
+@media (max-width: 600px) {
+  .audio-workbench__toolbar .print-toggle {
+    width: 44px;
+    padding: 0;
+  }
+  .print-toggle .al-button__label span:last-child {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .audio-workbench__toolbar .tray {
+    margin-left: auto;
+  }
+}
+@media (min-width: 1100px) and (min-height: 751px) {
+  .console[data-view="verify"] {
+    --toolstrip-h: 48px;
+  }
+  .console[data-view="verify"] .audio-workbench__toolbar {
+    gap: 12px;
+  }
+  .console[data-view="verify"] .audio-workbench__toolbar > .al-segmented .al-segmented__item,
+  .console[data-view="verify"] .audio-workbench__toolbar .print-toggle,
+  .console[data-view="verify"] .audio-workbench__toolbar .tray summary {
+    min-height: max(32px, var(--hit-min));
+    font-size: 14px;
+  }
+  .console[data-view="verify"] .audio-workbench__toolbar > .al-segmented {
+    height: auto;
+    background: var(--color-inset);
+    padding: 3px;
+  }
+  .console[data-view="verify"] .waveform__header {
+    min-height: 26px;
+  }
+  .console[data-view="verify"] .task-heading .guide-hint__text {
+    font-size: 14px;
+  }
+}
+@container (max-width: 640px) {
+  .audio-workbench__toolbar .print-toggle {
+    width: 44px;
+    padding: 0;
+  }
+  .print-toggle .al-button__label span:last-child {
+    display: none;
+  }
+  .audio-workbench__toolbar .audio-zoom {
+    display: none;
+  }
+  .audio-workbench__toolbar .tray-zoom {
+    display: flex;
+  }
+  .audio-workbench__toolbar .tray {
+    margin-left: auto;
+  }
+}
+@keyframes panel-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes cat-pulse {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes meter-beat {
+  from {
+    transform: scaleY(0.52);
+  }
+}
+@keyframes meter-cursor {
+  from {
+    opacity: 0.55;
+  }
+}

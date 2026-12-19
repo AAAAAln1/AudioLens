@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-product/
+artifacts/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+docs/params-schema.json
+config/modules.json

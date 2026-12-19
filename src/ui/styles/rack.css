@@ -1,0 +1,363 @@
+.parameter-view {
+  gap: 10px;
+  position: relative;
+  align-items: start;
+}
+.parameter-control summary {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  min-height: var(--hit-min);
+  line-height: var(--hit-min);
+}
+.parameter-view .parameter-panel__l1 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+.parameter-panel__l1 .parameter-panel__l1-item {
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 0;
+  border: 0;
+  border-left: 1px solid var(--color-border);
+  align-content: start;
+  background: var(--color-panel);
+}
+.parameter-panel__l1 .parameter-control {
+  padding: 0;
+}
+.parameter-panel__l1 .parameter-control__body {
+  justify-content: center;
+}
+.parameter-panel__l1 .al-knob {
+  flex-direction: row;
+  gap: 6px;
+}
+.parameter-panel__l1 .al-knob__label,
+.parameter-control .al-knob__label {
+  display: none;
+}
+.parameter-panel__l1 .parameter-control__label {
+  font-weight: 600;
+}
+.parameter-panel .parameter-control {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+.parameter-panel .parameter-panel__actions {
+  justify-content: flex-end;
+  padding: 6px 12px;
+  bottom: -12px;
+  min-height: 44px;
+}
+.parameter-control .al-knob {
+  --al-knob-cap-fill: var(--color-inset);
+}
+.parameter-control .al-knob__readout,
+.parameter-control .al-knob__unit {
+  white-space: nowrap;
+}
+.parameter-panel__section-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.parameter-panel .parameter-panel__grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.parameter-panel .al-unit {
+  border: 0;
+  border-radius: 0;
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-border-strong);
+}
+.al-unit .al-unit__head {
+  min-height: 40px;
+  border-bottom: 1px solid var(--color-border);
+}
+.al-unit .al-unit__title {
+  font-size: 15px;
+}
+.al-unit .al-unit__body {
+  padding: 4px 10px 8px;
+}
+.al-unit .parameter-control {
+  border-top: 1px solid var(--color-border-subtle);
+  padding: 6px 0;
+}
+.al-unit .parameter-control__body {
+  justify-content: center;
+}
+.parameter-control__body .al-segmented {
+  flex-wrap: wrap;
+  max-width: 100%;
+  height: auto;
+}
+.parameter-control__body .al-segmented__item {
+  height: auto;
+  min-height: var(--hit-min);
+  padding-inline: 6px;
+}
+.parameter-control__body .al-knob {
+  flex-direction: row;
+  gap: 8px;
+}
+.parameter-control__body .al-knob__value {
+  width: auto;
+  min-width: 72px;
+  white-space: nowrap;
+}
+.parameter-control__body .al-knob__label {
+  display: none;
+}
+.parameter-control .al-knob__tip {
+  z-index: 24;
+}
+.parameter-panel .parameter-control__footer {
+  margin: 0;
+}
+.al-unit .parameter-panel__what {
+  font-size: 13px;
+}
+@media (max-width: 1100px) {
+  .parameter-view .parameter-panel__l1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .parameter-panel__l1 .parameter-panel__l1-item {
+    padding: 6px;
+  }
+  .parameter-panel__l1 .al-knob {
+    flex-direction: column;
+  }
+  .parameter-panel .parameter-panel__actions {
+    bottom: -8px;
+    padding: 4px;
+  }
+  .parameter-panel__l1 .parameter-control__head {
+    gap: 4px;
+  }
+  .parameter-panel__l1 .parameter-control__label {
+    font-size: 13px;
+  }
+  .parameter-panel__rack .al-unit__count {
+    display: none;
+  }
+  .parameter-panel .parameter-control__body {
+    min-width: 0;
+  }
+}
+.rack-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.rack-filter input[type="search"] {
+  flex: 1;
+  min-width: min(100%, 180px);
+  height: max(32px, var(--hit-min));
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--color-text);
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+}
+.rack-filter label {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: var(--hit-min);
+  font-size: 13px;
+}
+.rack-filter input {
+  accent-color: var(--color-accent);
+}
+.rack-filter output {
+  color: var(--color-accent);
+  font: var(--text-label) var(--font-mono);
+}
+.parameter-view[data-mode="pro"] .parameter-panel > .al-panel {
+  order: 2;
+}
+.parameter-view[data-mode="pro"] .parameter-panel > .preset-manager {
+  order: 3;
+}
+.parameter-view[data-mode="pro"] .parameter-panel__actions {
+  order: 5;
+}
+.parameter-view .modules {
+  position: relative;
+}
+.modules .parameter-panel__hint {
+  font-size: 12px;
+}
+.parameter-control .parameter-help {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+.parameter-help summary {
+  font-size: 12px;
+}
+.parameter-panel .parameter-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.parameter-control__head,
+.parameter-control__body {
+  grid-column: 1/-1;
+}
+.parameter-help[open] {
+  grid-column: 1/-1;
+}
+.parameter-control__footer {
+  justify-self: end;
+}
+.parameter-panel__l1 .parameter-control {
+  gap: 0;
+}
+.parameter-control__footer button {
+  font-size: 12px;
+}
+.parameter-panel__grid .parameter-control[data-kind="band"] {
+  grid-column: 1/-1;
+}
+.parameter-panel__grid .al-band {
+  width: 100%;
+}
+@media (max-width: 767px) {
+  .parameter-panel__grid .parameter-control[data-kind="toggle"] .parameter-control__head {
+    grid-column: 1;
+  }
+  .parameter-panel__grid .parameter-control[data-kind="toggle"] .parameter-control__body {
+    grid-column: 2;
+  }
+}
+.al-unit .al-unit__toggle {
+  gap: 5px;
+}
+.al-unit--selected .al-unit__head {
+  box-shadow: inset 3px 0 var(--color-accent);
+}
+.parameter-panel .al-unit {
+  align-self: start;
+}
+.parameter-control .al-stepper {
+  max-width: 100%;
+}
+.parameter-control .al-fader__unit,
+.parameter-control .al-knob__unit {
+  white-space: nowrap;
+}
+.parameter-control__body .al-knob__value {
+  min-height: 24px;
+}
+.parameter-panel__l1 .parameter-control__body .al-knob {
+  justify-content: center;
+}
+.al-unit .al-unit__title {
+  white-space: normal;
+  line-height: 20px;
+}
+.al-unit__head .al-unit__toggle {
+  height: auto;
+  min-height: var(--hit-min);
+}
+.al-unit .al-unit__count {
+  font-size: 12px;
+}
+.al-unit__body > .parameter-panel__grid {
+  margin-top: 0;
+}
+.al-unit .al-unit__body {
+  min-width: 0;
+}
+.parameter-help summary {
+  min-height: var(--hit-min);
+}
+@media (max-width: 620px) {
+  .rack-filter input[type="search"] {
+    font-size: 16px;
+  }
+  .parameter-control .al-stepper__input {
+    font-size: 16px;
+  }
+}
+.parameter-view[data-mode="pro"] .parameter-terms {
+  order: 2;
+}
+.parameter-terms {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.parameter-panel__l1 .parameter-control .al-knob__value {
+  gap: 4px;
+}
+.parameter-view .preset-manager__input,
+.parameter-view .preset-manager__select {
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  min-width: 0;
+  max-width: 100%;
+  height: max(32px, var(--hit-min));
+}
+.parameter-view .preset-manager__actions {
+  flex-wrap: wrap;
+}
+.parameter-view .preset-manager__empty {
+  color: var(--color-text-secondary);
+}
+.parameter-panel__rack .module-unit {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+.parameter-panel__rack .al-unit--selected {
+  content-visibility: visible;
+}
+.parameter-view[data-mode="pro"] .module-unit {
+  content-visibility: visible;
+}
+
+@media (min-width: 768px) {
+  .parameter-panel__rack {
+    --rack-visible-rows: 2;
+    /* 标题、控件、操作栏，另计上下内边距、两处间距和分隔线。 */
+    --rack-row-height: calc(20px + var(--knob-md) + var(--hit-min) + 12px + 2 * var(--space-1) + 1px);
+  }
+  .parameter-view[data-mode="pro"] .parameter-panel__rack {
+    --rack-visible-rows: 3;
+  }
+  .parameter-panel__rack .parameter-panel__what {
+    min-height: 40px;
+  }
+  /* 只滚动参数，保留模块开关、简介和底部入口。折叠时主体仍由 v-show 隐藏。 */
+  .parameter-panel__rack .parameter-panel__grid {
+    height: calc(var(--rack-visible-rows) * var(--rack-row-height));
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-color: var(--color-text-muted) transparent;
+    margin-inline: -6px;
+    padding-inline: 6px;
+    scroll-padding-block: 6px;
+  }
+  .parameter-panel__rack .parameter-control {
+    min-height: var(--rack-row-height);
+  }
+  .parameter-panel__rack .parameter-control__body {
+    min-height: var(--knob-md);
+  }
+  .parameter-panel__rack .al-unit__body > .al-button {
+    width: 100%;
+    margin-top: var(--space-1);
+    border-top: 1px solid var(--color-border);
+  }
+}

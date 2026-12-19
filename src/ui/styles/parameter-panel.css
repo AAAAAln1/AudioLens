@@ -1,0 +1,124 @@
+/**
+ * 参数面板：L1 快捷旋钮条、模块机架栅格、专家抽屉与粘性动作条。
+ */
+.parameter-panel {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.parameter-panel__section {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.parameter-panel__section-title {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.parameter-panel__l1 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+.parameter-panel__l1-item {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--color-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.parameter-panel__preserve {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  min-height: var(--hit-min);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.parameter-panel__preserve:has(:disabled) {
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}
+
+.parameter-panel__rack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.parameter-panel__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+}
+
+.parameter-panel__placeholder {
+  display: none;
+}
+
+/* 简单模式：单元主体第一行的一句话作用，来自模块讲解文案表。 */
+.parameter-panel__what {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.parameter-panel__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.parameter-panel__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.parameter-panel__error {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-status-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.parameter-panel__actions {
+  position: relative;
+  z-index: var(--z-rail);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-border);
+}
+
+.parameter-panel__actions .parameter-panel__error {
+  flex: 1 1 100%;
+}
+
+/* 处理中：整块控件不可交互，编辑事件在脚本层忽略，避免逐控件重渲染。 */
+.parameter-panel--busy .parameter-panel__l1,
+.parameter-panel--busy .parameter-panel__rack,
+.parameter-panel--busy #parameter-l3-panel {
+  pointer-events: none;
+  opacity: 0.55;
+}

@@ -1,0 +1,154 @@
+.al-band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.al-band__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.al-band__title {
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  color: var(--color-text);
+}
+
+.al-band__unit {
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+  color: var(--color-text-muted);
+}
+
+.al-band__reset {
+  margin-left: auto;
+  min-height: var(--control-h-sm);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-raised);
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+}
+
+.al-band__reset:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.al-band__reset:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.al-band__grid {
+  display: grid;
+  grid-template-columns: repeat(17, minmax(24px, 1fr));
+  gap: var(--space-1);
+}
+
+.al-band__cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-0);
+  border-radius: var(--radius-xs);
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.al-band__cell:focus-visible {
+  outline: 3px solid var(--color-border-focus);
+  outline-offset: 3px;
+}
+
+.al-band__cell--disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.al-band__track {
+  position: relative;
+  height: 64px;
+  background: var(--color-inset);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xs);
+  overflow: hidden;
+}
+
+.al-band__fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--color-accent);
+}
+
+.al-band__fill--neg {
+  background: var(--color-accent);
+}
+
+.al-band__cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-text);
+}
+
+.al-band__index {
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.band-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-block: 4px;
+  color: var(--color-text-secondary);
+}
+.band-detail :is(input, button, select) {
+  min-height: var(--hit-min);
+  border: 1px solid var(--color-border-strong);
+  font: var(--text-label) var(--font-sans);
+  border-radius: 5px;
+  background: var(--color-inset);
+  color: var(--color-text);
+  padding-inline: 6px;
+}
+.band-detail input {
+  width: 94px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.band-detail select {
+  max-width: 144px;
+}
+.al-band__overview {
+  width: 100%;
+  height: 32px;
+  color: var(--color-accent);
+}
+.al-band__cell:hover,
+.al-band__cell:focus {
+  background: var(--color-selected);
+}
+.al-band__head {
+  flex-wrap: wrap;
+}
+.al-band__track {
+  border-color: var(--color-border-strong);
+}
+@media (pointer: coarse) {
+  .band-detail input,
+  .band-detail select {
+    font-size: 16px;
+  }
+}

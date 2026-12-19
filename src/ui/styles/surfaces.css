@@ -1,0 +1,279 @@
+/**
+ * 视图层：四个视图的布局骨架、视图内组件皮肤与响应式规则。
+ *
+ * 只用设计令牌；本文件在 components.css 之后、workbench.css 之前引入，
+ * 需要覆盖 workbench.css 的规则用更高优先级选择器表达。
+ */
+
+/* ---------- 视图骨架 ---------- */
+.view {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.view__header {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.view__title {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-title) var(--font-sans);
+}
+
+.view__subtitle {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-body) var(--font-sans);
+}
+
+.view__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.view__card-title {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-body) var(--font-sans);
+}
+
+.view__stack {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.view__panel {
+  min-width: 0;
+}
+
+.view__list {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* ---------- 导入视图：居中单列 ---------- */
+.view--import {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* ---------- 诊断视图：≥1100px 两列 ---------- */
+.view--diagnosis {
+  min-width: 0;
+}
+
+.diagnosis-view__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.diagnosis-view__column {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .diagnosis-view__grid {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+
+.view__file-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.view__file-item {
+  min-width: 0;
+}
+
+.view__file-label {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.view__file-value {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 拖拽区 ---------- */
+.drop-zone {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  text-align: center;
+  transition:
+    border-color var(--duration-base) var(--ease-standard),
+    background-color var(--duration-base) var(--ease-standard);
+}
+
+.drop-zone--active,
+.drop-zone:focus-within {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.drop-zone__main {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.drop-zone__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+}
+
+.drop-zone__hint {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-body) var(--font-sans);
+}
+
+.drop-zone__current {
+  margin: 0;
+  color: var(--color-accent);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.drop-zone__choose {
+  justify-self: center;
+}
+
+.drop-zone__samples {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.drop-zone__samples-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.drop-zone__sample-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+}
+
+.drop-zone__formats {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+/* ---------- 隐私声明 ---------- */
+.privacy-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-status-ok);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-ok-soft);
+  color: var(--color-status-ok);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.privacy-notice__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+/* ---------- 错误横幅 ---------- */
+.error-banner {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-left: 3px solid var(--color-status-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.error-banner__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.error-banner__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-status-error);
+  font: var(--weight-strong) var(--text-label) var(--font-sans);
+}
+
+.error-banner__icon {
+  display: inline-flex;
+}
+
+.error-banner__code {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+}
+
+.error-banner__message {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- 处理进度遮罩 ---------- */
+.progress-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-overlay);
+}
+
+/* ---------- 指标表 ---------- */

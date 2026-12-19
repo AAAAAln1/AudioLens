@@ -1,0 +1,225 @@
+/**
+ * 推子原语：竖向（96×28，机架内混音比例）与横向（120×28，传输条音量）。
+ *
+ * 帽位置由 `--al-fader-ratio`（0–1）驱动；刻度由 `--al-tick` 驱动。
+ */
+.al-fader {
+  --al-fader-cap-stroke: var(--color-border-strong);
+  --al-fader-cap-fill: var(--color-raised);
+  --al-fader-track-border: var(--color-border);
+
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.al-fader--horizontal {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.al-fader__slider {
+  position: relative;
+  touch-action: none;
+}
+
+.al-fader--vertical .al-fader__slider {
+  width: var(--fader-w);
+  height: var(--fader-h);
+  cursor: ns-resize;
+}
+
+.al-fader--horizontal .al-fader__slider {
+  width: 120px;
+  height: var(--control-h-md);
+  cursor: ew-resize;
+}
+
+.al-fader__track {
+  position: absolute;
+  box-sizing: content-box;
+  background: var(--color-inset);
+  border: 1px solid var(--al-fader-track-border);
+}
+
+.al-fader--vertical .al-fader__track {
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 3px);
+  width: 4px;
+}
+
+.al-fader--horizontal .al-fader__track {
+  top: calc(50% - 3px);
+  right: 0;
+  left: 0;
+  height: 4px;
+}
+
+.al-fader__cap {
+  position: absolute;
+  background: var(--al-fader-cap-fill);
+  border: 1px solid var(--al-fader-cap-stroke);
+  border-radius: var(--radius-xs);
+}
+
+.al-fader--vertical .al-fader__cap {
+  left: 0;
+  bottom: calc(var(--al-fader-ratio) * (100% - 12px));
+  width: var(--fader-w);
+  height: 12px;
+}
+
+.al-fader--horizontal .al-fader__cap {
+  top: 4px;
+  left: calc(var(--al-fader-ratio) * (100% - 12px));
+  width: 12px;
+  height: 20px;
+}
+
+/* 帽中线 */
+.al-fader__cap::after {
+  content: "";
+  position: absolute;
+  background: var(--color-text);
+}
+
+.al-fader--vertical .al-fader__cap::after {
+  top: 50%;
+  right: 2px;
+  left: 2px;
+  height: 1px;
+}
+
+.al-fader--horizontal .al-fader__cap::after {
+  top: 2px;
+  bottom: 2px;
+  left: 50%;
+  width: 1px;
+}
+
+/* 竖推子：5 条 1px 刻度短线，与帽中线对齐 */
+.al-fader__tick {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--al-tick) * (100% - 12px) + 6px);
+  width: 4px;
+  height: 1px;
+  background: var(--color-border);
+}
+
+.al-fader__tick--zero {
+  background: var(--color-text-muted);
+}
+
+/* 横推子：仅两端标签 */
+.al-fader__end {
+  position: absolute;
+  top: calc(100% + 2px);
+  color: var(--color-text-muted);
+  font: var(--text-micro);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.al-fader__end--min {
+  left: 0;
+}
+
+.al-fader__end--max {
+  right: 0;
+}
+
+/* 悬停与键盘焦点：帽描边升档 */
+.al-fader__slider:hover,
+.al-fader__slider:focus-visible {
+  --al-fader-cap-stroke: var(--color-accent);
+}
+
+/* 拖拽中 */
+.al-fader--dragging .al-fader__slider {
+  --al-fader-cap-stroke: var(--color-accent);
+  --al-fader-cap-fill: var(--color-active);
+}
+
+/* 非法 */
+.al-fader--invalid .al-fader__slider {
+  --al-fader-cap-stroke: var(--color-status-error);
+  --al-fader-track-border: var(--color-status-error);
+}
+
+/* 禁用 */
+.al-fader--disabled {
+  opacity: 0.4;
+}
+
+.al-fader--disabled .al-fader__slider {
+  --al-fader-cap-stroke: var(--color-border);
+  cursor: not-allowed;
+}
+
+.al-fader__value {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-0);
+  padding-bottom: 6px;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-readout) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.al-fader--disabled .al-fader__value {
+  cursor: not-allowed;
+}
+
+.al-fader__unit {
+  color: var(--color-text-muted);
+  font: var(--text-micro) var(--font-sans);
+}
+
+.al-fader__input {
+  width: 64px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 已修改：读数下方 4px 来源圆点 */
+.al-fader__dot {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--radius-pill);
+  background: var(--color-source-default);
+}
+
+.al-fader__dot--default {
+  background: var(--color-source-default);
+}
+
+.al-fader__dot--derived {
+  background: var(--color-source-derived);
+}
+
+.al-fader__dot--model {
+  background: var(--color-source-model);
+}
+
+.al-fader__dot--user {
+  background: var(--color-source-user);
+}

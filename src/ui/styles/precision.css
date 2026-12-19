@@ -1,0 +1,447 @@
+.console {
+  --action-size: 68px;
+}
+.task-actions {
+  display: none;
+}
+.task-actions--open {
+  display: block;
+  grid-area: 2/2;
+  align-self: end;
+  height: var(--action-size);
+  z-index: 11;
+  min-width: 0;
+}
+.console--audio .task-actions--open {
+  grid-column: 1/4;
+  margin-right: var(--task-right);
+}
+.console__center .console__view--edit {
+  margin-bottom: var(--action-size);
+  scroll-padding: 8px;
+}
+.task-actions .parameter-panel__actions {
+  justify-content: flex-end;
+  margin: 0;
+  align-items: center;
+  gap: 14px;
+  padding: 0 14px 4px;
+  height: 100%;
+  flex-wrap: nowrap;
+}
+.task-actions .parameter-panel__actions button {
+  flex: none;
+  height: 46px;
+  gap: 8px;
+  font-size: 16px;
+  padding-inline: clamp(16px, 2vw, 40px);
+}
+.task-actions .parameter-panel__actions .al-button--primary {
+  font-size: 17px;
+}
+.task-actions .al-button--secondary:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+.task-actions .parameter-panel__error {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  max-width: 100%;
+  margin: 0;
+  background: var(--color-status-error-soft);
+}
+.task-actions .parameter-panel__actions > [aria-disabled="true"] {
+  border-style: dashed;
+}
+.console .console__transport > .console__transport-sep {
+  position: absolute;
+  width: 100%;
+  top: -3px;
+}
+.ab-player__position-input {
+  margin: 0;
+}
+.console .al-icon-button {
+  flex-shrink: 0;
+}
+.console .al-switch {
+  height: var(--hit-min);
+  width: calc(var(--hit-min) + 8px);
+  min-height: var(--hit-min);
+  flex: none;
+  justify-content: flex-start;
+  padding: 0 4px;
+  background: transparent;
+  border: none;
+}
+.console .al-switch:before {
+  height: 18px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-inset);
+  border-radius: 20px;
+}
+.console .al-switch .al-switch__thumb {
+  position: relative;
+  transform: none;
+  width: 10px;
+  height: 10px;
+}
+.console .al-switch--on:before {
+  background: var(--color-selected);
+  border-color: var(--color-accent);
+}
+.console .al-switch--on .al-switch__thumb {
+  background: var(--color-accent);
+  transform: translateX(calc(var(--hit-min) - 10px));
+}
+.console .al-stepper {
+  height: calc(var(--hit-min) + 6px);
+  padding: 2px;
+}
+.console .al-stepper__button {
+  width: var(--hit-min);
+  height: var(--hit-min);
+}
+.console .al-stepper__input {
+  height: var(--hit-min);
+}
+.rack-filter input[type="checkbox"] {
+  width: var(--hit-min);
+  height: var(--hit-min);
+  margin: 0;
+  appearance: none;
+  display: grid;
+  place-items: center;
+}
+.rack-filter input[type="checkbox"]::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--color-inset);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 3px;
+}
+.rack-filter input[type="checkbox"]:checked::before {
+  background: var(--color-accent);
+  box-shadow: inset 0 0 0 3px var(--color-canvas);
+}
+.rack-filter label {
+  cursor: pointer;
+}
+.console .console__rail-toggle {
+  min-width: var(--hit-min);
+  width: var(--hit-min);
+  height: var(--hit-min);
+  align-self: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 5px;
+  z-index: 21;
+}
+.console__rail-toggle--right {
+  justify-self: end;
+}
+.console__menu-file {
+  font: 500 var(--text-label) var(--font-sans);
+}
+.console .console__menu .al-icon-button {
+  height: var(--hit-min);
+  width: var(--hit-min);
+}
+.console__view .al-panel__header {
+  min-width: 0;
+}
+.agent-zone__scroll:focus-visible {
+  outline-offset: -3px;
+}
+.console__right .agent-zone__scroll .agent-pending {
+  border: 0;
+  border-left: 2px solid var(--color-accent);
+  border-radius: 0;
+  background: var(--color-raised);
+}
+.console__right .agent-pending:focus:not(:focus-visible) {
+  outline: none;
+}
+.console__right .agent-pending:focus-visible {
+  outline-offset: 1px;
+}
+.agent-zone__scroll .agent-messages:empty {
+  margin: 0;
+}
+.agent-zone__input .al-button--primary {
+  color: var(--color-accent);
+}
+.console--solo .agent-zone .agent-zone__input {
+  min-height: 94px !important;
+}
+.console__body .console__center .task-heading {
+  gap: 4px;
+}
+.console--solo .task-heading .console__context {
+  padding-right: 0;
+}
+.console--solo .task-heading .guide-hint__text {
+  line-height: 16px;
+  max-height: 48px;
+}
+.console--solo .task-heading .guide-hint {
+  gap: 4px;
+}
+.console--solo .task-heading {
+  padding-right: 4px;
+}
+.console--solo .task-heading .guide-hint__text {
+  font-size: 12px;
+}
+.console--solo .audio-workbench__toolbar .tray summary {
+  font-size: 13px;
+  width: auto;
+}
+.console--solo .audio-workbench__toolbar .tray summary:before {
+  display: none;
+}
+.console--solo .audio-workbench__toolbar > .al-segmented {
+  justify-content: space-between;
+}
+.console--solo .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+  flex: auto;
+  padding: 0 3px;
+}
+.console .al-knob__value {
+  padding-inline: 2px;
+}
+.parameter-control__body .al-knob__unit:empty {
+  display: none;
+}
+.parameter-panel .parameter-panel__section-title {
+  margin-bottom: 0;
+}
+.parameter-panel__section.modules {
+  gap: 4px;
+}
+.parameter-panel__section.modules .parameter-panel__hint {
+  margin-bottom: 4px;
+}
+.parameter-panel__l1 .parameter-control__body {
+  min-height: 60px;
+}
+.al-unit .al-unit__body .parameter-control__head {
+  gap: 4px;
+}
+.parameter-panel__l1 .parameter-control__head {
+  flex-wrap: wrap;
+  row-gap: 0;
+  min-height: var(--hit-min);
+}
+.parameter-panel__l1 .parameter-control__label {
+  white-space: nowrap;
+}
+@supports (grid-template-rows: subgrid) {
+  /* 同排控件共享标题、旋钮、说明和复位行，开关换行时保持对齐。 */
+  .parameter-panel__l1 .parameter-panel__l1-item,
+  .parameter-panel__l1 .parameter-control {
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+    align-items: start;
+  }
+  .parameter-panel__l1 .parameter-control__head {
+    align-self: baseline;
+    min-height: auto;
+  }
+}
+.parameter-panel .parameter-control__footer {
+  min-width: max-content;
+}
+.parameter-panel__rack .al-unit__title {
+  font-size: 14px;
+}
+.parameter-panel__section .al-unit .al-unit__head {
+  gap: 4px;
+}
+.console--solo .parameter-panel__section .al-unit__count {
+  display: none;
+}
+.console--solo .parameter-panel__section .al-unit__actions {
+  gap: 0;
+}
+.console .al-unit__head .al-unit__always {
+  font-size: 12px;
+}
+.console--solo .console__menu .console__menu-title {
+  display: block;
+}
+.console--solo .audio-workbench__plot {
+  padding-inline: 6px;
+}
+.console__view .view--verify .verdict {
+  gap: 4px 16px;
+}
+.view--verify .verdict .verdict__warning {
+  font-weight: 600;
+}
+.view--verify .verdict strong {
+  white-space: nowrap;
+}
+.console--audio .console__view > .view--verify {
+  gap: 8px;
+}
+.stage-log {
+  color: var(--color-text-secondary);
+}
+.console--solo .stage-log {
+  font-size: 13px;
+}
+.agent-zone__scroll .agent-messages__item {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px), (max-height: 700px) {
+  .console {
+    --action-size: 58px;
+  }
+  .task-actions .parameter-panel__actions button {
+    height: 44px;
+  }
+}
+@media (max-width: 640px) {
+  .task-actions .parameter-panel__actions .al-button {
+    flex: 1 1 auto;
+    font-size: 15px;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .task-actions [aria-busy="true"] .al-button:disabled {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .console .agent-zone__controls {
+    min-height: 44px;
+  }
+  .console .agent-zone__templates {
+    min-height: 52px;
+  }
+  .console .al-unit__actions {
+    gap: 0;
+  }
+  .console .al-unit__count {
+    display: none;
+  }
+  .console .al-knob__value {
+    min-height: 44px;
+  }
+  .console .al-icon-button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .console .guide-hint {
+    align-items: center;
+  }
+  .console .console__menu {
+    height: 46px;
+  }
+  .console .al-knob__input {
+    font-size: 16px;
+  }
+  .console .agent-zone__header {
+    min-height: 46px;
+  }
+  .console .workspace-view input,
+  .console .workspace-view select {
+    font-size: 16px;
+  }
+  .console .transport .al-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 450px) {
+  .console--solo .audio-workbench__toolbar .tray summary {
+    width: 44px;
+    font-size: 0;
+    gap: 0;
+  }
+  .console--solo .audio-workbench__toolbar .tray summary:before {
+    display: inline;
+    content: "•••";
+    font-size: 16px;
+  }
+  .console--solo .audio-workbench__toolbar .tray summary:after {
+    display: none;
+  }
+  .task-actions .parameter-panel__actions {
+    padding-inline: 6px;
+    gap: 6px;
+  }
+  .task-actions .parameter-panel__actions button {
+    padding-inline: 7px;
+  }
+  .console__view--edit .guide-hint__text {
+    max-height: 32px;
+  }
+  .console .agent-zone__controls {
+    padding: 0 10px;
+  }
+  .console--solo .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+    font-size: 13px;
+  }
+  .console--solo .audio-workbench__toolbar {
+    gap: 0;
+  }
+  .console--solo .console__menu .al-icon-button {
+    width: 44px;
+    height: 44px;
+  }
+  .console .menu-pocket {
+    padding: 0;
+  }
+  .console .ab-player__controls {
+    gap: 6px;
+  }
+  .view--verify .ab-player__position {
+    max-width: 100%;
+  }
+}
+@media (max-height: 540px) and (max-width: 899px) {
+  .console--solo {
+    --context: 46px;
+    --separator: 0px;
+    --action-size: 54px;
+  }
+  .console--solo .console__body {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .console--solo .console__center {
+    grid-area: 1/1/2/4;
+    grid-template-rows: var(--upper) minmax(164px, 1fr);
+    overflow-y: auto;
+    scroll-padding-top: var(--context);
+  }
+  .console--solo .console__view {
+    min-height: 0;
+  }
+  .console--solo .task-heading {
+    position: sticky;
+    top: 0;
+    background: var(--color-canvas);
+    z-index: 32;
+  }
+  .console--solo .task-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 34;
+  }
+  .console--solo .agent-zone--drawer .agent-zone__input {
+    position: static;
+  }
+  .console--solo .console__right--mobile {
+    height: 60vh;
+  }
+  .console--solo .guide-hint__text {
+    white-space: normal;
+  }
+}

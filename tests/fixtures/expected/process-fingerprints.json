@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "cases": {
+    "sine-440-0.3s": {
+      "sampleRate": 48000,
+      "fingerprint": "a5de1e2b76b81f13"
+    },
+    "clicks-0.3s": {
+      "sampleRate": 48000,
+      "fingerprint": "c8d5db9545a8ecd3"
+    }
+  }
+}

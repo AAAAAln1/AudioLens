@@ -1,0 +1,432 @@
+{
+  "registryVersion": 1,
+  "modules": [
+    {
+      "id": "input-gain-dc",
+      "name": "输入增益与 DC",
+      "stage": 0,
+      "params": [
+        "peak.dcRemoval"
+      ],
+      "requires": [],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "declip",
+      "name": "Declip",
+      "stage": 1,
+      "params": [
+        "peak.declip",
+        "declip.mode",
+        "declip.maxRun",
+        "declip.arOrder",
+        "declip.blend"
+      ],
+      "requires": [
+        "input-gain-dc"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "de-click",
+      "name": "De-click",
+      "stage": 2,
+      "params": [
+        "filter.autoRepair"
+      ],
+      "requires": [
+        "declip"
+      ],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "de-hum",
+      "name": "De-hum",
+      "stage": 3,
+      "params": [
+        "filter.autoRepair"
+      ],
+      "requires": [
+        "de-click"
+      ],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "denoise",
+      "name": "降噪",
+      "stage": 4,
+      "params": [
+        "denoise.enabled",
+        "denoise.mode",
+        "denoise.oversubtraction",
+        "denoise.floorDb",
+        "denoise.maxReductionDb",
+        "denoise.noisePercentile"
+      ],
+      "requires": [
+        "de-hum"
+      ],
+      "conflicts": [],
+      "cpuCost": "high",
+      "latencySamples": 2048,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "dereverb",
+      "name": "去混响",
+      "stage": 5,
+      "params": [
+        "dereverb.enabled",
+        "dereverb.maxReductionDb",
+        "dereverb.decayBias",
+        "dereverb.earlyPreserveSamples",
+        "dereverb.mode"
+      ],
+      "requires": [
+        "denoise"
+      ],
+      "conflicts": [],
+      "cpuCost": "high",
+      "latencySamples": 2048,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "filters",
+      "name": "高通/低通",
+      "stage": 6,
+      "params": [
+        "filter.highPassHz",
+        "filter.highPassOrder",
+        "filter.highPassQ",
+        "filter.lowPassEnabled",
+        "filter.lowPassHz",
+        "filter.lowPassQ"
+      ],
+      "requires": [
+        "dereverb"
+      ],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "mono-below",
+      "name": "低频单声道化",
+      "stage": 7,
+      "params": [
+        "filter.monoBelowEnabled",
+        "filter.monoBelowHz"
+      ],
+      "requires": [
+        "filters"
+      ],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "dynamic-eq",
+      "name": "动态 EQ",
+      "stage": 8,
+      "params": [
+        "dynamicEq.enabled",
+        "dynamicEq.bandCount",
+        "dynamicEq.band1.frequencyHz",
+        "dynamicEq.band1.q",
+        "dynamicEq.band1.thresholdDb",
+        "dynamicEq.band1.ratio",
+        "dynamicEq.band1.rangeDb",
+        "dynamicEq.band1.attackSamples",
+        "dynamicEq.band1.releaseSamples",
+        "dynamicEq.band1.sidechainHz",
+        "dynamicEq.band2.frequencyHz",
+        "dynamicEq.band2.q",
+        "dynamicEq.band2.thresholdDb",
+        "dynamicEq.band2.ratio",
+        "dynamicEq.band2.rangeDb",
+        "dynamicEq.band2.attackSamples",
+        "dynamicEq.band2.releaseSamples",
+        "dynamicEq.band2.sidechainHz",
+        "dynamicEq.band3.frequencyHz",
+        "dynamicEq.band3.q",
+        "dynamicEq.band3.thresholdDb",
+        "dynamicEq.band3.ratio",
+        "dynamicEq.band3.rangeDb",
+        "dynamicEq.band3.attackSamples",
+        "dynamicEq.band3.releaseSamples",
+        "dynamicEq.band3.sidechainHz",
+        "dynamicEq.band4.frequencyHz",
+        "dynamicEq.band4.q",
+        "dynamicEq.band4.thresholdDb",
+        "dynamicEq.band4.ratio",
+        "dynamicEq.band4.rangeDb",
+        "dynamicEq.band4.attackSamples",
+        "dynamicEq.band4.releaseSamples",
+        "dynamicEq.band4.sidechainHz",
+        "dynamicEq.band5.frequencyHz",
+        "dynamicEq.band5.q",
+        "dynamicEq.band5.thresholdDb",
+        "dynamicEq.band5.ratio",
+        "dynamicEq.band5.rangeDb",
+        "dynamicEq.band5.attackSamples",
+        "dynamicEq.band5.releaseSamples",
+        "dynamicEq.band5.sidechainHz",
+        "dynamicEq.band6.frequencyHz",
+        "dynamicEq.band6.q",
+        "dynamicEq.band6.thresholdDb",
+        "dynamicEq.band6.ratio",
+        "dynamicEq.band6.rangeDb",
+        "dynamicEq.band6.attackSamples",
+        "dynamicEq.band6.releaseSamples",
+        "dynamicEq.band6.sidechainHz"
+      ],
+      "requires": [
+        "mono-below"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 4800,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "closed-loop-eq",
+      "name": "17 段闭环 EQ",
+      "stage": 9,
+      "params": [
+        "eq.enabled",
+        "eq.iterations",
+        "eq.step",
+        "eq.smoothingBins",
+        "eq.onlyCut",
+        "eq.fftSize",
+        "eq.fixedGain",
+        "eq.target",
+        "eq.maxBoost",
+        "eq.maxCut"
+      ],
+      "requires": [
+        "dynamic-eq"
+      ],
+      "conflicts": [],
+      "cpuCost": "high",
+      "latencySamples": 4096,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "de-esser",
+      "name": "De-esser",
+      "stage": 10,
+      "params": [
+        "deEsser.enabled",
+        "deEsser.frequencyHz",
+        "deEsser.q",
+        "deEsser.thresholdDb",
+        "deEsser.rangeDb",
+        "deEsser.attackSamples",
+        "deEsser.releaseSamples",
+        "deEsser.mode"
+      ],
+      "requires": [
+        "closed-loop-eq"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "transient",
+      "name": "瞬态整形",
+      "stage": 11,
+      "params": [
+        "transient.enabled",
+        "transient.attackDb",
+        "transient.sustainDb",
+        "transient.sensitivity",
+        "transient.fastSamples",
+        "transient.slowSamples"
+      ],
+      "requires": [
+        "de-esser"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "saturation",
+      "name": "饱和",
+      "stage": 12,
+      "params": [
+        "saturation.enabled",
+        "saturation.type",
+        "saturation.driveDb",
+        "saturation.mix",
+        "saturation.oversampling"
+      ],
+      "requires": [
+        "transient"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "multiband-compression",
+      "name": "多段压缩",
+      "stage": 13,
+      "params": [
+        "dynamics.enabled",
+        "dynamics.thresholdDb",
+        "dynamics.maxBoostDb",
+        "dynamics.ratio",
+        "dynamics.attackSamples",
+        "dynamics.releaseSamples",
+        "dynamics.bandCount",
+        "dynamics.crossoverHz",
+        "dynamics.lookaheadSamples",
+        "dynamics.stereoLink"
+      ],
+      "requires": [
+        "saturation"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "upward-compression",
+      "name": "向上压缩",
+      "stage": 14,
+      "params": [
+        "dynamics.maxBoostDb",
+        "dynamics.thresholdDb",
+        "dynamics.ratio"
+      ],
+      "requires": [
+        "multiband-compression"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "stereo-width",
+      "name": "立体声宽度",
+      "stage": 15,
+      "params": [
+        "stereo.enabled",
+        "stereo.width",
+        "stereo.monoBelowHz",
+        "stereo.lowWidth",
+        "stereo.midWidth",
+        "stereo.highWidth",
+        "stereo.correlationGuard"
+      ],
+      "requires": [
+        "upward-compression"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "product"
+    },
+    {
+      "id": "loudness",
+      "name": "响度归一",
+      "stage": 16,
+      "params": [
+        "loudness.enabled",
+        "loudness.normalize",
+        "loudness.preserveInput",
+        "loudness.targetLufs",
+        "loudness.targetTruePeakDbtp",
+        "loudness.lraProtection",
+        "peak.limiterMarginDb",
+        "peak.peakIterations"
+      ],
+      "requires": [
+        "stereo-width"
+      ],
+      "conflicts": [],
+      "cpuCost": "high",
+      "latencySamples": 192,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "soft-clip-peak",
+      "name": "软削波与峰值收敛",
+      "stage": 17,
+      "params": [
+        "peak.softClipKnee",
+        "peak.softClipCeiling",
+        "peak.clipType",
+        "peak.clipMix",
+        "peak.oversampling"
+      ],
+      "requires": [
+        "loudness"
+      ],
+      "conflicts": [],
+      "cpuCost": "medium",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    },
+    {
+      "id": "output",
+      "name": "输出",
+      "stage": 18,
+      "params": [
+        "output.format",
+        "output.bitDepth",
+        "output.sampleRate",
+        "output.dither",
+        "output.metadataPreserve"
+      ],
+      "requires": [
+        "soft-clip-peak"
+      ],
+      "conflicts": [],
+      "cpuCost": "low",
+      "latencySamples": 0,
+      "deterministic": true,
+      "profile": "competition"
+    }
+  ]
+}

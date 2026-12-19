@@ -1,0 +1,7 @@
+{
+  "maxProcessingTicksRatioVsBaseline": 400,
+  "maxPeakMemoryBytes": 536870912,
+  "minProcessingSamplesPerTick": 1,
+  "maxProcessingMsPerSecond": 350,
+  "maxPresetOverheadRatio": 0.1
+}

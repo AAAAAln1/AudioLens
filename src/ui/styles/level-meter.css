@@ -1,0 +1,47 @@
+/**
+ * 电平与响度面板：标题条、两条 detail 表与响度读数。
+ */
+.level-meter {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.level-meter__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.level-meter__title {
+  margin: 0;
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-label) var(--font-sans);
+}
+
+.level-meter__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.level-meter__bars {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.level-meter__clip {
+  margin: 0;
+  padding: var(--space-0) var(--space-2);
+  border: 1px solid var(--color-status-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+}

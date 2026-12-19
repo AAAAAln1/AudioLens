@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "enabled": false,
+  "endpoint": "/api/agent",
+  "model": "",
+  "reasoningEffort": "off",
+  "timeoutMs": 60000,
+  "maxRetries": 1,
+  "maxTurns": 0,
+  "maxToolCalls": 16,
+  "maxIterations": 6
+}

@@ -1,0 +1,29 @@
+/**
+ * 控件原语样式入口：按原语名聚合各分文件。
+ */
+@import "./primitives/app-button.css";
+@import "./primitives/band-editor.css";
+@import "./primitives/dialog.css";
+@import "./primitives/divider.css";
+@import "./primitives/empty-state.css";
+@import "./primitives/fader.css";
+@import "./primitives/icon-button.css";
+@import "./primitives/icon.css";
+@import "./primitives/inline-progress.css";
+@import "./primitives/knob.css";
+@import "./primitives/led-indicator.css";
+@import "./primitives/loudness-readout.css";
+@import "./primitives/meter.css";
+@import "./primitives/module-unit.css";
+@import "./primitives/panel.css";
+@import "./primitives/popover-menu.css";
+@import "./primitives/provenance-dot.css";
+@import "./primitives/scroll-area.css";
+@import "./primitives/segmented-control.css";
+@import "./primitives/shortcut-hint.css";
+@import "./primitives/status-pill.css";
+@import "./primitives/timecode-display.css";
+@import "./primitives/toggle-switch.css";
+@import "./primitives/toolstrip.css";
+@import "./primitives/tooltip.css";
+@import "./primitives/value-stepper.css";

@@ -1,0 +1,32 @@
+/**
+ * 参数来源点：4px 圆点，颜色表达来源。
+ */
+
+.al-provenance-dot {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--color-source-default);
+}
+
+.al-provenance-dot--default {
+  border: 1px solid var(--color-source-default);
+  background: transparent;
+}
+
+.al-provenance-dot--derived {
+  border: 1px solid var(--color-source-derived);
+  background: linear-gradient(to right, var(--color-source-derived) 50%, transparent 50%);
+}
+
+.al-provenance-dot--model {
+  border-radius: 0;
+  transform: rotate(45deg);
+  background: var(--color-source-model);
+}
+
+.al-provenance-dot--user {
+  background: var(--color-source-user);
+}

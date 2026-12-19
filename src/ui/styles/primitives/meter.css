@@ -1,0 +1,230 @@
+/**
+ * 电平表：分段渐变 + 未点亮覆盖层 + 峰值保持线 + 目标线 + 削波 LED。
+ *
+ * 轨道高 --meter-h（8px）；分段宽 --meter-seg（2px）+ 间隙 --meter-gap（1px）。
+ */
+.al-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* 02 §11：表桥行宽 170px */
+.al-meter--bridge {
+  width: 170px;
+  max-width: 100%;
+}
+
+.al-meter__label {
+  flex: none;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-mono);
+}
+
+.al-meter__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.al-meter__bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.al-meter__track-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.al-meter__track {
+  position: relative;
+  height: var(--meter-h);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: var(--color-inset);
+}
+
+.al-meter__segments {
+  position: absolute;
+  inset: 0;
+  -webkit-mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--meter-seg),
+    transparent var(--meter-seg) calc(var(--meter-seg) + var(--meter-gap))
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 var(--meter-seg),
+    transparent var(--meter-seg) calc(var(--meter-seg) + var(--meter-gap))
+  );
+}
+
+.al-meter__fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    var(--color-meter-low) 0,
+    var(--color-meter-low) 62.5%,
+    var(--color-meter-mid) 87.5%,
+    var(--color-meter-high) 100%
+  );
+}
+
+.al-meter__off {
+  position: absolute;
+  inset: 0;
+  background: var(--color-meter-off);
+}
+
+.al-meter__peak {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--meter-seg);
+  background: var(--color-text);
+  transform: translateX(-50%);
+}
+
+.al-meter__target {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--color-accent);
+}
+
+.al-meter__led {
+  flex: none;
+  width: var(--led-size);
+  height: var(--led-size);
+  border-radius: var(--radius-xs);
+  background: var(--color-meter-off);
+}
+
+.al-meter__led--clip {
+  background: var(--color-status-error);
+}
+
+.al-meter__scale {
+  position: relative;
+  /* 与右侧 LED 等宽，保证刻度与轨道对齐 */
+  margin-right: calc(var(--led-size) + var(--space-1));
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 零宽空格：用 --text-micro 的行高撑出刻度行高度 */
+.al-meter__scale::before {
+  content: "\200b";
+  display: block;
+}
+
+.al-meter__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.al-meter__tick--start {
+  transform: none;
+}
+
+.al-meter__tick--end {
+  transform: translateX(-100%);
+}
+
+.al-meter__readout {
+  flex: none;
+  min-width: 8ch;
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-readout) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 削波状态文案：仅供读屏，视觉上由 LED 表达 */
+.al-meter__clip-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 垂直方向：轨道自下而上点亮，LED 位于轨道下方；高度取竖向控件高度令牌 */
+.al-meter--vertical {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.al-meter--vertical .al-meter__body,
+.al-meter--vertical .al-meter__bar,
+.al-meter--vertical .al-meter__track-wrap {
+  flex: none;
+}
+
+.al-meter--vertical .al-meter__bar {
+  flex-direction: column;
+}
+
+.al-meter--vertical .al-meter__track {
+  width: var(--meter-h);
+  height: var(--fader-h);
+}
+
+.al-meter--vertical .al-meter__segments {
+  -webkit-mask: repeating-linear-gradient(
+    0deg,
+    #000 0 var(--meter-seg),
+    transparent var(--meter-seg) calc(var(--meter-seg) + var(--meter-gap))
+  );
+  mask: repeating-linear-gradient(
+    0deg,
+    #000 0 var(--meter-seg),
+    transparent var(--meter-seg) calc(var(--meter-seg) + var(--meter-gap))
+  );
+}
+
+.al-meter--vertical .al-meter__fill {
+  background: linear-gradient(
+    0deg,
+    var(--color-meter-low) 0,
+    var(--color-meter-low) 62.5%,
+    var(--color-meter-mid) 87.5%,
+    var(--color-meter-high) 100%
+  );
+}
+
+.al-meter--vertical .al-meter__peak {
+  top: auto;
+  right: 0;
+  left: 0;
+  width: auto;
+  height: var(--meter-seg);
+  transform: translateY(50%);
+}
+
+.al-meter--vertical .al-meter__target {
+  top: auto;
+  right: -2px;
+  left: -2px;
+  width: auto;
+  height: 1px;
+}

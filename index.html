@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <script>
+      try {
+        const saved = localStorage.getItem("audiolens.theme.v1");
+        if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+      } catch {}
+    </script>
+    <style>
+      html {
+        background: #0e171a;
+      }
+      html[data-theme="light"] {
+        background: #f6f6f0;
+      }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="声镜 · 音频听诊台：浏览器端音频诊断与修复，全部本机处理。" />
+    <link rel="icon" href="data:," />
+    <title>声镜 · 音频听诊台</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

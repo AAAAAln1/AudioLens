@@ -1,0 +1,54 @@
+/**
+ * 分段控件：下凹槽 + 选中段底部 2px 强调线。
+ */
+
+.al-segmented {
+  display: inline-flex;
+  height: var(--control-h-md);
+  padding: 1px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-inset);
+}
+
+.al-segmented--sm {
+  height: var(--control-h-sm);
+}
+
+.al-segmented__item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 48px;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+  white-space: nowrap;
+}
+
+.al-segmented--sm .al-segmented__item {
+  min-width: 40px;
+  padding: 0 var(--space-2);
+}
+
+.al-segmented__item:not(.al-segmented__item--selected):not(:disabled):hover {
+  background: var(--color-hover);
+}
+
+.al-segmented__item--selected {
+  background: var(--color-active);
+  color: var(--color-text);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+/* 禁用段：设计稿给出的是禁用文字色，不再叠加全局的 0.4 透明度 */
+.al-segmented__item:disabled {
+  opacity: 1;
+  color: var(--color-text-disabled);
+  cursor: not-allowed;
+}

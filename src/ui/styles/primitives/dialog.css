@@ -1,0 +1,100 @@
+/**
+ * Dialog：模态对话框（遮罩 + 面板）。
+ */
+.al-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: var(--color-overlay);
+}
+
+.al-dialog {
+  position: relative;
+  z-index: var(--z-dialog);
+  display: flex;
+  flex-direction: column;
+  max-width: calc(100vw - 32px);
+  max-height: 90vh;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text);
+}
+
+.al-dialog--sm {
+  width: 400px;
+}
+
+.al-dialog--md {
+  width: 520px;
+}
+
+.al-dialog--lg {
+  width: 720px;
+}
+
+.al-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: var(--space-2);
+  height: 40px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+}
+
+.al-dialog__title {
+  overflow: hidden;
+  color: var(--color-text);
+  font: var(--weight-strong) var(--text-title) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* IconButton 形态的关闭按钮 */
+.al-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--control-h-md);
+  height: var(--control-h-md);
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.al-dialog__close:hover {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+
+.al-dialog__close:active {
+  background: var(--color-active);
+}
+
+.al-dialog__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.al-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}

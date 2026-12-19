@@ -1,0 +1,268 @@
+.view--workspace {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.view--workspace .workspace-view__root {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+}
+
+.view--workspace .workspace-view__actions,
+.view--workspace .workspace-view__output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.view--workspace .workspace-view__drop {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+  text-align: center;
+}
+
+.view--workspace .workspace-view__stats,
+.view--workspace .workspace-view__message,
+.view--workspace .workspace-view__progress {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.view--workspace .workspace-view__progress {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.view--workspace .workspace-view__video {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.view--workspace .workspace-view__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-sans);
+}
+
+.view--workspace .workspace-view__files li,
+.view--workspace .workspace-view__results li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-mono);
+}
+
+.view--workspace .workspace-view__error {
+  color: var(--color-status-error);
+}
+
+.view--workspace .workspace-view__params {
+  color: var(--color-text-muted);
+}
+
+/* ---------- 对话框（就地渲染，复用 Dialog 原语样式类） ---------- */
+.al-dialog .settings-dialog__hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.al-dialog .settings-dialog__section {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.al-dialog .settings-dialog__subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.al-dialog .settings-dialog__list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.al-dialog .settings-dialog__list dt {
+  color: var(--color-text-muted);
+}
+
+.al-dialog .settings-dialog__list dd {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.al-dialog .settings-dialog__error {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid var(--color-status-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.shortcuts-dialog__list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  align-items: center;
+}
+
+.shortcuts-dialog__list dt {
+  display: flex;
+}
+
+.shortcuts-dialog__list dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+/* ---------- 窄屏底部导航：命中区 ≥ 44px ---------- */
+.workbench__mobile-nav .workbench__mobile-nav-item {
+  min-height: var(--hit-touch);
+  padding: 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-label) var(--font-sans);
+}
+
+.workbench__mobile-nav .workbench__mobile-nav-item--active {
+  color: var(--color-accent);
+}
+
+/* ---------- 窄屏：指标表改为卡片行 ---------- */
+@media (max-width: 767px) {
+  .metric-table__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .metric-table__table,
+  .metric-table__table tbody,
+  .metric-table__table tr,
+  .metric-table__table td {
+    display: block;
+    width: 100%;
+  }
+
+  .metric-table__table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) 0;
+    border-bottom: 1px solid var(--color-border-subtle);
+  }
+
+  .metric-table__table td {
+    border: 0;
+    padding: 0;
+  }
+
+  .metric-table__table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--color-text-muted);
+    font: var(--weight-regular) var(--text-micro) var(--font-sans);
+  }
+}
+.workspace-view .al-panel__header {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.workspace-view .al-panel__title {
+  font: 600 var(--text-title) var(--font-sans);
+  color: var(--color-text);
+}
+.workspace-view .al-panel__body {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+.workspace-view .workspace-view__root {
+  font: 600 var(--text-title) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.workspace-view .workspace-view__drop {
+  padding: 24px;
+  background: var(--color-inset);
+  border: 1px dashed var(--color-border-strong);
+}
+.workspace-view .workspace-view__output :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  height: max(var(--hit-min), 32px);
+  background: var(--color-inset);
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+.workspace-view__files,
+.workspace-view__results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow: auto;
+}
+.workspace-view .workspace-view__files li,
+.workspace-view .workspace-view__results li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.workspace-view__files li span:first-child {
+  flex: 1;
+}
+.workspace-view .workspace-view__video {
+  padding: 8px 0;
+}
+.workspace-view .workspace-player__controls {
+  display: flex;
+  flex-wrap: wrap;
+}
+.workspace-view .workspace-player__seek {
+  min-width: 100px;
+}
+.workspace-view .workspace-player__volume {
+  max-width: 100%;
+}
+.workspace-view__actions button {
+  max-width: 100%;
+}
+.console__view .workspace-view .workspace-view__output {
+  display: flex;
+  flex-wrap: wrap;
+}
+.workspace-view select {
+  background: var(--color-inset);
+  color: var(--color-text);
+}
+.workspace-view__output select option {
+  color: var(--color-text);
+  background: var(--color-panel);
+}

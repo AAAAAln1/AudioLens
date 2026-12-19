@@ -1,0 +1,22 @@
+/**
+ * 时间码：位置（--text-timecode）+ 分隔 + 总时长（--text-label）。
+ */
+.al-timecode {
+  display: inline-block;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.al-timecode__position {
+  color: var(--color-text);
+  font: var(--weight-medium) var(--text-timecode) var(--font-mono);
+}
+
+.al-timecode__separator,
+.al-timecode__duration,
+.al-timecode__selection {
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-label) var(--font-mono);
+}

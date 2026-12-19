@@ -1,0 +1,311 @@
+.console--diagnosing {
+  --diagnosis-height: clamp(116px, 13.6vh, 148px);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.console--diagnosing .console__body {
+  --upper: calc(var(--toolstrip-h) + var(--plot) + var(--separator));
+  --toolstrip-h: 48px;
+}
+.console--diagnosing .audio-workbench {
+  margin-top: 0;
+}
+.console .diagnosis-stage__label {
+  display: none;
+}
+.diagnosis-stage {
+  --night: #101231;
+}
+.diagnosis-stage .view__actions {
+  padding: 8px clamp(24px, 4vw, 80px) 9px 0;
+  min-height: var(--diagnosis-height);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 10%,
+      #10123155 14%,
+      var(--night) 21%,
+      var(--night) 43%,
+      #101231cb 62%,
+      #11133573
+    ),
+    var(--night-sky) -13vw 55%/35vw auto no-repeat,
+    var(--night-sky) right 96%/70% auto no-repeat,
+    var(--night);
+  image-rendering: pixelated;
+  border-bottom: 2px solid #4e5091;
+  gap: 20px;
+  flex-wrap: nowrap;
+  --color-text: #f6f6ff;
+  --color-text-secondary: #e2e6ff;
+  --color-text-muted: #bcbff3;
+  --color-signal-original: #67e5ff;
+  --color-hover: #303666;
+  --color-accent: #c0ff49;
+  --color-on-accent: #111820;
+  --color-active: #282954;
+  --color-border: #55548e;
+  --color-border-strong: #8b8cdb;
+  --color-status-error: #ffa8a4;
+  --color-status-warn: #f6d483;
+  --primary-hover: #d9ff8b;
+  --color-border-focus: #b2f9ff;
+}
+.diagnosis-stage__art {
+  background: url("../art/sound-check.png") center bottom/contain no-repeat;
+  height: calc(var(--diagnosis-height) - 10px);
+  width: clamp(155px, var(--left), 21vw);
+  align-self: flex-end;
+  flex-shrink: 0;
+  margin-bottom: -7px;
+  filter: drop-shadow(3px 3px 0 #121337);
+  animation: insert-deck 320ms steps(5) both;
+}
+@keyframes insert-deck {
+  from {
+    transform: translateX(-20px);
+    opacity: 0;
+  }
+}
+.console .diagnosis-stage .diagnosis-summary {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+.console .diagnosis-stage .diagnosis-stage__label {
+  display: flex;
+  text-shadow: none;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.09em;
+  color: #b9bcfc;
+  margin: 0 0 4px;
+}
+.diagnosis-stage__label span:first-child {
+  color: var(--color-accent);
+  letter-spacing: 0.11em;
+  font: 800 15px/1.2 var(--font-mono);
+}
+.diagnosis-stage__label span:first-child::after {
+  content: "";
+  display: inline-block;
+  margin: 0 0 4px 10px;
+  width: 28px;
+  height: 2px;
+  background: #817ec8;
+}
+.console .diagnosis-stage .view__card-title {
+  font-size: clamp(23px, 2.12vw, 34px);
+  line-height: 1.25;
+  letter-spacing: 0.035em;
+  text-shadow: 0 3px #444a92;
+  text-wrap: balance;
+}
+.console .diagnosis-stage .diagnosis-summary__counts {
+  gap: 16px;
+  margin-top: 6px;
+}
+.console .diagnosis-stage .diagnosis-summary__count {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  font-weight: 600;
+}
+.console .diagnosis-stage .diagnosis-summary__distribution {
+  width: 100%;
+  margin-top: 7px;
+  transform-origin: left;
+  animation: read-counts 400ms steps(12);
+}
+@keyframes read-counts {
+  from {
+    transform: scaleX(0);
+  }
+}
+.diagnosis-stage .diagnosis-view__keys {
+  gap: 18px;
+}
+.diagnosis-stage .diagnosis-view__controls {
+  flex-shrink: 0;
+}
+.console .diagnosis-stage .diagnosis-view__keys .al-button--secondary {
+  height: 44px;
+  padding-inline: 20px;
+  font-size: 16px;
+  border-width: 1px;
+  background: var(--night);
+  box-shadow:
+    inset 0 2px #ffffff15,
+    0 3px var(--key-base);
+}
+.console .diagnosis-stage .diagnosis-view__keys .al-button {
+  --key-base: #51558e;
+  height: 54px;
+  padding-inline: clamp(18px, 1.8vw, 32px);
+  font-size: 17px;
+  border-width: 2px;
+  box-shadow:
+    inset 0 3px #ffffff36,
+    0 5px var(--key-base),
+    0 9px 0 2px #06061c;
+}
+.console .diagnosis-stage .diagnosis-view__keys .al-button--primary {
+  --key-base: #6a9c29;
+  font-size: 18px;
+  padding-inline: clamp(24px, 2.2vw, 46px);
+}
+.console .diagnosis-stage .diagnosis-view__keys .al-button:hover {
+  transform: translateY(-2px);
+}
+.console .diagnosis-stage .diagnosis-view__keys .al-button:enabled:active {
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px var(--key-base),
+    0 1px var(--key-base);
+}
+.console--diagnosing .console__right .agent-zone__header::before,
+.console--diagnosing .agent-zone .listening-note::before {
+  display: none;
+}
+.console--diagnosing .agent-zone .agent-zone__header .agent-zone__title {
+  color: var(--color-signal-diff);
+}
+.console--diagnosing .agent-zone .listening-note {
+  background: transparent;
+  padding: 12px 0 12px 14px;
+  border: none;
+  border-left: 3px solid var(--color-signal-diff);
+  gap: 7px;
+  font-size: 15px;
+  line-height: 1.75;
+}
+.console--diagnosing .agent-zone .listening-note strong {
+  font-size: 15px;
+  color: var(--color-text);
+}
+.console--diagnosing .agent-zone .agent-zone__templates {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 6px 16px 12px;
+  max-height: 136px;
+}
+.console--diagnosing .agent-zone__templates .al-button:last-child {
+  grid-column: span 2;
+}
+.console--diagnosing .agent-zone .agent-zone__templates .al-button {
+  height: 34px;
+  justify-content: flex-start;
+}
+.console--diagnosing .agent-zone__templates .al-button::before {
+  content: "+";
+  color: var(--color-signal-diff);
+  font: 700 16px/1 var(--font-mono);
+}
+.console--diagnosing .agent-zone .agent-zone__input-label {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+.console--diagnosing .sidebar > .al-panel:not(.sidebar__session) .al-panel__title::before {
+  display: none;
+}
+.console--diagnosing .sidebar .sidebar__nav-item:not(.sidebar__nav-item--active) {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--color-border-subtle);
+}
+.console--diagnosing .sidebar .sidebar__nav-item:hover {
+  background: var(--color-hover);
+}
+.console--diagnosing .sidebar__chain-item:has(.al-led--off) {
+  color: var(--color-text-muted);
+}
+.console--diagnosing .sidebar .sidebar__chain-item {
+  min-height: max(26px, var(--hit-min));
+}
+.console--diagnosing .sidebar {
+  gap: 8px;
+}
+.console--diagnosing .sidebar__info {
+  gap: 3px;
+}
+.console--diagnosing .console__view {
+  border-top-color: transparent;
+  padding: 12px 10px;
+}
+.console--diagnosing .view--diagnosis .al-panel__header {
+  border-bottom: 0;
+}
+.console--diagnosing .view--diagnosis .spectrum-chart__canvas {
+  border: 0;
+}
+.console--diagnosing .view--diagnosis .finding-group__title {
+  border: 0;
+}
+.console--diagnosing .view--diagnosis .finding-group__item {
+  padding-top: 7px;
+}
+.console--diagnosing .view--diagnosis .finding-group__item + .finding-group__item {
+  padding-top: 14px;
+}
+.console--diagnosing .audio-workbench .al-segmented__item[aria-checked="true"] {
+  background: var(--color-raised);
+  box-shadow: inset 0 -2px var(--color-signal-original);
+}
+@media (max-width: 1199px) {
+  .diagnosis-stage .view__actions {
+    gap: 15px;
+    padding-right: 2vw;
+  }
+  .diagnosis-stage__art {
+    width: 16vw;
+  }
+  .console .diagnosis-stage .diagnosis-view__keys .al-button {
+    padding-inline: 14px;
+    height: 44px;
+    font-size: 15px;
+  }
+  .console .diagnosis-stage .diagnosis-summary__counts {
+    gap: 10px;
+  }
+}
+@media (max-height: 780px) {
+  .console--diagnosing {
+    --diagnosis-height: 108px;
+  }
+  .console--diagnosing .console__body {
+    --toolstrip-h: 38px;
+  }
+  .console .diagnosis-stage .diagnosis-stage__label {
+    margin-bottom: 3px;
+  }
+  .console .diagnosis-stage .view__card-title {
+    font-size: clamp(22px, 2.1vw, 28px);
+  }
+  .console .diagnosis-stage .diagnosis-summary__counts {
+    margin-top: 4px;
+  }
+  .console--diagnosing .agent-zone .agent-zone__templates {
+    max-height: 80px;
+    display: flex;
+  }
+  .console--diagnosing .agent-zone .agent-zone__templates .al-button {
+    height: 28px;
+  }
+  .console--diagnosing .agent-zone .agent-zone__templates .al-button::before {
+    display: none;
+  }
+  .console--diagnosing .agent-zone .listening-note {
+    padding: 4px 10px;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .console--diagnosing .agent-zone .agent-zone__scroll {
+    min-height: 82px;
+  }
+  .console--diagnosing .agent-zone {
+    overflow-y: auto;
+  }
+}

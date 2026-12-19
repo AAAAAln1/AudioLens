@@ -1,0 +1,39 @@
+/**
+ * 内联进度：轨道高 4px（--space-1）；单段底色 --color-inset，分段未到段底色 --color-border。
+ */
+.al-progress {
+  display: flex;
+  gap: var(--space-0);
+  min-width: 0;
+}
+
+.al-progress__segment {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: var(--space-1);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--color-inset);
+}
+
+.al-progress--segmented .al-progress__segment {
+  background: var(--color-border);
+}
+
+.al-progress__fill {
+  height: 100%;
+}
+
+.al-progress__segment--complete .al-progress__fill,
+.al-progress__segment--done .al-progress__fill {
+  background: var(--color-status-ok);
+}
+
+.al-progress__segment--current .al-progress__fill {
+  background: var(--color-accent);
+}
+
+.al-progress__segment--error .al-progress__fill {
+  background: var(--color-status-error);
+}

@@ -1,0 +1,42 @@
+/**
+ * Panel：带 24px 标题条与可选右侧动作区的面板容器。
+ */
+.al-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.al-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: var(--space-2);
+  height: var(--panel-header-h);
+  padding: 0 var(--space-2);
+  background: var(--color-panel);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.al-panel__title {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.08em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.al-panel__actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.al-panel__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--space-2);
+}

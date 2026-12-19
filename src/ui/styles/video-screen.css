@@ -1,0 +1,491 @@
+/* 画面和波形与下方试听、交付两列共用分割线。 */
+.console--finish .console__center {
+  --gutter: clamp(20px, 3vw, 54px);
+  --film: calc((100% - 2 * var(--edge) - var(--gutter)) * 0.42);
+}
+.console--finish .finish--pair ~ .audio-workbench {
+  margin-right: calc(var(--edge) + var(--film) + var(--gutter));
+}
+.console--finish .finish--pair ~ .audio-workbench .audio-workbench__plot {
+  padding-inline: 0;
+}
+.console--listen .waveform__stage::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0 0 18px;
+  background: linear-gradient(transparent 50%, #080a203d 50%);
+  box-shadow: inset 3px 0 var(--color-signal-original);
+}
+.console--listen .finish[data-track="B"] ~ .audio-workbench .waveform__stage::after {
+  background: linear-gradient(#080a203d 50%, transparent 50%);
+  box-shadow: inset 3px 0 var(--color-signal-processed);
+}
+.console--listen .waveform__stage:focus-within::after {
+  display: none;
+}
+@media (min-width: 900px) and (min-height: 711px) {
+  .console.console--review.console--listen {
+    --edge: clamp(34px, 6.5vw, 138px);
+    --context: clamp(98px, 12vh, 148px);
+  }
+  .console--review.console--listen .console__body {
+    --plot: clamp(150px, calc(45vh + var(--display-offset)), min(540px, 49vh));
+  }
+  .console--review .finish--pair {
+    background:
+      linear-gradient(90deg, #090a1d 12%, #090a1df0 37%, #10103599 71%, #10103566),
+      var(--night-sky) right 51% / 90% auto no-repeat,
+      #090a1d;
+    overflow: visible;
+    gap: 32px;
+  }
+  .console--review .finish--pair::before {
+    height: 7px;
+  }
+  .console--review .finish--pair::after {
+    right: 0;
+    bottom: 0;
+    height: 14%;
+  }
+  .console--review .finish--pair .finish__deck {
+    width: 32%;
+    height: 142%;
+    bottom: -46%;
+    right: 8%;
+    z-index: 2;
+  }
+  .console--review .finish--pair .finish__copy {
+    width: clamp(180px, 16vw, 262px);
+  }
+  .console--review .finish--pair .finish__skyline {
+    opacity: 0.25;
+    width: 36%;
+    right: 26%;
+    bottom: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 52%, 70% 52%, 70% 58%, 42% 58%, 42% 66%, 22% 66%, 22% 74%, 0 74%);
+    transform: translateY(43%);
+  }
+  .console--review .finish--pair .finish__tools {
+    align-self: center;
+    margin-top: 20px;
+  }
+  .console--review .finish--pair ~ .audio-workbench .waveform__header {
+    min-height: 56px;
+    align-items: center;
+  }
+  .console--review .film-screen {
+    grid-template-rows: 56px minmax(0, 1fr);
+    z-index: 1;
+  }
+  .console--review .film-screen .video-monitor {
+    margin-inline: 6px;
+    box-shadow:
+      -3px 0 #7bf0ff,
+      3px 4px #ff98cd,
+      9px 10px #3c4074;
+  }
+  .console--review .film-screen .video-monitor::before,
+  .console--review .film-screen .video-monitor::after {
+    height: 10px;
+  }
+  .console--review .finish:not(.finish--playing) + .film-screen .video-monitor:has(img) {
+    transform: translateY(8px) rotate(-1.5deg);
+  }
+  @container (max-width: 1100px) {
+    .console--review .finish--pair .finish__deck {
+      height: 105%;
+      bottom: -9%;
+    }
+  }
+  .console--review .verify-console--finish .export-panel--video {
+    padding-top: 8px;
+  }
+  .console--review .verify-console--finish .export-panel__spec {
+    font-size: clamp(15px, 1.3vw, 20px);
+    line-height: 1.55;
+  }
+  .console--review .verify-console--finish .export-panel__spec > :is(div, span)::before {
+    content: "";
+    display: inline-block;
+    background: currentColor;
+    clip-path: polygon(
+      0 35%,
+      22% 35%,
+      22% 52%,
+      41% 52%,
+      41% 36%,
+      56% 36%,
+      56% 19%,
+      72% 19%,
+      72% 2%,
+      100% 2%,
+      100% 37%,
+      85% 37%,
+      85% 54%,
+      69% 54%,
+      69% 70%,
+      53% 70%,
+      53% 87%,
+      24% 87%,
+      24% 72%,
+      0 72%
+    );
+    width: 16px;
+    height: 16px;
+    margin-right: 12px;
+    vertical-align: -2px;
+  }
+  .console--review .export-panel__spec > div {
+    color: #93f1ff;
+  }
+}
+.finish--pair .finish__deck {
+  height: 94%;
+  bottom: 4%;
+  width: 240px;
+  right: var(--edge);
+}
+.finish--pair {
+  background:
+    linear-gradient(90deg, #090a1d 12%, #101036e6 46%, #19185827),
+    var(--night-sky) right 50% / auto 320% no-repeat,
+    #101036;
+}
+.finish--pair .finish__skyline {
+  opacity: 0.34;
+  right: 20%;
+}
+.finish--pair .finish__tools {
+  background: #10112cbb;
+  box-shadow: none;
+  border-color: #565b88;
+}
+.finish--pair::before {
+  height: 4px;
+}
+.finish--pair .finish__deck svg {
+  left: 11%;
+}
+.finish--pair .finish__deck svg:last-child {
+  left: 7%;
+}
+.finish--pair .finish__flag {
+  left: 77%;
+  top: 18%;
+}
+.film-screen {
+  position: relative;
+  grid-area: 1/2;
+  display: grid;
+  grid-template-rows: 52px minmax(0, 1fr);
+  align-self: stretch;
+  margin: var(--context) var(--edge) var(--separator) auto;
+  width: var(--film);
+  min-height: 0;
+}
+.film-screen figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 16px/1.45 var(--font-sans);
+}
+.film-screen figcaption span {
+  color: var(--color-signal-original);
+}
+.film-screen [data-track="B"] {
+  color: var(--color-signal-processed);
+}
+.film-screen .video-monitor {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  margin: 0 4px 5px;
+  min-height: 0;
+  min-width: 0;
+}
+.film-screen .video-monitor :is(img, video, .video-monitor__file) {
+  grid-area: 2/1;
+  height: 100%;
+  width: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
+  min-width: 0;
+  object-fit: contain;
+}
+.film-screen--solo {
+  width: auto;
+  margin-left: var(--edge);
+  grid-template-rows: minmax(0, 1fr);
+}
+.film-screen--solo figcaption,
+.film-screen--solo ~ .audio-workbench {
+  display: none;
+}
+.finish__switches {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.finish__preview {
+  appearance: none;
+  height: 44px;
+  font: 600 14px/1 var(--font-sans);
+  color: #86efff;
+  background: transparent;
+  cursor: pointer;
+  border: none;
+  padding: 0;
+}
+.finish__preview[aria-pressed="true"] {
+  color: #ffa2d6;
+}
+.finish__preview:hover {
+  text-decoration: underline;
+}
+.console--finish .verify-console--finish {
+  border: none;
+  column-gap: var(--gutter);
+}
+.verify-console--finish .export-panel__spec {
+  font-family: var(--font-sans);
+  gap: 3px 0;
+  font-size: clamp(15px, 1.22vw, 19px);
+}
+.export-panel__spec small {
+  margin-left: 0.55em;
+  color: #b9ecff;
+  font: 500 0.9em var(--font-mono);
+}
+.export-panel__spec img {
+  display: none;
+}
+.console--finish .finish-advice .al-button {
+  border-color: transparent;
+  color: var(--color-signal-original);
+}
+.console--finish .finish-advice .al-button:hover {
+  border-color: currentColor;
+}
+.console--finish .ab-player__track-button {
+  transition:
+    transform 96ms steps(2),
+    box-shadow 96ms steps(2);
+}
+.console--finish .ab-player__track-button:active {
+  transform: translateY(3px);
+}
+.console--finish .ab-player__track-button[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--color-raised);
+  border: 2px solid;
+  box-shadow:
+    inset 5px 0,
+    0 3px var(--color-border);
+}
+.console--finish .ab-player__track-button[aria-pressed="false"] {
+  border-color: var(--color-border-strong);
+}
+.transport__extras {
+  display: none;
+}
+@media (max-width: 899px) {
+  /* 主试听键可见时，将重复控制折入导航末端的监听设置。 */
+  .console--finish.console--player-visible {
+    --settings-width: clamp(76px, 22vw, 110px);
+  }
+  .console--finish.console--player-visible .console__transport {
+    grid-area: 3/1;
+    justify-self: end;
+    width: var(--settings-width);
+    height: 48px !important;
+    border: 1px solid var(--color-border);
+  }
+  .console--finish.console--player-visible .workbench__mobile-nav {
+    grid-area: 3/1;
+    margin-right: var(--settings-width);
+  }
+  .console--finish.console--player-visible .workbench__mobile-nav-item {
+    min-width: 44px;
+    padding: 0 1px;
+    font-size: clamp(12px, 3.5vw, 15px);
+    white-space: nowrap;
+  }
+  .console--finish.console--player-visible .workbench__mobile-nav-item:nth-child(4) {
+    min-width: 56px;
+    border-bottom: 0;
+  }
+  .console--finish.console--player-visible .transport {
+    display: flex;
+    justify-content: center;
+    padding: 0;
+  }
+  .console--finish.console--player-visible .transport > :not(.tray) {
+    display: none;
+  }
+  .console--finish.console--player-visible .transport .tray summary {
+    height: 44px;
+    padding-inline: 2px;
+    font-size: 13px;
+  }
+  .console--finish.console--player-visible .transport__extras {
+    display: flex;
+    gap: 12px;
+  }
+  .console--finish.console--player-visible .tray__body {
+    flex-wrap: nowrap;
+    border-radius: 2px;
+  }
+  .console--finish.console--player-visible .transport__extras .al-button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 700px) and (max-width: 899px) and (min-height: 800px) {
+  .console--finish .console__body {
+    --plot: max(var(--mobile-plot), 29vh);
+  }
+}
+@media (max-width: 700px) {
+  .console--listen .waveform__header .waveform__readout {
+    display: none;
+  }
+  .console--listen .waveform__header {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .console--listen .audio-workbench__plot {
+    padding-inline: 0;
+    padding-top: 14px;
+  }
+  .console--finish .export-panel__spec img {
+    transform: rotate(-5deg) translateY(-6px);
+    margin-right: 14px;
+    box-shadow:
+      -2px 0 #86efff,
+      2px 2px #ff99d4,
+      5px 5px #484584;
+  }
+  .console--finish .console__body {
+    --plot: max(var(--mobile-plot), clamp(124px, calc(50vh - 200px), 264px));
+  }
+  .console--finish .verify-console--finish {
+    column-gap: 8px;
+  }
+  .finish__switches {
+    gap: 14px;
+  }
+  .finish__tools svg {
+    display: none;
+  }
+  .finish__stage {
+    margin-top: 10px;
+  }
+  .finish__preview,
+  .finish__tools {
+    font-size: 13px;
+  }
+  .console--finish .waveform__header .waveform__readout {
+    font-size: 12px;
+  }
+  .console--finish .finish-advice {
+    min-height: 48px;
+  }
+  .export-panel__spec img {
+    display: block;
+    width: clamp(60px, 20vw, 109px);
+    margin-right: 10px;
+    aspect-ratio: 16 / 9;
+    grid-row: span 2;
+    object-fit: contain;
+    background: #0d0e31;
+    box-shadow:
+      -2px 0 #86efff,
+      2px 2px #ff99d4;
+  }
+  .export-panel__spec small {
+    display: none;
+  }
+  .verify-console--finish .export-panel__spec {
+    font-size: 14px;
+  }
+  .console--finish .verify-console--finish .export-panel--video {
+    padding-block: 22px;
+  }
+  .verify-console--finish .export-panel__buttons {
+    row-gap: 16px;
+  }
+  .verify-console--finish .al-panel__body > .ab-player__match::before {
+    content: "";
+    display: inline-block;
+    margin-right: 7px;
+    height: 10px;
+    width: 18px;
+    background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+    clip-path: polygon(
+      0 40%,
+      20% 40%,
+      20% 20%,
+      40% 20%,
+      40% 0,
+      60% 0,
+      60% 20%,
+      80% 20%,
+      80% 40%,
+      100% 40%,
+      100% 60%,
+      80% 60%,
+      80% 80%,
+      60% 80%,
+      60% 100%,
+      40% 100%,
+      40% 80%,
+      20% 80%,
+      20% 60%,
+      0 60%
+    );
+  }
+}
+@media (max-width: 700px) and (max-height: 710px) {
+  .finish {
+    padding-bottom: 0;
+    flex-direction: column;
+    align-items: start;
+    justify-content: center;
+    gap: 0;
+  }
+  .finish__copy {
+    margin-top: 6px;
+  }
+  .finish__deck {
+    width: 40%;
+  }
+  .finish__tools {
+    padding: 0;
+    background: transparent;
+  }
+  .console--finish .console__body {
+    --plot: max(var(--mobile-plot), 19vh);
+  }
+  .console--finish .verify-console--finish .export-panel--video {
+    padding-block: 12px 14px;
+  }
+  .verify-console--finish .export-panel__buttons {
+    row-gap: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .verify-console--finish .export-panel__spec {
+    font-size: 13px;
+  }
+  .export-panel__spec img {
+    width: 55px;
+    margin-right: 7px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .console--finish .ab-player__track-button {
+    transition: none;
+  }
+}

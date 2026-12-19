@@ -1,0 +1,485 @@
+/**
+ * 显示坞：工具条、波形 / 频谱图 / 分析器画布与电平面板。
+ */
+.audio-workbench {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  margin-top: var(--context);
+  min-width: 0;
+  gap: 0;
+  padding: 0;
+  background: var(--color-canvas);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.audio-workbench__toolbar {
+  flex: none;
+  container-type: inline-size;
+}
+
+.audio-workbench__zoom {
+  min-width: 44px;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-readout) var(--font-mono);
+  text-align: center;
+}
+
+.audio-workbench__readout {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+}
+
+.audio-workbench__error {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-status-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-status-error-soft);
+  color: var(--color-status-error);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.audio-workbench__empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+/* 画布区：复合模式上下叠放，其余模式单块铺满。 */
+.audio-workbench__plot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  min-width: 0;
+}
+
+.audio-workbench__plot > .waveform,
+.audio-workbench__plot > .spectrogram,
+.audio-workbench__plot > .analyzer {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.audio-workbench__meter {
+  flex: none;
+}
+
+/* 波形 / 频谱图 / 分析器。 */
+.waveform,
+.spectrogram,
+.analyzer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+.waveform__header,
+.spectrogram__header,
+.analyzer__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+}
+
+.waveform__title,
+.spectrogram__title,
+.analyzer__title {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font: var(--weight-medium) var(--text-micro) var(--font-sans);
+  letter-spacing: 0.08em;
+}
+
+.waveform__readout,
+.spectrogram__readout,
+.analyzer__readout {
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-micro) var(--font-mono);
+}
+
+.waveform__stage,
+.spectrogram__stage,
+.analyzer__stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-inset);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.waveform__stage,
+.spectrogram__stage {
+  cursor: crosshair;
+}
+
+.audio-workbench__plot .spectrogram__header {
+  justify-content: flex-start;
+  align-items: center;
+}
+.spectrogram__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 14px/1.4 var(--font-mono);
+  border: none;
+  padding: 1px 8px;
+  margin-left: 12px;
+  background: transparent;
+  color: var(--color-text-muted);
+}
+.spectrogram__flag[aria-pressed="true"] {
+  color: var(--color-status-warn);
+}
+.spectrogram__flag:hover {
+  background: var(--color-raised);
+}
+.spectrogram__flag::before {
+  content: "";
+  width: 12px;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+}
+.spectrogram__readout {
+  margin-left: auto;
+}
+.spectrogram__flag-range {
+  position: absolute;
+  pointer-events: none;
+  border-block: 1px dashed #ffe89a;
+  border-inline: 4px solid #ffe89a;
+  box-shadow:
+    0 1px #322419,
+    0 -1px #322419;
+  animation: band-lock 320ms steps(6);
+}
+@media (max-width: 600px) {
+  .spectrogram__flag {
+    font-size: 12px;
+    padding: 0 2px;
+    margin-left: 3px;
+    gap: 4px;
+  }
+  .spectrogram__header:has(.spectrogram__readout:not(:empty)) .spectrogram__flag {
+    display: none;
+  }
+}
+
+.waveform__canvas,
+.spectrogram__canvas,
+.analyzer__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.waveform__canvas--overlay,
+.spectrogram__canvas--overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.waveform__status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  font: var(--weight-regular) var(--text-label) var(--font-sans);
+}
+
+.audio-workbench__plot {
+  height: var(--plot) !important;
+  padding: 0 10px;
+}
+.audio-workbench__plot--composite > .waveform {
+  flex: 11 1 0;
+}
+.audio-workbench__plot--composite > .spectrogram {
+  flex: 9 1 0;
+}
+.audio-workbench__toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  height: var(--toolstrip-h);
+  background: transparent;
+  border: none;
+  justify-content: flex-start;
+}
+.audio-zoom {
+  margin-left: auto;
+  margin-right: 12px;
+}
+.audio-zoom,
+.tray-zoom {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tray-zoom,
+.signal-expand {
+  display: none;
+}
+.audio-workbench__plot :is(.waveform__header, .spectrogram__header, .analyzer__header) {
+  gap: 2px;
+  min-height: 18px;
+}
+.audio-workbench__plot :is(.waveform__stage, .spectrogram__stage, .analyzer__stage) {
+  border: none;
+  border-radius: 0;
+}
+.audio-workbench__error {
+  position: absolute;
+  top: 32px;
+  z-index: 5;
+}
+.audio-workbench__meter {
+  max-width: 100%;
+  grid-column: 1/-1;
+  width: 100%;
+}
+.tray {
+  flex: none;
+  position: relative;
+}
+.tray summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--color-text);
+  min-width: var(--hit-min);
+  height: var(--hit-min);
+  font-size: 13px;
+  padding: 0 6px;
+  list-style: none;
+}
+.tray summary:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--color-text-secondary);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg) translateY(-2px);
+}
+.tray[open] summary,
+.tray summary:hover {
+  color: var(--color-accent);
+  background: var(--color-active);
+}
+.tray__body {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: var(--color-raised);
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border-strong);
+  width: min(436px, calc(100vw - 20px));
+  max-height: 54vh;
+  overflow: auto;
+  z-index: 40;
+  box-shadow: var(--shadow-overlay);
+}
+.tray__body .al-toolstrip__sep {
+  display: none;
+}
+.tray__body .al-segmented {
+  max-width: 100%;
+  height: auto;
+  flex-wrap: wrap;
+}
+.tray__body .al-segmented__item {
+  white-space: normal;
+  height: auto;
+  min-height: var(--hit-min);
+}
+.audio-workbench__toolbar > .al-segmented .al-segmented__item {
+  padding: 0 6px;
+}
+.audio-workbench__toolbar > .al-segmented {
+  height: auto;
+  min-width: 0;
+}
+.console--solo .audio-workbench > .panel-separator {
+  display: none;
+}
+.console--solo .signal-expand {
+  display: flex;
+}
+.console--solo .audio-workbench__plot--composite > .spectrogram {
+  display: none;
+}
+.console--solo .audio-workbench__plot--composite > .waveform {
+  flex: 1;
+}
+.console--solo .audio-zoom {
+  display: none;
+}
+.console--solo .tray-zoom {
+  display: flex;
+}
+@media (max-width: 520px) {
+  .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+    padding: 0 3px;
+    min-width: 44px;
+  }
+  .audio-workbench__toolbar {
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .tray summary {
+    padding: 0 3px;
+  }
+  .audio-workbench__plot {
+    padding: 0 6px;
+  }
+  .audio-workbench__toolbar > .al-segmented {
+    flex: 1;
+  }
+  .audio-workbench__toolbar > .al-segmented button {
+    flex: auto;
+  }
+  .audio-workbench__plot--composite > .spectrogram {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .audio-zoom {
+    display: none;
+  }
+  .tray-zoom {
+    display: flex;
+  }
+  .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+    min-width: 44px;
+  }
+  .console .audio-workbench > .panel-separator {
+    flex-basis: 6px;
+  }
+}
+.console--solo .audio-workbench__toolbar {
+  gap: 2px;
+}
+.console--solo .audio-workbench__toolbar > .al-segmented .al-segmented__item {
+  padding-inline: 4px;
+  min-width: 44px;
+}
+.console--solo .audio-workbench__toolbar .tray summary {
+  padding: 0 4px;
+}
+.console--solo .audio-workbench__toolbar {
+  padding-inline: 4px;
+}
+.console--solo .audio-workbench__toolbar > .al-segmented {
+  flex: 1 1 auto;
+}
+.console--solo .audio-workbench__toolbar > .al-segmented button {
+  flex: auto;
+}
+.finding-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-right: auto;
+  min-width: 0;
+  flex: 1;
+  color: var(--color-text-secondary);
+}
+.finding-lead strong {
+  color: var(--color-text);
+  font: 650 20px/28px var(--font-sans);
+}
+.finding-lead span {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.view--diagnosis .finding-group,
+.view--diagnosis .diagnosis-summary {
+  border-radius: 0;
+  padding: 8px 12px;
+  background: var(--color-panel);
+  border: none;
+}
+.view--diagnosis .finding-group__item {
+  padding: 8px 0;
+  border-radius: 0;
+  border-width: 0 0 1px;
+  background: transparent;
+}
+.view--diagnosis .diagnosis-summary__count {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.diagnosis-summary__head {
+  align-items: center;
+  gap: 8px;
+}
+.diagnosis-summary__head .view__card-title {
+  margin: 0;
+}
+.waveform__header .waveform__title {
+  color: var(--color-signal-original);
+  letter-spacing: normal;
+  font-size: 13px;
+}
+.waveform__header .waveform__readout {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.console--audio .task-heading {
+  position: relative;
+  z-index: 2;
+}
+.audio-workbench__toolbar {
+  position: relative;
+  z-index: 31;
+}
+.console__view {
+  isolation: isolate;
+}
+.console__body .console__center .console__view {
+  z-index: 0;
+}
+.console__view .al-unit__title {
+  overflow: visible;
+}
+.console__body .console__center .audio-workbench__plot--composite > .waveform {
+  flex: 11 1 0;
+}
+.console__body .console__center .audio-workbench__plot--composite > .spectrogram {
+  flex: 9 1 0;
+}
+@media (max-width: 420px) {
+  .console--solo .waveform__title {
+    font-size: 12px;
+  }
+  .console--solo .finding-lead strong {
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .console--solo .finding-lead {
+    gap: 6px;
+  }
+}
