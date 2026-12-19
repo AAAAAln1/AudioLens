@@ -1,6 +1,4 @@
-<video width="100%" controls playsinline>
-  <source src="https://raw.githubusercontent.com/AAAAAln1/AudioLens/main/public/samples/audiolens-promo.mp4" type="video/mp4" />
-</video>
+https://github.com/user-attachments/assets/81b6a086-8b35-4cbd-96d2-51910d9d65d3
 
 # AudioLens（声镜）
 
