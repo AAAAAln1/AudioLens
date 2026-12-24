@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>声镜 · 手机调音台</title>
+    <style nonce="REMOTE_NONCE">
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #101329;
+        color: #fff6ea;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        color-scheme: dark;
+      }
+      main {
+        width: min(100%, 480px);
+        margin: auto;
+        padding: 24px 18px 40px;
+      }
+      header {
+        position: relative;
+        overflow: hidden;
+        padding: 18px 0;
+        border-bottom: 2px solid #ffb47f;
+      }
+      header::after {
+        content: "";
+        position: absolute;
+        right: 6px;
+        bottom: -36px;
+        width: 116px;
+        height: 116px;
+        border-radius: 50%;
+        background: repeating-linear-gradient(transparent 0 10px, #101329 10px 14px), linear-gradient(#ffe3a3, #ff765e);
+        z-index: -1;
+      }
+      strong {
+        color: #ffc391;
+        letter-spacing: 2px;
+        font-size: 14px;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 26px;
+        letter-spacing: 1px;
+      }
+      h2,
+      label {
+        font-size: 17px;
+        font-weight: 650;
+      }
+      p,
+      small {
+        color: #c2c9e5;
+        font-size: 14px;
+      }
+      section {
+        padding: 16px;
+        margin-bottom: 12px;
+        border-radius: 16px;
+        background: #1e2340;
+        border: 1px solid #3f4769;
+      }
+      button,
+      input {
+        font: inherit;
+        min-height: 48px;
+        width: 100%;
+        border-radius: 10px;
+      }
+      input {
+        accent-color: #ffbf8e;
+        margin: 0;
+        cursor: pointer;
+      }
+      button {
+        border: 1px solid #9aa6ce;
+        background: #30395e;
+        color: white;
+        padding: 9px;
+        cursor: pointer;
+        font-weight: 650;
+      }
+      button:disabled {
+        background: #242942;
+        color: #bcc4dc;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #7ff1dc;
+        outline-offset: 3px;
+      }
+      button:active:enabled {
+        background: #ffcf9a;
+        color: #14172c;
+      }
+      #pair button {
+        background: #ffbf8e;
+        color: #181736;
+        border: none;
+      }
+      #code,
+      #number {
+        display: block;
+        text-align: center;
+        font-size: 26px;
+        font-weight: bold;
+        letter-spacing: 0.18em;
+        margin: 14px 0;
+        color: #ffdfb5;
+      }
+      #code {
+        background: #131830;
+        border: 1px solid #98a4cd;
+        min-height: 60px;
+      }
+      #status {
+        margin: 12px 0;
+        color: #83eddb;
+        min-height: 26px;
+        position: sticky;
+        top: 0;
+        background: #101329;
+        padding: 6px 0;
+        z-index: 1;
+      }
+      #status.warn {
+        color: #ffd395;
+      }
+      output {
+        float: right;
+        color: #ffcf9a;
+        font-variant-numeric: tabular-nums;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin: 14px 0;
+      }
+      #scenes button {
+        margin-top: 10px;
+      }
+      footer {
+        font-size: 13px;
+        color: #afbada;
+        margin-top: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>AudioLens · LIVE</strong>
+        <h1>手机调音台</h1>
+      </header>
+      <p id="status" role="status">等待配对</p>
+      <form id="pair">
+        <section>
+          <label for="code">输入电脑上的一次性配对码</label>
+          <p>在电脑遥控终端输入 pair，60 秒内完成确认。</p>
+          <input
+            id="code"
+            type="password"
+            required
+            inputmode="numeric"
+            pattern="[0-9]{8}"
+            maxlength="8"
+            autocomplete="off"
+          />
+          <button>请求配对</button>
+        </section>
+      </form>
+      <div id="waiting" hidden>
+        <section>
+          <h2>核对确认数字</h2>
+          <b id="number"></b>
+          <p>请在电脑上核对这组数字并选择允许控制的通道。数字不一致时请取消。</p>
+        </section>
+      </div>
+      <div id="desk" hidden>
+        <section>
+          <label for="mic">麦克风增益</label><output id="micValue"></output><input type="range" id="mic" disabled />
+          <p id="micInfo"></p>
+        </section>
+        <section>
+          <label for="music">音乐推子</label><output id="musicValue"></output><input type="range" id="music" disabled />
+          <p id="musicInfo"></p>
+        </section>
+        <section>
+          <button id="monitor" disabled>监听静音</button>
+          <p id="monitorInfo"></p>
+        </section>
+        <section>
+          <h2>场景</h2>
+          <div id="scenes"></div>
+        </section>
+        <section>
+          <h2>通道电平</h2>
+          <div id="meters"></div>
+        </section>
+      </div>
+      <div id="session" hidden>
+        <div class="actions"><button id="refresh">刷新状态</button><button id="leave">断开配对</button></div>
+      </div>
+      <footer>仅传控制与电平，不传音频。空闲 30 分钟自动断开，刷新页面需重新配对。电脑可随时撤销。</footer>
+    </main>
+    <script nonce="REMOTE_NONCE">
+      const $ = (id) => document.getElementById(id);
+      const names = { mic: "麦克风", music: "音乐", monitor: "监听", main: "主路" };
+      const messages = {
+        EXPIRED: "已过期或被撤销，请重新配对。",
+        PERMISSION_DENIED: "配对码无效或操作未获授权，请在电脑检查。",
+        REVISION_CONFLICT: "两端修改冲突，本次未覆盖。请核对最新值后再操作。",
+        OVERLOAD: "操作繁忙，请稍后刷新。",
+        DEVICE_LOST: "电脑引擎不可用，请检查本机连接。",
+        INVALID_PARAM: "参数无效，请刷新状态。",
+        INCOMPLETE_SESSION: "未能确认生效，请核对电脑状态。",
+        UNSUPPORTED: "该通道当前不可控。",
+        accepted: "已排队，等待引擎生效…",
+        applied: "引擎已确认生效。",
+      };
+      let token,
+        state,
+        timer,
+        busy = false,
+        gesture,
+        receipt,
+        lastScenes,
+        warning = false;
+      function status(text, warn = false) {
+        $("status").textContent = text;
+        $("status").classList.toggle("warn", warn);
+      }
+      async function post(path, body) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 6000);
+        try {
+          const headers = { "Content-Type": "application/json" };
+          if (token) headers.Authorization = "Bearer " + token;
+          const response = await fetch(path, {
+            method: "POST",
+            body: JSON.stringify(body),
+            headers,
+            signal: controller.signal,
+            credentials: "omit",
+            redirect: "error",
+          });
+          const result = await response.json();
+          if (!response.ok) throw Error(result.code);
+          return result;
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+      function reset() {
+        token = state = gesture = receipt = lastScenes = undefined;
+        clearTimeout(timer);
+        $("number").textContent = $("code").value = "";
+        $("scenes").replaceChildren();
+        $("meters").replaceChildren();
+        for (const id of ["mic", "music"]) {
+          $(id).value = "";
+          $(id + "Value").textContent = "";
+        }
+        $("monitor").textContent = "监听静音";
+        $("session").hidden = $("desk").hidden = $("waiting").hidden = true;
+        $("pair").hidden = false;
+      }
+      function render(next) {
+        const fresh = !state;
+        const changed = state && state.revision !== next.revision;
+        state = next;
+        $("desk").hidden = false;
+        $("waiting").hidden = true;
+        $("number").textContent = "";
+        const pending = next.receipt?.status === "accepted";
+        const denied = "未获本机授权";
+        for (const role of ["mic", "music", "monitor"]) {
+          const item = next.controls[role];
+          const el = $(role);
+          el.disabled = !item || item.locked || pending;
+          $(role + "Info").textContent = !next.grants.includes(role)
+            ? denied
+            : !item
+              ? "本机未提供可控的独立" + names[role] + "通道"
+              : item.locked
+                ? "引擎未运行或处于安全保护状态"
+                : "";
+          if (role === "monitor") {
+            el.textContent = !item ? "监听静音不可用" : item.value ? "监听已静音 · 取消静音" : "监听未静音 · 设为静音";
+          } else {
+            if (item) [el.min, el.max, el.step] = item.range;
+            if (item) el.value = item.value;
+            $(role + "Value").textContent = item ? item.value.toFixed(1) + " dB" : "—";
+          }
+        }
+        const signature = JSON.stringify([next.scenes, pending, next.revision]);
+        if (signature !== lastScenes) {
+          lastScenes = signature;
+          $("scenes").replaceChildren();
+          if (!next.scenes.length) {
+            const el = document.createElement("button");
+            el.disabled = true;
+            el.textContent = next.grants.includes("scene") ? "没有可用的已授权参数场景" : denied;
+            $("scenes").append(el);
+          }
+          next.scenes.forEach((scene, i) => {
+            const el = document.createElement("button");
+            el.disabled = pending;
+            el.textContent =
+              `场景 ${i + 1} · ` +
+              Object.entries(scene)
+                .map(([k, v]) => names[k] + (k === "monitor" ? (v ? "静音" : "取消静音") : ` ${v} dB`))
+                .join("，");
+            el.onclick = () => run("/change", { action: "scene", value: i, revision: next.revision });
+            $("scenes").append(el);
+          });
+        }
+        $("meters").replaceChildren();
+        for (const [role, name] of Object.entries(names)) {
+          const m = next.meters[role];
+          const row = document.createElement("p");
+          row.textContent =
+            name +
+            " · " +
+            (!next.grants.includes(role + "Meter")
+              ? denied
+              : !m
+                ? "无数据"
+                : m.silence
+                  ? "−∞ dBFS"
+                  : m.db.toFixed(1) + " dBFS");
+          $("meters").append(row);
+        }
+        const result = next.receipt?.status;
+        if (result && result !== receipt) status(messages[result], !pending && result !== "applied");
+        else if (
+          changed &&
+          next.revision !== next.receipt?.revision &&
+          !pending &&
+          !warning &&
+          !$("status").classList.contains("warn")
+        )
+          status("其他控制端已修改，已同步最新值。");
+        else if (fresh || warning) status(pending ? messages.accepted : "已连接 · 已同步本机状态");
+        receipt = result;
+        warning = false;
+      }
+      function schedule() {
+        clearTimeout(timer);
+        if (token)
+          timer = setTimeout(
+            () => {
+              if (document.hidden || gesture) schedule();
+              else run("/state", { active: false });
+            },
+            warning ? 1300 : 500,
+          );
+      }
+      async function run(path, body) {
+        if (busy) {
+          if (path === "/leave") {
+            void post(path, body).catch(() => {});
+            reset();
+            status("本页已断开，可在电脑撤销全部授权。");
+          } else status("正在同步，本次操作未提交，请稍后再试。", true);
+          return;
+        }
+        const current = token;
+        clearTimeout(timer);
+        busy = true;
+        try {
+          const data = await post(path, body);
+          if (current !== token) return;
+          if (path === "/pair") {
+            token = data.token;
+            $("number").textContent = data.number;
+            $("pair").hidden = true;
+            $("waiting").hidden = $("session").hidden = false;
+            status("等待电脑确认");
+          } else if (path === "/change") {
+            status(messages[data.status]);
+            receipt = data.status;
+            lastScenes = undefined;
+            for (const el of $("desk").querySelectorAll("button,input")) el.disabled = true;
+          } else if (path === "/state" && data.status === "ready" && !gesture) render(data);
+        } catch (error) {
+          if (current !== token) return;
+          if (error.message === "EXPIRED") reset();
+          else if (error.message === "REVISION_CONFLICT") receipt = state?.receipt?.status;
+          else if (path === "/state" || !messages[error.message]) {
+            warning = true;
+            state = gesture = undefined;
+            $("desk").hidden = true;
+          }
+          status(messages[error.message] ?? "连接中断，结果未知。恢复后只同步状态。", true);
+        } finally {
+          if (path === "/leave") {
+            reset();
+            status("本页已断开，可在电脑撤销全部授权。");
+          }
+          busy = false;
+          schedule();
+        }
+      }
+      $("pair").onsubmit = (e) => {
+        e.preventDefault();
+        const code = $("code").value;
+        $("code").value = "";
+        run("/pair", { code });
+      };
+      $("leave").onclick = () => run("/leave", {});
+      $("refresh").onclick = () => run("/state", { active: true });
+      $("monitor").onclick = () =>
+        run("/change", { action: "monitor", value: 1 - state.controls.monitor.value, revision: state.revision });
+      for (const action of ["mic", "music"]) {
+        const el = $(action);
+        el.onpointerdown = () => {
+          gesture = { revision: state.revision };
+        };
+        el.onpointercancel = el.onblur = () => {
+          gesture = undefined;
+        };
+        el.onpointerup = () => {
+          setTimeout(() => {
+            gesture = undefined;
+          }, 0);
+        };
+        el.oninput = () => {
+          $(action + "Value").textContent = Number(el.value).toFixed(1) + " dB · 待提交";
+        };
+        el.onchange = () => {
+          const revision = gesture?.revision ?? state.revision;
+          gesture = undefined;
+          run("/change", { action, value: Number(el.value), revision });
+        };
+      }
+    </script>
+  </body>
+</html>

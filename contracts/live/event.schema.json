@@ -1,0 +1,803 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://audiolens.local/contracts/live/v1/event.schema.json",
+  "title": "LiveEvent",
+  "$defs": {
+    "Values": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 256,
+      "propertyNames": {
+        "type": "string",
+        "enum": [
+          "input.gainDb",
+          "level",
+          "pan",
+          "mute",
+          "bypass",
+          "speech",
+          "bass",
+          "treble",
+          "width",
+          "hpfOn",
+          "hpf",
+          "gateOn",
+          "gate",
+          "noise",
+          "essOn",
+          "ess",
+          "compOn",
+          "threshold",
+          "ratio",
+          "attack",
+          "release",
+          "makeup",
+          "graphic31",
+          "eqOff",
+          "peOff",
+          "auto",
+          "target",
+          "solo",
+          "pre",
+          "side",
+          "duck",
+          "duckThreshold",
+          "duckDepth",
+          "duckAttack",
+          "hold",
+          "duckRelease",
+          "send0",
+          "send1",
+          "send2",
+          "g10.0",
+          "g10.1",
+          "g10.2",
+          "g10.3",
+          "g10.4",
+          "g10.5",
+          "g10.6",
+          "g10.7",
+          "g10.8",
+          "g10.9",
+          "g31.0",
+          "g31.1",
+          "g31.2",
+          "g31.3",
+          "g31.4",
+          "g31.5",
+          "g31.6",
+          "g31.7",
+          "g31.8",
+          "g31.9",
+          "g31.10",
+          "g31.11",
+          "g31.12",
+          "g31.13",
+          "g31.14",
+          "g31.15",
+          "g31.16",
+          "g31.17",
+          "g31.18",
+          "g31.19",
+          "g31.20",
+          "g31.21",
+          "g31.22",
+          "g31.23",
+          "g31.24",
+          "g31.25",
+          "g31.26",
+          "g31.27",
+          "g31.28",
+          "g31.29",
+          "g31.30",
+          "p0.on",
+          "p0.type",
+          "p0.hz",
+          "p0.q",
+          "p0.db",
+          "p1.on",
+          "p1.type",
+          "p1.hz",
+          "p1.q",
+          "p1.db",
+          "p2.on",
+          "p2.type",
+          "p2.hz",
+          "p2.q",
+          "p2.db",
+          "p3.on",
+          "p3.type",
+          "p3.hz",
+          "p3.q",
+          "p3.db",
+          "p4.on",
+          "p4.type",
+          "p4.hz",
+          "p4.q",
+          "p4.db",
+          "p5.on",
+          "p5.type",
+          "p5.hz",
+          "p5.q",
+          "p5.db",
+          "p6.on",
+          "p6.type",
+          "p6.hz",
+          "p6.q",
+          "p6.db",
+          "p7.on",
+          "p7.type",
+          "p7.hz",
+          "p7.q",
+          "p7.db"
+        ]
+      },
+      "additionalProperties": { "type": "number" }
+    },
+    "ReasonCode": {
+      "type": "string",
+      "enum": [
+        "PERMISSION_DENIED",
+        "DEVICE_BUSY",
+        "DEVICE_LOST",
+        "UNSUPPORTED",
+        "ROUTE_CYCLE",
+        "REVISION_CONFLICT",
+        "INVALID_PARAM",
+        "OVERLOAD",
+        "STORAGE_FULL",
+        "WRITE_STALL",
+        "MODEL_TIMEOUT",
+        "APPROVAL_REQUIRED",
+        "INCOMPLETE_SESSION",
+        "TIMEOUT",
+        "INTERNAL"
+      ]
+    },
+    "RecordingInfo": {
+      "description": "队列帧数与高水位均不得超过容量，由接收端校验。",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "frames",
+        "startFrame",
+        "appliedFrame",
+        "queueFrames",
+        "capacityFrames",
+        "highWaterFrames",
+        "failure"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^take-[0-9a-f]{32}$" },
+        "frames": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "startFrame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "appliedFrame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "queueFrames": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "capacityFrames": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "highWaterFrames": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "failure": { "anyOf": [{ "type": "null" }, { "type": "string" }] }
+      }
+    },
+    "EmptyPlayback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "appliedFrame",
+        "underruns",
+        "outputSuppressed",
+        "source",
+        "state",
+        "position",
+        "duration",
+        "loop",
+        "error"
+      ],
+      "properties": {
+        "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "appliedFrame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "underruns": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "outputSuppressed": { "type": "boolean" },
+        "source": { "const": "none" },
+        "state": { "const": "empty" },
+        "position": { "const": "0" },
+        "duration": { "const": "0" },
+        "loop": { "const": false },
+        "error": { "type": "null" }
+      }
+    },
+    "LoadedPlayback": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "appliedFrame",
+        "underruns",
+        "outputSuppressed",
+        "source",
+        "position",
+        "duration",
+        "loop",
+        "state",
+        "error"
+      ],
+      "properties": {
+        "version": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "appliedFrame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "underruns": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "outputSuppressed": { "type": "boolean" },
+        "source": { "enum": ["demo", "file"] },
+        "position": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "duration": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$",
+          "not": { "const": "0" }
+        },
+        "loop": { "type": "boolean" },
+        "state": { "enum": ["playing", "paused", "ended", "faulted"] },
+        "error": { "enum": [null, "OVERLOAD", "INCOMPLETE_SESSION"] }
+      },
+      "if": { "properties": { "state": { "const": "faulted" } } },
+      "then": { "properties": { "error": { "type": "string" } } },
+      "else": { "properties": { "error": { "type": "null" } } }
+    },
+    "Playback": { "oneOf": [{ "$ref": "#/$defs/EmptyPlayback" }, { "$ref": "#/$defs/LoadedPlayback" }] },
+    "Snapshot": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sequence",
+            "epoch",
+            "frame",
+            "revision",
+            "sessionId",
+            "channelId",
+            "state",
+            "params",
+            "emergency",
+            "rate",
+            "periodFrames",
+            "bufferFrames",
+            "outputId",
+            "callbacks",
+            "mode",
+            "inputId",
+            "recording"
+          ],
+          "properties": {
+            "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "frame": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+            },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+            },
+            "channelId": { "const": "main" },
+            "state": { "enum": ["running", "degraded", "idle"] },
+            "params": { "$ref": "#/$defs/Values" },
+            "emergency": { "type": "boolean" },
+            "rate": { "enum": [44100, 48000, 96000] },
+            "periodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "bufferFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "callbacks": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "mode": { "const": "silence" },
+            "inputId": { "type": "null" },
+            "recording": { "enum": ["off", "arming", "active", "paused", "finalizing", "recoverable"] },
+            "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "recordingInfo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RecordingInfo" }] },
+            "canRecord": { "type": "boolean" },
+            "recordFreeBytes": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                }
+              ]
+            },
+            "playback": { "$ref": "#/$defs/EmptyPlayback" }
+          },
+          "oneOf": [
+            {
+              "properties": { "recording": { "const": "off" } },
+              "not": {
+                "anyOf": [
+                  { "required": ["canRecord"] },
+                  { "required": ["recordFreeBytes"] },
+                  { "required": ["recordingVersion"] },
+                  { "required": ["recordingInfo"] }
+                ]
+              }
+            },
+            {
+              "required": ["canRecord", "recordFreeBytes", "recordingVersion", "recordingInfo"],
+              "if": { "properties": { "recording": { "enum": ["active", "paused", "finalizing", "recoverable"] } } },
+              "then": { "properties": { "recordingInfo": { "type": "object" } } }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sequence",
+            "epoch",
+            "frame",
+            "revision",
+            "sessionId",
+            "channelId",
+            "state",
+            "params",
+            "emergency",
+            "rate",
+            "periodFrames",
+            "bufferFrames",
+            "outputId",
+            "callbacks",
+            "mode",
+            "inputId",
+            "inputRate",
+            "inputChannels",
+            "inputPeriodFrames",
+            "levels",
+            "recording"
+          ],
+          "properties": {
+            "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "frame": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+            },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+            },
+            "channelId": { "const": "main" },
+            "state": { "enum": ["running", "degraded", "idle"] },
+            "params": { "$ref": "#/$defs/Values" },
+            "emergency": { "type": "boolean" },
+            "rate": { "enum": [44100, 48000, 96000] },
+            "periodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "bufferFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "callbacks": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "mode": { "const": "monitor" },
+            "inputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "inputRate": { "enum": [44100, 48000, 96000] },
+            "inputChannels": { "enum": [1, 2] },
+            "inputPeriodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "levels": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": { "type": "number", "minimum": 0 }
+                  }
+                }
+              ]
+            },
+            "recording": { "enum": ["off", "arming", "active", "paused", "finalizing", "recoverable"] },
+            "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "recordingInfo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RecordingInfo" }] },
+            "canRecord": { "type": "boolean" },
+            "recordFreeBytes": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                }
+              ]
+            }
+          },
+          "oneOf": [
+            {
+              "properties": { "recording": { "const": "off" } },
+              "not": {
+                "anyOf": [
+                  { "required": ["canRecord"] },
+                  { "required": ["recordFreeBytes"] },
+                  { "required": ["recordingVersion"] },
+                  { "required": ["recordingInfo"] }
+                ]
+              }
+            },
+            {
+              "required": ["canRecord", "recordFreeBytes", "recordingVersion", "recordingInfo"],
+              "if": { "properties": { "recording": { "enum": ["active", "paused", "finalizing", "recoverable"] } } },
+              "then": { "properties": { "recordingInfo": { "type": "object" } } }
+            }
+          ]
+        },
+        {
+          "description": "inputId 为播放端点。运行时校验静默时 inputId 与 outputId 相同，出声时两者不同。",
+          "if": { "required": ["takeover"] },
+          "then": {
+            "properties": {
+              "state": { "const": "running" },
+              "outputSuppressed": { "const": false },
+              "micId": { "type": "null" },
+              "micGainDb": { "const": 0 }
+            }
+          },
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sequence",
+            "epoch",
+            "frame",
+            "revision",
+            "sessionId",
+            "channelId",
+            "state",
+            "params",
+            "emergency",
+            "rate",
+            "periodFrames",
+            "bufferFrames",
+            "outputId",
+            "callbacks",
+            "mode",
+            "inputId",
+            "inputRate",
+            "inputChannels",
+            "inputPeriodFrames",
+            "levels",
+            "outputSuppressed",
+            "micId",
+            "micGainDb",
+            "recording"
+          ],
+          "properties": {
+            "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "frame": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+            },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+            },
+            "channelId": { "const": "main" },
+            "state": { "enum": ["running", "degraded", "idle"] },
+            "params": { "$ref": "#/$defs/Values" },
+            "emergency": { "type": "boolean" },
+            "rate": { "enum": [44100, 48000, 96000] },
+            "periodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "bufferFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "callbacks": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "mode": { "const": "loopback" },
+            "inputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "inputRate": { "enum": [44100, 48000, 96000] },
+            "inputChannels": { "enum": [1, 2] },
+            "inputPeriodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "levels": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": { "type": "number", "minimum": 0 }
+                  }
+                }
+              ]
+            },
+            "outputSuppressed": { "type": "boolean" },
+            "micId": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+            "micGainDb": { "type": "number", "minimum": -24, "maximum": 12 },
+            "takeover": { "const": true, "description": "仅在原生监护确认接管成功后返回。" },
+            "recording": { "enum": ["off", "arming", "active", "paused", "finalizing", "recoverable"] },
+            "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "recordingInfo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RecordingInfo" }] },
+            "canRecord": { "type": "boolean" },
+            "recordFreeBytes": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                }
+              ]
+            }
+          },
+          "oneOf": [
+            {
+              "properties": { "recording": { "const": "off" } },
+              "not": {
+                "anyOf": [
+                  { "required": ["canRecord"] },
+                  { "required": ["recordFreeBytes"] },
+                  { "required": ["recordingVersion"] },
+                  { "required": ["recordingInfo"] }
+                ]
+              }
+            },
+            {
+              "required": ["canRecord", "recordFreeBytes", "recordingVersion", "recordingInfo"],
+              "if": { "properties": { "recording": { "enum": ["active", "paused", "finalizing", "recoverable"] } } },
+              "then": { "properties": { "recordingInfo": { "type": "object" } } }
+            }
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sequence",
+            "epoch",
+            "frame",
+            "revision",
+            "sessionId",
+            "channelId",
+            "state",
+            "params",
+            "emergency",
+            "rate",
+            "periodFrames",
+            "bufferFrames",
+            "outputId",
+            "callbacks",
+            "mode",
+            "playback",
+            "inputId",
+            "levels",
+            "recording"
+          ],
+          "properties": {
+            "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "frame": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+            },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "sessionId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+            },
+            "channelId": { "const": "main" },
+            "state": { "enum": ["running", "degraded", "idle"] },
+            "params": { "$ref": "#/$defs/Values" },
+            "emergency": { "type": "boolean" },
+            "rate": { "enum": [44100, 48000, 96000] },
+            "periodFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "bufferFrames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "callbacks": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+            "mode": { "const": "playback" },
+            "playback": { "$ref": "#/$defs/LoadedPlayback" },
+            "inputId": { "type": "null" },
+            "levels": {
+              "oneOf": [
+                { "type": "null" },
+                {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "items": {
+                    "type": "array",
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "items": { "type": "number", "minimum": 0 }
+                  }
+                }
+              ]
+            },
+            "recording": { "enum": ["off", "arming", "active", "paused", "finalizing", "recoverable"] },
+            "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+            "recordingInfo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RecordingInfo" }] },
+            "canRecord": { "type": "boolean" },
+            "recordFreeBytes": {
+              "anyOf": [
+                { "type": "null" },
+                {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                }
+              ]
+            }
+          },
+          "oneOf": [
+            {
+              "properties": { "recording": { "const": "off" } },
+              "not": {
+                "anyOf": [
+                  { "required": ["canRecord"] },
+                  { "required": ["recordFreeBytes"] },
+                  { "required": ["recordingVersion"] },
+                  { "required": ["recordingInfo"] }
+                ]
+              }
+            },
+            {
+              "required": ["canRecord", "recordFreeBytes", "recordingVersion", "recordingInfo"],
+              "if": { "properties": { "recording": { "enum": ["active", "paused", "finalizing", "recoverable"] } } },
+              "then": { "properties": { "recordingInfo": { "type": "object" } } }
+            }
+          ]
+        }
+      ]
+    },
+    "EmergencyReceipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "emergency", "appliedFrame", "epoch", "revision"],
+      "properties": {
+        "status": { "const": "applied" },
+        "emergency": { "const": true },
+        "appliedFrame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+      }
+    },
+    "NativeEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "epoch", "frame", "revision", "kind", "payload"],
+      "properties": {
+        "sequence": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+        "frame": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+        },
+        "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "kind": { "enum": ["recording", "playback", "snapshot", "applied", "emergency", "error", "state"] },
+        "payload": {}
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "kind": { "const": "recording" },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["recording", "recordingVersion", "recordingInfo"],
+              "properties": {
+                "recording": { "enum": ["off", "arming", "active", "paused", "finalizing", "recoverable"] },
+                "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "recordingInfo": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/RecordingInfo" }] }
+              },
+              "if": { "properties": { "recording": { "enum": ["active", "paused", "finalizing", "recoverable"] } } },
+              "then": { "properties": { "recordingInfo": { "type": "object" } } }
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": { "const": "playback" },
+            "payload": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["mode", "playback"],
+                  "properties": { "mode": { "const": "silence" }, "playback": { "$ref": "#/$defs/EmptyPlayback" } }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["mode", "playback"],
+                  "properties": { "mode": { "const": "playback" }, "playback": { "$ref": "#/$defs/LoadedPlayback" } }
+                }
+              ]
+            }
+          }
+        },
+        { "properties": { "kind": { "const": "snapshot" }, "payload": { "$ref": "#/$defs/Snapshot" } } },
+        {
+          "properties": {
+            "kind": { "const": "applied" },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["status", "requestId", "epoch", "revision", "appliedFrame", "effectiveValues"],
+              "properties": {
+                "status": { "const": "applied" },
+                "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+                "epoch": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                "appliedFrame": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                },
+                "effectiveValues": { "$ref": "#/$defs/Values" }
+              }
+            }
+          }
+        },
+        { "properties": { "kind": { "const": "emergency" }, "payload": { "$ref": "#/$defs/EmergencyReceipt" } } },
+        {
+          "properties": {
+            "kind": { "const": "error" },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["reasonCode"],
+              "properties": { "reasonCode": { "$ref": "#/$defs/ReasonCode" } }
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": { "const": "state" },
+            "payload": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["state"],
+              "properties": { "state": { "const": "idle" } }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sequence", "epoch", "frame", "kind", "revision", "payload"],
+  "properties": {
+    "sequence": { "type": "integer", "minimum": 1 },
+    "epoch": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "frame": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+    },
+    "kind": { "type": "string" },
+    "requestId": { "anyOf": [{ "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" }, { "type": "null" }] },
+    "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+    "payload": {}
+  }
+}

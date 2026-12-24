@@ -1,0 +1,68 @@
+{
+  "invalid": [
+    { "version": 2 },
+    { "operation": "unknown" },
+    { "role": "admin" },
+    { "requestId": "" },
+    { "requestId": "bad.id" },
+    { "requestId": "123456789012345678901234567890123456789012345678901234567890123456789012345678901" },
+    { "sessionId": "" },
+    {
+      "sessionId": "123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+    },
+    { "epoch": 9007199254740992 },
+    { "epoch": -1 },
+    { "epoch": 0.5 },
+    { "baseRevision": 9007199254740992 },
+    { "baseRevision": -1 },
+    { "baseRevision": "17" },
+    { "args": { "edits": [] } },
+    { "args": { "edits": [{ "channelId": "mic1", "param": "mute", "value": 1 }], "role": "host" } },
+    { "args": { "edits": [{ "channelId": "mic1", "param": "mute", "value": 1, "extra": false }] } },
+    { "args": { "edits": [{ "channelId": "mic1", "param": "missing", "value": 1 }] } },
+    { "args": { "edits": [{ "channelId": "", "param": "mute", "value": 1 }] } },
+    {
+      "args": {
+        "edits": [
+          {
+            "channelId": "123456789012345678901234567890123456789012345678901234567890123456789012345678901",
+            "param": "mute",
+            "value": 1
+          }
+        ]
+      }
+    }
+  ],
+  "invalidEdits": [
+    { "channelId": "other", "param": "mute", "value": 1 },
+    { "channelId": "mic1", "param": "input.gainDb", "value": -2 },
+    { "channelId": "mic1", "param": "mute", "value": 0.5 },
+    { "channelId": "mic1", "param": "level", "value": 99 }
+  ],
+  "conflicts": [{ "epoch": 1 }, { "sessionId": "s2" }, { "baseRevision": 16 }, { "baseRevision": 18 }],
+  "frames": ["0", "9007199254740993", "10000000000000000000", "18446744073709551614", "18446744073709551615"],
+  "invalidFrames": [
+    0,
+    null,
+    "",
+    "00",
+    "01",
+    "+1",
+    "-0",
+    "1.0",
+    "1e2",
+    "1\n",
+    "18446744073709551616",
+    "99999999999999999999",
+    "100000000000000000000"
+  ],
+  "retry": {
+    "args": { "edits": [{ "value": 0, "param": "input.gainDb", "channelId": "mic1" }] },
+    "requestId": "test-0001",
+    "operation": "applyTransaction",
+    "baseRevision": 17,
+    "epoch": 2,
+    "sessionId": "s1",
+    "version": 1
+  }
+}

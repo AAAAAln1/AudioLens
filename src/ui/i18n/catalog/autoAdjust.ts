@@ -1,0 +1,15 @@
+export const autoAdjustText = {
+  title: "本地规则 · 自动调节",
+  help: "仅当前会话。按输入 RMS 估算，目标 −20 dBFS，峰值预留 6 dB。每秒最多 1 dB，累计按绝对变化计算。",
+  channel: "目标通道",
+  parameter: "允许调整",
+  limit: "累计上限（dB）",
+  seconds: "有效期（秒）",
+  preview: "下一步预览",
+  consent: "我授权按上述范围自动应用，取消勾选立即停止",
+  undo: "撤销上次自动调节",
+  audit: "本次自动调节记录",
+  frame: "应用帧",
+  stopped: "操作暂停，授权已取消",
+  changed: "范围已变更，请重新勾选",
+};

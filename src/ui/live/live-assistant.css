@@ -1,0 +1,313 @@
+/* 菜单与设置会传送到 body。保持主题局部生效，不改变工作室或系统主题。 */
+.dawn-theme {
+  color-scheme: dark;
+  --studio-cat-coat: #15152e;
+  --studio-cat-stripes: #514a89;
+  --studio-cat-rim: #ef966c;
+  --studio-cat-eyes: #ffd187;
+  --color-canvas: var(--lv-bg, #090a1d);
+  --color-panel: var(--lv-panel, #11142d);
+  --color-raised: var(--lv-raised, #1a1e40);
+  --color-inset: var(--lv-panel-deep, #07091a);
+  --color-hover: var(--lv-hover, #262c52);
+  --color-active: var(--lv-active, #333968);
+  --color-border: var(--lv-line-2, #373d60);
+  --color-border-subtle: var(--lv-line, #252b4a);
+  --color-border-strong: var(--lv-line-3, #7e86b2);
+  --color-text: var(--lv-ink, #f6f6ff);
+  --color-text-secondary: var(--lv-muted, #bdc5ed);
+  --color-text-muted: var(--lv-faint, #a8b0d2);
+  --color-text-disabled: #9ca3c6;
+  --color-accent: #ffb06e;
+  --color-accent-soft: #38263a;
+  --color-on-accent: #111820;
+  --primary-hover: #ffcb97;
+  --primary-active: #f79b5a;
+  --color-signal-original: #ffb37c;
+  --color-signal-processed: #ff8ece;
+  --color-signal-diff: #bba7ff;
+  --color-border-focus: #ffac71;
+  --color-status-error: #ffa8a4;
+  --color-status-warn: #f6d483;
+  --color-status-ok: #87dbac;
+  --color-overlay: #050718bf;
+}
+.dawn-theme :is(.model-form, .model-list) button.model-primary,
+.lv .live-dock .live-dock__buttons button.lv-primary:enabled,
+.lv .live-dock .agent-zone .agent-zone__input .al-button--primary:enabled {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: #ffce96;
+  box-shadow: inset 0 2px #fff4, 0 2px #a45639;
+}
+.dawn-theme :is(.model-form, .model-list) button.model-primary:enabled:hover,
+.lv .live-dock .live-dock__buttons button.lv-primary:enabled:hover {
+  background: var(--primary-hover);
+}
+@media (max-width: 560px) {
+  .dawn-theme .model-editor__source--key {
+    position: relative;
+    margin-bottom: 22px;
+  }
+  .dawn-theme .model-editor__source--key .model-editor__storage {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    padding: 0;
+    font-size: 12px;
+  }
+}
+.model-popup.dawn-theme .model-list__bar {
+  background: linear-gradient(100deg, #ff994821, transparent 80%);
+}
+.dawn-theme .settings-dialog .al-dialog__footer {
+  justify-content: flex-end;
+}
+.dawn-theme .model-tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--color-signal-original);
+}
+@media (max-width: 859px) {
+  .dawn-theme .settings-dialog .al-dialog__header.model-header {
+    background: radial-gradient(ellipse 44% 110% at 74% 100%, #e6685d70, transparent), var(--color-panel);
+  }
+}
+
+/* 桌面收起时移除空列，拖动得到的栏宽留给下次打开。 */
+@media (min-width: 901px) {
+  .lv .lv-body--desk.lv-body--collapsed {
+    grid-template-columns: var(--rail-w) 12px minmax(0, 1fr);
+    grid-template-areas: 'top top top' 'hero hero hero' 'status status status' 'rail split-rail center';
+  }
+}
+.lv .live-assistant {
+  grid-area: agent;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  border: 1px solid var(--lv-line-2);
+  border-left: 2px solid var(--lv-sun);
+  background: var(--lv-panel);
+  border-radius: 3px;
+}
+.lv .live-assistant > summary {
+  padding-inline: 12px;
+  color: var(--lv-ink);
+}
+.live-dock {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.lv details.live-assistant {
+  height: auto;
+}
+.lv details.live-assistant .live-dock {
+  height: clamp(540px, 82vh, 820px);
+}
+.lv .live-dock .agent-zone {
+  --color-signal-original: var(--lv-cyan);
+  --color-border-focus: var(--lv-sun);
+  --mint: var(--color-accent);
+  min-width: 0;
+  border: none;
+  overflow: hidden;
+  background: var(--lv-panel);
+  font-size: 14px;
+}
+.lv .live-dock .agent-zone__header {
+  gap: 7px;
+  min-height: 44px;
+}
+.lv .live-dock .agent-zone__header h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.lv .live-dock .agent-zone__header .al-pill {
+  height: 18px;
+  border-radius: 1px;
+  font-size: 11px;
+  line-height: 16px;
+  border-color: #996142;
+  color: var(--lv-sun-ink);
+  background: #342339;
+}
+.lv .live-dock .agent-zone__header :is(.agent-gear, .al-icon-button),
+.lv .live-dock .live-dock__clear,
+.lv .live-dock .live-dock__help > button {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lv-muted);
+  box-shadow: none;
+}
+.lv .live-dock .agent-zone__header button:hover:enabled,
+.lv .live-dock .live-dock__clear:hover:enabled {
+  color: var(--lv-sun);
+  background: var(--lv-hover);
+}
+.lv .live-dock .agent-zone__controls {
+  gap: 6px;
+  font-size: 12px;
+}
+.lv .live-dock .agent-zone__controls .al-switch {
+  min-height: 14px;
+  padding: 1px;
+  background: var(--lv-panel-deep);
+  border-color: var(--lv-line-3);
+  flex: none;
+}
+.lv .live-dock .al-switch .al-switch__thumb {
+  border-radius: 1px;
+}
+.lv .live-dock .agent-zone__controls .al-switch--on {
+  border-color: var(--lv-sun);
+}
+.lv .live-dock .al-switch--on .al-switch__thumb {
+  background: var(--lv-sun);
+}
+.lv .live-dock .live-dock__clear {
+  margin-left: auto;
+  font-size: 12px;
+}
+.lv .live-dock .agent-zone__scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+  gap: 8px;
+  padding: 0 var(--gutter) 8px;
+  scrollbar-gutter: auto;
+}
+.lv .live-dock .agent-zone__scroll > * {
+  flex: none;
+}
+.lv .live-dock .agent-zone__scroll p,
+.lv .live-dock .live-dock__help p {
+  color: var(--lv-muted);
+  font-size: 13px;
+  margin: 4px 0;
+  line-height: 1.6;
+}
+.lv .live-dock .live-dock__context {
+  font-size: 12px;
+  color: var(--lv-muted);
+}
+.live-dock .agent-messages__item--user {
+  border-color: var(--lv-sun);
+  background: #38263a;
+}
+.live-dock .agent-messages__item--agent {
+  padding: 9px 10px;
+  background: var(--lv-raised);
+  border-left: 2px solid var(--lv-cyan);
+}
+.live-dock__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.lv .live-dock__buttons :is(button, select) {
+  flex: 1 1 auto;
+  min-height: 34px;
+  font-size: 12px;
+  padding: 4px 6px;
+}
+.lv .live-dock details.live-dock__online {
+  margin: 0;
+  border-top: 1px solid var(--lv-line);
+}
+.lv .live-dock__online > summary {
+  color: var(--lv-muted);
+  font-size: 12px;
+  font-weight: 500;
+  min-height: 32px;
+  gap: 4px;
+}
+.lv .live-dock__online > summary::before {
+  background: var(--lv-sun);
+}
+.live-dock__online > summary span {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+  white-space: nowrap;
+}
+.lv .live-dock .live-dock__help {
+  margin: 0 var(--gutter);
+  padding: 10px;
+  max-height: 30%;
+  overflow: auto;
+  color: var(--lv-ink);
+  border: 1px solid var(--lv-line-2);
+  background: var(--lv-panel-deep);
+}
+.lv .live-dock .live-dock__help > button {
+  float: right;
+  font-size: 18px;
+}
+.lv .live-dock .agent-zone__templates .al-button {
+  background: var(--lv-raised);
+  color: var(--lv-ink);
+}
+.lv .live-dock .agent-zone__templates .al-button[aria-pressed="true"] {
+  background: var(--lv-accent-soft);
+  color: var(--lv-sun-ink);
+  border-color: var(--lv-sun);
+}
+.lv .live-dock .agent-zone__templates .al-button:nth-child(even) .pixel-icon {
+  color: var(--lv-sun);
+}
+.lv .live-dock .agent-zone__input .model-picker {
+  min-height: 32px;
+  padding: 4px 7px;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.lv .live-dock .model-picker :is(svg, small) {
+  color: var(--lv-sun);
+}
+.lv .live-dock .agent-zone__input:focus-within {
+  border-color: var(--lv-sun);
+}
+.lv .live-dock .agent-zone__input .agent-zone__textarea:focus-visible {
+  outline: none;
+}
+.lv .live-dock .agent-zone__input .al-button {
+  min-height: 32px;
+  padding-block: 0;
+}
+.lv .live-dock .agent-zone__input .al-button:disabled {
+  background: var(--lv-raised);
+  color: var(--lv-faint);
+  border-color: var(--lv-line-2);
+}
+.lv .live-dock .agent-zone__privacy {
+  margin: 0;
+  font-size: 12px;
+  color: var(--lv-faint);
+}
+.lv .live-dock .agent-zone__privacy svg {
+  width: 12px;
+  height: 12px;
+}
+@media (max-width: 900px) {
+  .lv .lv-body--desk .live-assistant {
+    order: 4;
+    height: clamp(600px, 88vh, 820px);
+  }
+}
+@media (pointer: coarse) {
+  .lv .live-dock .agent-zone__header button,
+  .lv .live-dock .agent-zone__input :is(.model-picker, .al-button),
+  .lv .live-dock__buttons :is(button, select),
+  .lv .live-dock__online > summary {
+    min-height: 44px;
+  }
+  .lv .live-dock .agent-zone__input .agent-zone__textarea {
+    font-size: 16px;
+  }
+}

@@ -80,6 +80,7 @@ interface Menu {
 }
 
 const importInput = ref<HTMLInputElement | null>(null);
+const live = inject<(() => void) | null>("openLive", null);
 const openMenuId = ref<string | null>(null);
 const root = ref<HTMLElement | null>(null);
 // 聚焦模式只在可见的会话栏展示文件名，收起时交还菜单栏。
@@ -398,6 +399,16 @@ defineExpose({ clickImport });
       </div>
 
       <span class="console__menu-spacer"></span>
+      <button
+        v-if="live"
+        type="button"
+        data-testid="open-live"
+        class="studio-live"
+        :aria-label="t('live.title')"
+        @click="live"
+      >
+        {{ t(wide ? "live.title" : "live.short") }}
+      </button>
 
       <span v-if="showSession" class="console__menu-file" :title="props.fileName ?? ''">
         {{

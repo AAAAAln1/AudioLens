@@ -232,7 +232,7 @@ async function save(verify: boolean) {
         <label for="model-key"
           ><span :class="{ 'model-editor__required': !local && !reuse }">{{ t("models.key") }}</span></label
         >
-        <div class="model-editor__source" @focusout="maskKey">
+        <div class="model-editor__source model-editor__source--key" @focusout="maskKey">
           <input
             id="model-key"
             ref="keyInput"

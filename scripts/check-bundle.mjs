@@ -53,7 +53,7 @@ if (!fs.existsSync(target)) {
 const hits = [];
 // 仅允许两个精确相对路径以固定摘要替代文本扫描，不从工作区动态计算基准。
 const pendingLicenses = new Map([
-  ["THIRD_PARTY_NOTICES.md", "258eab9b2fd3ba79788411f216d0f71027f592b7da6b212caabb7e704b6124a3"],
+  ["THIRD_PARTY_NOTICES.md", "4f95275b60f8a966acf97822a65b5c5eabe8b4600d621499605899e278c9ce8d"],
   ["licenses/GPL-2.0.txt", "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"],
 ]);
 const files = listFiles(target);

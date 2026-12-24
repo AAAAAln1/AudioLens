@@ -3,9 +3,19 @@ import { SPECTROGRAM_PADDING } from "./padding";
 import type { DiagnosisReport } from "../../core/diagnose/types";
 import { TONE_RANGES } from "../../core/measure/spectrum";
 
+/** 首要提示按严重度选取。同等级保持原建议顺序，不改变处理链。 */
+export function primaryFinding(report: Pick<DiagnosisReport, "findings"> | null) {
+  const findings = report?.findings.filter((item) => item.repairability !== "none") ?? [];
+  return (
+    findings.find((item) => item.severity === "critical") ??
+    findings.find((item) => item.severity === "warning") ??
+    findings[0]
+  );
+}
+
 /** 仅为确有测量区间的主诊断标出频段，不为削波等时域问题推测频率。 */
 export function diagnosticBand(report: Pick<DiagnosisReport, "findings"> | null) {
-  const code = report?.findings.find((finding) => finding.repairability !== "none")?.code;
+  const code = primaryFinding(report)?.code;
   if (code !== "TONE_MUD" && code !== "TONE_HARSH" && code !== "TONE_LOW_NULL") return null;
   const [low, high] = TONE_RANGES[code];
   return { code, low, high, label: `${low}–${high} Hz` };

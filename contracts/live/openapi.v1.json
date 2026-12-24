@@ -1,0 +1,761 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AudioLens Live API",
+    "version": "1.0.0",
+    "description": "仅限本机回环 HTTP。Host 必须为 127.0.0.1:实际端口，Origin 精确匹配同源地址。禁止查询串和片段。HTTP 的 Sec-Fetch-Site 若存在必须是 same-origin，只有带此值的 GET 可省略 Origin。GET 不带请求体。Host、Origin、Authorization、Sec-Fetch-Site、Content-Type 不可重复。POST 仅接受 UTF-8 application/json 对象，最大 65536 字节，无 Content-Encoding、顶层 token 或非有限数。令牌只驻留内存，禁止写入 URL、日志、工程及持久配置。每次访问均核对当前快照的 sessionId，响应禁止缓存。"
+  },
+  "servers": [{ "url": "/", "description": "使用启动时分配的 127.0.0.1 同源端口" }],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/api/live/v1/renew": {
+      "post": {
+        "description": "仅 GUI 模式中持有当前运行会话且事件连接仍在线的页面可轮换令牌，原令牌立即失效。",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Empty" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "同一会话的新令牌，有效期 300 秒",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Authorization" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "500": { "$ref": "#/components/responses/500" }
+        }
+      }
+    },
+    "/api/live/v1/sources": {
+      "post": {
+        "security": [],
+        "description": "仅 GUI 模式启用，限同源，无需令牌。",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Empty" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "设备及格式探测结果",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Devices" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" },
+          "504": { "$ref": "#/components/responses/504" }
+        }
+      }
+    },
+    "/api/live/v1/stop": {
+      "post": {
+        "description": "仅允许同源且已授权的请求停止指定会话和 epoch，禁止自动重发。",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/StopRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "会话已停止",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Stopped" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" },
+          "504": { "$ref": "#/components/responses/504" }
+        }
+      }
+    },
+    "/api/live/v1/authorize": {
+      "post": {
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AuthorizeRequest" } } }
+        },
+        "description": "本机确认一次性挑战码。300 秒内禁止重用。审批并发、60 秒内累计 5 次失败或容量耗尽返回 429。仅 GUI 模式可附带 route，monitor 和 loopback 均须本机原生弹窗确认。",
+        "responses": {
+          "200": {
+            "description": "有效期 300 秒，绑定当前会话",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Authorization" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "403": { "$ref": "#/components/responses/403" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" }
+        }
+      }
+    },
+    "/api/live/v1/capabilities": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "按参数 ID 返回能力",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Capabilities" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "500": { "$ref": "#/components/responses/500" }
+        }
+      }
+    },
+    "/api/live/v1/devices": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "设备及格式探测结果",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Devices" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" },
+          "504": { "$ref": "#/components/responses/504" }
+        }
+      }
+    },
+    "/api/live/v1/sessions/{id}": {
+      "get": {
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+            }
+          }
+        ],
+        "description": "id 必须为授权会话 ID 的 encodeURIComponent 编码。",
+        "responses": {
+          "200": {
+            "description": "已发布的完整会话快照",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Snapshot" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "500": { "$ref": "#/components/responses/500" }
+        }
+      }
+    },
+    "/api/live/v1/commands": {
+      "post": {
+        "description": "本会话 main 通道的原子参数事务可用相同 requestId 与内容幂等重试，改内容须换 ID。录制动作禁止自动重试，仅开始和恢复须提交本机挑战码，禁止指定路径。冲突先获取快照。桥接 RPC 含封装和换行最多 65536 字节。",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NativeCommand" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "参数事务、录制或媒体动作已生效的 applied 回执",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/NativeAppliedReceipt" } } }
+          },
+          "202": {
+            "description": "仅参数事务可返回 accepted，等待音频块边界的 applied 事件",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PrepareReceipt" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" },
+          "503": { "$ref": "#/components/responses/503" },
+          "504": { "$ref": "#/components/responses/504" },
+          "507": { "$ref": "#/components/responses/507" }
+        }
+      }
+    },
+    "/api/live/v1/emergency": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Empty" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "锁定紧急静音，不解除静音、不递增参数版本",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EmergencyReceipt" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "409": { "$ref": "#/components/responses/409" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "422": { "$ref": "#/components/responses/422" },
+          "429": { "$ref": "#/components/responses/429" },
+          "500": { "$ref": "#/components/responses/500" },
+          "504": { "$ref": "#/components/responses/504" }
+        }
+      }
+    },
+    "/api/live/v1/disconnect": {
+      "post": {
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Empty" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "撤销本令牌并断开关联订阅，保留引擎和其他会话令牌",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Disconnected" } } }
+          },
+          "400": { "$ref": "#/components/responses/400" },
+          "401": { "$ref": "#/components/responses/401" },
+          "403": { "$ref": "#/components/responses/403" },
+          "404": { "$ref": "#/components/responses/404" },
+          "413": { "$ref": "#/components/responses/413" },
+          "415": { "$ref": "#/components/responses/415" },
+          "500": { "$ref": "#/components/responses/500" }
+        }
+      }
+    },
+    "/api/live/v1/events": {
+      "get": {
+        "security": [],
+        "description": "WebSocket 必须精确匹配 Origin，Sec-Fetch-Site 可缺省或为 same-origin、same-site。禁止 Authorization 和 Sec-WebSocket-Protocol。最多 32 个连接。",
+        "responses": {
+          "101": { "description": "Switching Protocols，升级后须在 5 秒内完成首帧授权" },
+          "403": { "$ref": "#/components/responses/403" }
+        },
+        "x-websocket": {
+          "firstFrame": { "$ref": "#/components/schemas/FirstFrame" },
+          "event": { "$ref": "#/components/schemas/NativeEvent" },
+          "timeoutMs": 5000,
+          "maxPayload": 1024,
+          "authorization": "仅发送一个 JSON 文本帧 {token, after}。二进制、额外消息、授权失败、令牌到期、撤销或会话变化均断开。",
+          "reconnect": "首次 after=0。重连提交最后收到的 sequence，过期须重新授权。仅补发 sequence > after 的事件，追平后等待。默认缓存 256 条，after < oldest - 1 或超过当前序号时返回 snapshot。不得重发录制、路由或权限动作。",
+          "backpressure": "待发队列最多 2048 条，含套接字积压最多 262144 字节，超限断开后按序号重连。"
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization 使用 Bearer 加空格及 43 位 base64url 令牌"
+      }
+    },
+    "responses": {
+      "400": {
+        "description": "INVALID_PARAM",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "401": {
+        "description": "PERMISSION_DENIED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "403": {
+        "description": "PERMISSION_DENIED / APPROVAL_REQUIRED",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "404": {
+        "description": "INVALID_PARAM",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "409": {
+        "description": "DEVICE_BUSY / DEVICE_LOST / REVISION_CONFLICT / INCOMPLETE_SESSION",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "413": {
+        "description": "INVALID_PARAM",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "415": {
+        "description": "INVALID_PARAM",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "422": {
+        "description": "UNSUPPORTED / ROUTE_CYCLE",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "429": {
+        "description": "OVERLOAD",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "500": {
+        "description": "INCOMPLETE_SESSION / INTERNAL",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "503": {
+        "description": "WRITE_STALL",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "504": {
+        "description": "MODEL_TIMEOUT / TIMEOUT",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      },
+      "507": {
+        "description": "STORAGE_FULL",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Failure" } } }
+      }
+    },
+    "schemas": {
+      "Command": { "$ref": "./command.schema.json" },
+      "PrepareReceipt": { "$ref": "./prepare.schema.json" },
+      "AppliedReceipt": { "$ref": "./applied.schema.json" },
+      "Event": { "$ref": "./event.schema.json" },
+      "NativeEvent": { "$ref": "./event.schema.json#/$defs/NativeEvent" },
+      "Snapshot": { "$ref": "./event.schema.json#/$defs/Snapshot" },
+      "EmergencyReceipt": { "$ref": "./event.schema.json#/$defs/EmergencyReceipt" },
+      "RecordingCommand": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "enum": ["startRecording", "resumeRecording"] },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["recordingVersion", "challenge"],
+                "properties": {
+                  "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+                  "challenge": { "type": "string", "pattern": "^[A-F0-9]{8}$" }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "enum": ["pauseRecording", "stopRecording"] },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["recordingVersion"],
+                "properties": { "recordingVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 } }
+              }
+            }
+          }
+        ]
+      },
+      "RecordingReceipt": {
+        "description": "录制版本递增一，参数版本不变。开始、恢复返回 active，暂停返回 paused，停止返回 off。",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "requestId", "epoch", "revision", "appliedFrame", "recordingVersion", "effectiveValues"],
+        "properties": {
+          "status": { "const": "applied" },
+          "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+          "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "appliedFrame": { "$ref": "./applied.schema.json#/properties/appliedFrame" },
+          "recordingVersion": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "effectiveValues": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["recording", "takeId", "frames"],
+            "properties": {
+              "recording": { "enum": ["active", "paused", "off"] },
+              "takeId": { "type": "string", "pattern": "^take-[0-9a-f]{32}$" },
+              "frames": { "$ref": "./event.schema.json#/properties/frame" }
+            }
+          }
+        }
+      },
+      "MediaCommand": {
+        "description": "file 仅指本机已选媒体，禁止提交系统路径。媒体命令成功仅返回 200，不返回 202。",
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "const": "loadMedia" },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["playbackVersion", "source"],
+                "properties": {
+                  "playbackVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+                  "source": { "enum": ["demo", "file"] }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "enum": ["pauseMedia", "playMedia", "unloadMedia"] },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["playbackVersion"],
+                "properties": { "playbackVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 } }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "const": "seekMedia" },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["playbackVersion", "position"],
+                "properties": {
+                  "playbackVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+                  "position": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "requestId", "sessionId", "epoch", "baseRevision", "operation", "args"],
+            "properties": {
+              "version": { "const": 1 },
+              "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+              "sessionId": { "$ref": "./command.schema.json#/properties/sessionId" },
+              "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "baseRevision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+              "operation": { "const": "loopMedia" },
+              "args": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["playbackVersion", "loop"],
+                "properties": {
+                  "playbackVersion": { "type": "integer", "minimum": 0, "maximum": 9007199254740990 },
+                  "loop": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MediaReceipt": {
+        "description": "requestId、epoch 与请求一致，revision 等于 baseRevision。playback.version 等于 args.playbackVersion + 1，playback.appliedFrame 与回执一致，position 为该操作生效边界的播放位置。",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "requestId", "epoch", "revision", "appliedFrame", "effectiveValues"],
+        "properties": {
+          "status": { "const": "applied" },
+          "requestId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+          "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "appliedFrame": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18}|18446744073709551615|1[0-7][0-9]{18}|18[0-3][0-9]{17}|184[0-3][0-9]{16}|1844[0-5][0-9]{15}|18446[0-6][0-9]{14}|184467[0-3][0-9]{13}|1844674[0-3][0-9]{12}|184467440[0-6][0-9]{10}|1844674407[0-2][0-9]{9}|18446744073[0-6][0-9]{8}|1844674407370[0-8][0-9]{6}|18446744073709[0-4][0-9]{5}|184467440737095[0-4][0-9]{4}|1844674407370955[0-0][0-9]{3}|18446744073709551[0-5][0-9]{2}|184467440737095516[0-0][0-9]{1}|1844674407370955161[0-4][0-9]{0})$"
+          },
+          "effectiveValues": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["playback"],
+            "properties": {
+              "playback": {
+                "allOf": [
+                  { "$ref": "./event.schema.json#/$defs/Playback" },
+                  {
+                    "type": "object",
+                    "properties": { "version": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 } }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "NativeCommand": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/Command" },
+          { "$ref": "#/components/schemas/RecordingCommand" },
+          { "$ref": "#/components/schemas/MediaCommand" }
+        ]
+      },
+      "NativeAppliedReceipt": {
+        "oneOf": [
+          { "$ref": "#/components/schemas/AppliedReceipt" },
+          { "$ref": "#/components/schemas/RecordingReceipt" },
+          { "$ref": "#/components/schemas/MediaReceipt" }
+        ]
+      },
+      "AuthorizeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["challenge"],
+        "properties": {
+          "challenge": { "type": "string", "pattern": "^[A-F0-9]{8}$" },
+          "route": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "inputId", "outputId"],
+                "properties": {
+                  "kind": { "const": "monitor" },
+                  "inputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                  "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["kind", "inputId", "outputId", "micId", "micGainDb"],
+                "properties": {
+                  "kind": { "const": "loopback" },
+                  "inputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                  "outputId": {
+                    "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }],
+                    "description": "null 表示不出声，出声时须与输入播放端点不同。"
+                  },
+                  "micId": { "anyOf": [{ "type": "string", "pattern": "^[0-9a-f]{64}$" }, { "type": "null" }] },
+                  "micGainDb": { "type": "number", "minimum": -24, "maximum": 12, "multipleOf": 0.5 },
+                  "takeover": {
+                    "const": true,
+                    "description": "仅允许无麦克风、独立输出的 VB-CABLE 普通播放接管，不改通话默认设备。"
+                  }
+                },
+                "if": { "required": ["takeover"] },
+                "then": {
+                  "properties": {
+                    "outputId": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+                    "micId": { "type": "null" },
+                    "micGainDb": { "const": 0 }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "StopRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sessionId", "epoch"],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+          },
+          "epoch": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+        }
+      },
+      "Stopped": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state"],
+        "properties": { "state": { "const": "idle" } }
+      },
+      "Authorization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["token", "expiresIn", "sessionId"],
+        "properties": {
+          "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+          "expiresIn": { "const": 300 },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^([^\\ud800-\\udfff]|[\\ud800-\\udbff][\\udc00-\\udfff])+$"
+          }
+        }
+      },
+      "Empty": { "type": "object", "additionalProperties": false, "required": [], "properties": {} },
+      "Disconnected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status"],
+        "properties": { "status": { "const": "disconnected" } }
+      },
+      "FirstFrame": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["token", "after"],
+        "properties": {
+          "token": { "type": "string", "pattern": "^[A-Za-z0-9_-]{43}$" },
+          "after": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        }
+      },
+      "ReasonCode": { "$ref": "./event.schema.json#/$defs/ReasonCode" },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reasonCode"],
+        "properties": { "reasonCode": { "$ref": "#/components/schemas/ReasonCode" } }
+      },
+      "Rejected": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "reasonCode", "revision"],
+        "properties": {
+          "status": { "const": "rejected" },
+          "reasonCode": { "$ref": "#/components/schemas/ReasonCode" },
+          "revision": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+        }
+      },
+      "Failure": { "oneOf": [{ "$ref": "#/components/schemas/Error" }, { "$ref": "#/components/schemas/Rejected" }] },
+      "Capabilities": {
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": { "$ref": "./event.schema.json#/$defs/Values/propertyNames" },
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["supported", "reasonCode", "backend", "authorization", "range"],
+          "properties": {
+            "supported": { "type": "boolean" },
+            "reasonCode": { "enum": [null, "UNSUPPORTED"] },
+            "backend": { "const": "wasapi" },
+            "authorization": { "const": "not-required" },
+            "range": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": { "type": "number" },
+              "description": "下限、实际采样率下的上限、步长"
+            }
+          }
+        }
+      },
+      "Devices": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "label", "kind", "roles", "probe", "reasonCode"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "label": { "type": "string" },
+            "kind": { "enum": ["audioinput", "audiooutput"] },
+            "roles": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["multimedia", "console", "communications"] }
+            },
+            "probe": { "anyOf": [{ "$ref": "#/components/schemas/Probe" }, { "type": "null" }] },
+            "reasonCode": { "anyOf": [{ "$ref": "#/components/schemas/ReasonCode" }, { "type": "null" }] }
+          }
+        }
+      },
+      "Probe": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mix", "supported", "currentError", "current", "periods"],
+        "properties": {
+          "mix": { "$ref": "#/components/schemas/Format" },
+          "supported": { "type": "boolean" },
+          "currentError": { "anyOf": [{ "$ref": "#/components/schemas/ReasonCode" }, { "type": "null" }] },
+          "current": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["format", "frames"],
+                "properties": {
+                  "format": { "$ref": "#/components/schemas/Format" },
+                  "frames": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+                }
+              },
+              { "type": "null" }
+            ]
+          },
+          "periods": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["default", "fundamental", "minimum", "maximum"],
+            "properties": {
+              "default": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "fundamental": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "minimum": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+              "maximum": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+            }
+          }
+        }
+      },
+      "Format": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rate", "channels", "bits", "blockAlign", "float32", "channelMask"],
+        "properties": {
+          "rate": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "channels": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "bits": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "blockAlign": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+          "float32": { "type": "boolean" },
+          "channelMask": {
+            "anyOf": [{ "type": "integer", "minimum": 0, "maximum": 9007199254740991 }, { "type": "null" }]
+          }
+        }
+      }
+    }
+  }
+}

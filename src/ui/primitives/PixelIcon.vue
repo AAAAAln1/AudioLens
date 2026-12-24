@@ -15,6 +15,14 @@ const shapes = {
   flag: "M2 1h2v1h5v1h5v7H9V9H4v5h2v1H1v-1h1z",
   lock: "M5 1h6v2h2v4h1v8H2V7h1V3h2zm0 2v4h6V3zm2 6v4h2V9z",
   back: "M6 1h3v2H7v2H5v2h10v2H5v2h2v2h2v2H6v-2H4v-2H2V9H0V7h2V5h2V3h2z",
+  headphones:
+    "M5 1h6v1h2v2h2v3h1v7h-2v1h-4V8h4V6h-2V4h-2V3H6v1H4v2H2v2h4v7H2v-1H0V7h1V4h2V2h2zM2 10v3h2v-3zm10 0v3h2v-3z",
+  mic: "M6 0h4v1h1v8h-1v1H6V9H5V1h1zM2 6h2v4h2v1h4v-1h2V6h2v5h-2v1h-2v1H9v1h3v2H4v-2h3v-1H6v-1H4v-1H2z",
+  tab: "M0 1h16v14H0zm2 5v7h12V6zm0-3v1h2V3zm4 0v1h2V3z",
+  mute: "M0 6h3V5h1V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H3v-1H0zm10-1h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z",
+  curve: "M0 10h2V7h2V5h2v2h2v2h2V7h2V4h2V2h2v4h-2v3h-2v2h-2v1H8v-1H6V9H4v3H0z",
+  pause: "M3 2h4v12H3zm6 0h4v12H9z",
+  reset: "M5 2h7v2h2v2h1v5h-2v2h-2v1H5v-2H3v-2h2v1h2v1h3v-1h2V9h1V7h-1V5h-2V4H6v2h2v2H1V1h2v3h2z",
 };
 
 defineProps<{ name: keyof typeof shapes }>();

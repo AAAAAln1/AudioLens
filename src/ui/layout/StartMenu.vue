@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue";
+import { inject, onBeforeUnmount, ref, watch } from "vue";
+const live = inject<(() => void) | null>("openLive", null);
 import type { ThemeName } from "../../app/useTheme";
 import { t } from "../i18n/zh-CN";
 import PixelIcon from "../primitives/PixelIcon.vue";
@@ -31,6 +32,9 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", closeOutside))
   <nav class="start-menu" :aria-label="t('workbench.nav')" @keydown.esc="closeMenu" @focusout="closeOutside">
     <button type="button" data-testid="open-studio" @click="$emit('studio')">
       <PixelIcon name="studio" />{{ t("landing.studio") }}
+    </button>
+    <button v-if="live" class="start-menu__live" type="button" data-testid="open-live" @click="live">
+      {{ t("live.title") }}
     </button>
     <button
       ref="trigger"

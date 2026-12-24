@@ -6,19 +6,19 @@ defineProps<{ pose: "listen" | "replace" | "reset" | "overwrite" }>();
   <svg class="studio-cat" :data-pose="pose" viewBox="0 0 40 36" shape-rendering="crispEdges" aria-hidden="true">
     <g fill="#0a0b36">
       <path d="M6 3h7v2h3v2h8V5h3V3h7v12h2v9h-3v3h-4v2H11v-2H7v-3H4v-9h2z" />
-      <path fill="#a594ff" d="M8 5h4v2h3v2h10V7h3V5h4v10h2v8h-3v2h-4v2H12v-2H9v-2H6v-8h2z" />
-      <path fill="#fffaff" d="M9 6h2v2h3v2h12V8h3V6h2v10h1v6h-3v2H11v-2H8v-6h1z" />
+      <path fill="var(--studio-cat-rim, #a594ff)" d="M8 5h4v2h3v2h10V7h3V5h4v10h2v8h-3v2h-4v2H12v-2H9v-2H6v-8h2z" />
+      <path fill="var(--studio-cat-coat, #fffaff)" d="M9 6h2v2h3v2h12V8h3V6h2v10h1v6h-3v2H11v-2H8v-6h1z" />
       <path fill="#ff91cb" d="M10 9h2v2h2v1h-4zm20 0h-2v2h-2v1h4zM10 19h4v2h-4zm16 0h4v2h-4z" />
-      <path fill="#b9baff" d="M16 10h2v3h-2zm4 0h3v2h-3z" />
-      <g v-if="pose === 'listen'">
+      <path fill="var(--studio-cat-stripes, #b9baff)" d="M16 10h2v3h-2zm4 0h3v2h-3z" />
+      <g v-if="pose === 'listen'" fill="var(--studio-cat-eyes, #0a0b36)">
         <path d="M12 16h2v1h3v1h-5zm16 0h-2v1h-3v1h5zM17 20h2v1h2v-1h2v1h-1v1h-4v-1h-1z" />
         <path fill="#67e5ff" d="M35 3h5v2h-3v5h-3V8h1zM1 6h3v1H2v5H0v-2h1z" />
       </g>
-      <g v-else-if="pose === 'reset'">
+      <g v-else-if="pose === 'reset'" fill="var(--studio-cat-eyes, #0a0b36)">
         <path d="M12 14h3v-1h2v2h-5zm16 0h-3v-1h-2v2h5zM13 16h3v3h-3zm11 0h3v3h-3zm-6 5h4v2h-4z" />
         <path fill="#ffce73" d="M18 1h4v5h-4zm0 6h4v2h-4z" />
       </g>
-      <g v-else>
+      <g v-else fill="var(--studio-cat-eyes, #0a0b36)">
         <path d="M13 15h3v4h-3zm11 0h3v4h-3zm-7 5h2v1h2v-1h2v1h-1v1h-4v-1h-1z" />
         <path fill="#67e5ff" d="M13 15h2v2h-2zm11 0h2v2h-2z" />
       </g>
@@ -36,7 +36,7 @@ defineProps<{ pose: "listen" | "replace" | "reset" | "overwrite" }>();
       </g>
       <path v-else fill="#bdff46" d="M14 31h2v2h-2zm4-3h2v7h-2zm4 1h2v5h-2zm4 2h2v2h-2z" />
       <path d="M5 26h6v1h2v5H5zm24 0h6v6h-8v-5h2z" />
-      <path fill="#fffaff" d="M6 27h4v1h2v3H6zm24 0h4v4h-6v-3h2z" />
+      <path fill="var(--studio-cat-coat, #fffaff)" d="M6 27h4v1h2v3H6zm24 0h4v4h-6v-3h2z" />
     </g>
   </svg>
 </template>

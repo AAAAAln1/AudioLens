@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { AGENT_CONFIG } from "../../../app/agent-config";
 import { activeId, currentModel, refreshModels } from "../../../app/agent-models";
 import { CUSTOM_EFFORTS } from "../../../core/llm/models";
@@ -8,6 +8,7 @@ import { t } from "../../i18n/zh-CN";
 import ModelList from "./ModelList.vue";
 
 const props = defineProps<{ disabled: boolean }>();
+const live = inject("liveAssistant", false);
 const emit = defineEmits<{ open: [id: string] }>();
 const trigger = ref<HTMLButtonElement>();
 const menu = ref<HTMLElement>();
@@ -74,7 +75,7 @@ watch(
   },
 );
 onMounted(() => {
-  void refreshModels();
+  if (!live || activeId.value) void refreshModels();
   document.addEventListener("pointerdown", outside, true);
   document.addEventListener("focusin", outside, true);
   window.addEventListener("resize", place);
@@ -112,6 +113,7 @@ onBeforeUnmount(() => {
       v-if="open"
       ref="menu"
       class="model-popup"
+      :class="{ 'dawn-theme': live }"
       :style="position"
       role="dialog"
       :aria-label="t('models.select')"

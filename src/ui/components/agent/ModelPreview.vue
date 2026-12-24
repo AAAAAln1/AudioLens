@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, inject } from "vue";
 import { CUSTOM_EFFORTS, type ModelDraft } from "../../../core/llm/models";
 import { t } from "../../i18n/zh-CN";
 import StudioCat from "../StudioCat.vue";
@@ -28,6 +28,7 @@ const status = computed(() => {
   return props.editing ? "models.editing" : "models.pendingCheck";
 });
 const strength = computed(() => Object.keys(CUSTOM_EFFORTS).indexOf(props.draft.effort));
+const live = inject("liveAssistant", false);
 const towers = [23, 37, 27, 32, 24, 17, 21, 17, 19, 26, 24, 39, 29];
 </script>
 
@@ -60,7 +61,14 @@ const towers = [23, 37, 27, 32, 24, 17, 21, 17, 19, 26, 24, 39, 29];
     </div>
     <div class="model-preview__landscape" aria-hidden="true">
       <svg viewBox="0 0 104 105" shape-rendering="crispEdges">
+        <g v-if="live">
+          <path fill="#ffb26d" d="M64 16h14v2h4v2h3v4h3v5h2v13H52V29h2v-5h3v-4h3v-2h4z" />
+          <path fill="#fff1bd" d="M65 17h12v2h4v2h3v4h3v4H55v-4h3v-4h3v-2h4zM54 30h34v4H54zM53 36h36v2H53z" />
+          <path fill="#ffcf9c" d="M0 34h10v-2h8v-2h8v3h6v2h9v1H0zm71-8h14v-2h8v-2h4v1h7v4H71z" />
+          <path fill="#ff9083" d="M0 37h48v1H0zm84-9h20v1H84zM45 41h59v2H45z" />
+        </g>
         <path
+          v-else
           fill="#cbc5ff"
           d="M21 15h5v1h-3v2h-2v3h-1v5h2v2h2v1h4v-1h3v-2h1v4h-2v2h-3v1h-7v-1h-3v-2h-2v-3h-1v-6h1v-2h2v-2h4z"
         />
@@ -71,13 +79,13 @@ const towers = [23, 37, 27, 32, 24, 17, 21, 17, 19, 26, 24, 39, 29];
         <path fill="#83edff" d="M54 16h1v5h-1zM52 18h5v1h-5zM92 23h1v3h-1zM91 24h3v1h-3zM42 44h1v3h-1zM41 45h3v1h-3z" />
         <path fill="#ffaade" d="M8 13h1v1H8zM31 42h1v1h-1zM78 21h1v1h-1zM65 34h1v1h-1z" />
         <path
-          fill="#594cc2"
+          :fill="live ? '#ad5681' : '#594cc2'"
           d="M0 45h6v3h4v5h7v-9h3v-4h1v4h3v5h5v9h5v-4h8v-4h5v-6h6v11h6v-7h5v-3h3v-4h2v4h3v7h4v-5h6v8h4v-7h5v-6h3v5h5v-8h5v46H0z"
         />
         <g v-for="(height, i) in towers" :key="i" :transform="`translate(${8 * i} ${84 - height})`">
           <rect width="8" :height="height" :fill="i % 2 ? '#222161' : '#312b86'" />
           <path fill="#11143a" d="M0 0h8v1H0zM1 2h6v1H1z" />
-          <path :fill="i % 3 ? '#846ef9' : '#5db9ef'" d="M1 4h2v1H1zM5 4h1v1H5zM5 7h1v1H5zM1 10h2v1H1zM5 13h1v1H5z" />
+          <path :fill="i % 3 ? (live ? '#ffb375' : '#846ef9') : '#5db9ef'" d="M1 4h2v1H1zM5 4h1v1H5zM5 7h1v1H5zM1 10h2v1H1zM5 13h1v1H5z" />
         </g>
         <path fill="#121135" d="M0 69h6v-6h8v4h6v6h12v4h40v-7h6v-9h8v8h6v-5h8v-5h4v46H0z" />
         <path stroke="#8775ff" d="M0 83h104M0 86h104" />
@@ -94,7 +102,7 @@ const towers = [23, 37, 27, 32, 24, 17, 21, 17, 19, 26, 24, 39, 29];
           />
         </g>
       </svg>
-      <StudioCat :pose="failed ? 'reset' : 'listen'" />
+      <StudioCat :pose="failed ? 'reset' : live && !pending ? 'overwrite' : 'listen'" />
       <ModelMark v-if="draft.modelId" kind="other" :model-id="draft.modelId" />
     </div>
   </aside>
@@ -207,6 +215,20 @@ const towers = [23, 37, 27, 32, 24, 17, 21, 17, 19, 26, 24, 39, 29];
     inset-inline: 0;
     z-index: -1;
     background: radial-gradient(ellipse at 60% 72%, #a05ffb80, transparent 61%);
+  }
+  .dawn-theme .model-preview {
+    background: #121632;
+  }
+  .dawn-theme .model-preview__landscape {
+    background:
+      radial-gradient(ellipse at 68% 40%, #ffbb6280, transparent 47%),
+      linear-gradient(#121632, #49366c 13%, #df6485 35%, #ffb573 47%, #202058 69%);
+  }
+  .dawn-theme .model-preview__readout {
+    color: #ffbf8a;
+  }
+  .dawn-theme .model-preview:not([data-state="error"]) .model-header__peak:nth-child(3n) {
+    stroke: #ffab73;
   }
   .model-preview__landscape > svg:first-child {
     display: block;

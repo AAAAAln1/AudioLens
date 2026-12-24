@@ -3,7 +3,7 @@
  * 设置对话框：模型管理、运行参数与主题。
  * 结构、层级与焦点行为与 Dialog 原语一致（原语使用 Teleport，宿主测试按子树查找，故就地渲染）。
  */
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import AgentSettings from "./agent/AgentSettings.vue";
 import { localAgent } from "../../app/agent-config";
 import { catalog, refreshModels } from "../../app/agent-models";
@@ -26,6 +26,7 @@ const emit = defineEmits<{
   "toggle-theme": [];
 }>();
 
+const live = inject("liveAssistant", false);
 const dialogRef = ref<HTMLElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 let previousFocus: HTMLElement | null = null;
@@ -116,7 +117,7 @@ function onKeyDown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div v-if="props.open" class="al-dialog-backdrop settings-backdrop" @click.self="close">
+  <div v-if="props.open" class="al-dialog-backdrop settings-backdrop" :class="{ 'dawn-theme': live }" @click.self="close">
     <section
       ref="dialogRef"
       class="al-dialog al-dialog--md settings-dialog"
@@ -147,7 +148,9 @@ function onKeyDown(event: KeyboardEvent): void {
               opacity=".55"
               d="M11 33h4v1h-4zM24 29h1v1h-1zM33 24h2v1h-2zM43 22h2v1h-2zM48 24h3v1h-3zM60 25h2v1h-2zM120 19h1v2h-1zM131 24h2v1h-2zM131 26h2v1h-2zM140 31h4v1h-4z"
             />
+            <path v-if="live" fill="#ffbd76" d="M32 7h8v2h3v3h2v5H27v-5h2V9h3zm-5 12h18v2H27zm4 4h10v1H31z" />
             <path
+              v-else
               fill="#c8c0ff"
               d="M36 5h4v1h-2v2h-1v4h1v2h2v1h4v-1h2v-2h1v3h-2v2h-2v1h-7v-1h-2v-2h-1v-2h-1v-3h1V8h1V6h2z"
             />
@@ -206,6 +209,7 @@ function onKeyDown(event: KeyboardEvent): void {
       </div>
       <footer v-if="!editing" class="al-dialog__footer">
         <AppButton
+          v-if="!live"
           variant="secondary"
           size="sm"
           :icon="props.theme === 'dark' ? 'sun' : 'moon'"

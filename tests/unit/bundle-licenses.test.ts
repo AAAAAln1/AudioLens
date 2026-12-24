@@ -42,6 +42,14 @@ describe("第三方许可材料", () => {
     expect(result.status, result.stderr).toBe(0);
   });
 
+  it.each(["vue", "ws"])("保留 %s 安装包中的版本及完整版权声明", (name) => {
+    const dir = path.join("node_modules", name);
+    const { version } = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+    const text = fs.readFileSync(materials[0]!, "utf8").replaceAll("\r\n", "\n");
+    expect(text).toContain(`${name}@${version}`);
+    expect(text).toContain(fs.readFileSync(path.join(dir, "LICENSE"), "utf8").replaceAll("\r\n", "\n").trim());
+  });
+
   it.each(materials)("拒绝缺失的 %s", (name) => {
     fs.unlinkSync(path.join(target, name));
     const result = scan();

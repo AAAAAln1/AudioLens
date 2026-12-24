@@ -1,0 +1,306 @@
+.tone {
+  min-width: 0;
+}
+.tone__bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.tone__bar h2 {
+  margin-right: 6px;
+}
+.tone__hint {
+  flex: 1 1 180px;
+  color: var(--lv-muted);
+  font-size: 13px;
+}
+.tone__level {
+  font-size: 13px;
+  color: var(--lv-muted);
+}
+.tone__level select {
+  padding-inline: 10px;
+}
+.tone__history {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tone__bar .lv-link {
+  font-size: 14px;
+  min-width: 44px;
+}
+.lv .tone__bar button.lv-link:disabled {
+  background: none;
+  border-color: transparent;
+}
+.tone__keys {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 5px;
+  margin: 12px 0 16px;
+  padding: 6px;
+  background: #061627;
+  border: 1px solid #1f4765;
+  box-shadow: inset 0 3px #020b17;
+}
+.lv .tone__keys button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  min-height: 72px;
+  padding: 6px 4px 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lv-ink);
+  background: linear-gradient(180deg, #16375a, #0f2943);
+  border: 2px solid #2f6689;
+  box-shadow:
+    inset 0 2px #ffffff1a,
+    0 4px 0 #03101e,
+    0 6px 0 #0c2c46;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%);
+}
+.tone__key i {
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: url("../art/sound-keys.png") no-repeat;
+  background-size: 1000% 100%;
+  image-rendering: pixelated;
+  /* 与本机版一致：多色精灵收成单色像素图标 */
+  filter: grayscale(1) brightness(1.45) sepia(1) hue-rotate(138deg) saturate(4.2);
+}
+.lv .tone__keys button:hover:not(:disabled) {
+  color: white;
+  background: linear-gradient(180deg, #204a72, #153755);
+  border-color: var(--lv-cyan);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 2px #ffffff26,
+    0 6px 0 #03101e,
+    0 8px 0 #0e3654;
+}
+.lv .tone__keys button:hover:not(:disabled) i {
+  filter: grayscale(1) brightness(2.2);
+}
+/* 选中 = 荧光黄绿反相键帽，与本机预设一致 */
+.lv .tone__keys button[aria-pressed="true"] {
+  color: #12210a;
+  background: linear-gradient(180deg, #e2ff9f, var(--lv-lime));
+  border-color: #f4ffd4;
+  box-shadow:
+    inset 0 2px #fbffe6,
+    0 4px 0 #3f6c10,
+    0 6px 0 #0a1c04;
+}
+.lv .tone__keys button[aria-pressed="true"]:hover:not(:disabled) {
+  color: #12210a;
+  background: linear-gradient(180deg, #eeffb9, #d4ff86);
+  border-color: #fff;
+}
+.tone__key[aria-pressed="true"] i {
+  filter: grayscale(1) brightness(0.24);
+}
+.tone__key[aria-pressed="true"]::before {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv .tone__keys button:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow:
+      inset 0 3px #00000059,
+      0 1px 0 #03101e,
+      0 2px 0 #0c2c46;
+  }
+  .tone__key:hover i {
+    animation: press-note 0.36s steps(4);
+  }
+}
+@keyframes press-note {
+  50% {
+    transform: translateY(-4px) rotate(-7deg);
+  }
+}
+.tone__desk {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 20px;
+}
+.tone__faders,
+.tone__desk > .web-curve {
+  min-width: 0;
+}
+.tone__faders .tone__bar h2 {
+  font-size: 16px;
+  margin: 0 auto 0 0;
+}
+.tone__faders .lv-rack {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 6px 0;
+}
+.tone__faders .lv-rack__row {
+  padding: 8px 10px;
+}
+.tone__faders .lv-rack__row label {
+  gap: 0 4px;
+}
+.tone__faders .lv-rack__row:nth-child(2) {
+  --strip-color: var(--lv-sun);
+}
+.tone__faders .lv-rack__row:nth-child(3) {
+  --strip-color: var(--lv-pink);
+}
+.tone__faders .lv-rack__row:nth-child(4) {
+  --strip-color: var(--lv-blue);
+}
+.tone__desk .web-curve__bar {
+  min-height: 44px;
+}
+.tone__more {
+  margin-top: 12px;
+}
+.tone__save .web-soundbook {
+  padding: 8px 0;
+}
+.tone__save .web-soundbook label {
+  flex: 1 1 280px;
+}
+.tone__save .web-soundbook :is(select, input) {
+  flex: 1;
+}
+@media (min-width: 1150px) {
+  .tone__save .web-soundbook {
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+    gap: 0 24px;
+  }
+  .tone__save .web-soundbook .lv-line {
+    margin: 0;
+  }
+}
+.lv .tone .tone__save {
+  margin-top: 12px;
+  padding: 1px 12px;
+  border: 1px solid var(--lv-line);
+}
+.tone__save summary {
+  font-size: 14px;
+}
+.tone__keys--native {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+.lv .tone__keys--native button.tone__key {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 8px;
+  padding: 4px 6px 4px 9px;
+  min-height: 46px;
+  font-size: 13px;
+}
+.tone__keys--native .tone__key i {
+  flex: none;
+  width: 23px;
+  height: 23px;
+}
+@media (max-width: 1030px) {
+  .tone__desk {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .tone__faders .lv-rack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tone__hint {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .tone__level {
+    margin-left: auto;
+  }
+}
+@media (max-width: 800px) {
+  .tone__keys:not(.tone__keys--native) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px 6px;
+  }
+}
+@media (max-width: 570px) {
+  .tone__bar {
+    gap: 5px;
+  }
+  .tone__bar h2 {
+    flex: 1 1 auto;
+  }
+  .tone__bar > .tone__select {
+    display: none;
+  }
+  .tone > .tone__bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 10px;
+  }
+  .tone__level {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .tone .tone__level select {
+    padding-inline: 6px;
+  }
+  .tone__hint {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 12px;
+  }
+  .tone__bar > .tone__compare {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+    font-size: 13px;
+  }
+  .tone__bar--loaded .tone__hint {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .tone__history {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: flex-end;
+  }
+  .lv .tone__history button.lv-link {
+    font-size: 13px;
+    padding-inline: 5px;
+    min-width: 50px;
+  }
+  .tone__faders .lv-rack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tone__level select {
+    font-size: 13px;
+  }
+  .tone__keys {
+    padding: 6px 5px;
+    gap: 8px 5px;
+    margin: 10px 0;
+  }
+  .lv .tone__keys button {
+    min-height: 64px;
+    font-size: 13px;
+    gap: 3px;
+  }
+  .tone__key i {
+    width: 22px;
+    height: 22px;
+  }
+  .tone__desk .web-curve {
+    grid-row: 1;
+  }
+}

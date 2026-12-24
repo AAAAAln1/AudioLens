@@ -3,6 +3,12 @@ dist/
 dist-product/
 artifacts/
 coverage/
+native/target/
+native/desktop/target/
+native/desktop/gen/
+release-inputs/
+release/live/
+web-preview/
 test-results/
 playwright-report/
 package-lock.json

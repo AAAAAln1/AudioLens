@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "prepare": {
+    "request": {
+      "version": 1,
+      "requestId": "test-0001",
+      "sessionId": "s1",
+      "epoch": 2,
+      "baseRevision": 17,
+      "operation": "applyTransaction",
+      "args": {
+        "edits": [
+          {
+            "channelId": "mic1",
+            "param": "input.gainDb",
+            "value": -3
+          }
+        ]
+      }
+    },
+    "response": {
+      "status": "accepted",
+      "requestId": "test-0001",
+      "epoch": 2,
+      "baseRevision": 17,
+      "effectiveValues": {
+        "input.gainDb": -3
+      }
+    }
+  },
+  "apply": {
+    "request": {
+      "requestId": "test-0001",
+      "audioBlockFrame": "48000"
+    },
+    "response": {
+      "status": "applied",
+      "requestId": "test-0001",
+      "epoch": 2,
+      "revision": 18,
+      "appliedFrame": "48000",
+      "effectiveValues": {
+        "input.gainDb": -3
+      }
+    }
+  }
+}

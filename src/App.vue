@@ -2,8 +2,8 @@
 import { useModuleFocus } from "./ui/params/module-focus";
 import { provideDiagnosticBand } from "./ui/display/diagnostic-band";
 import { useConsoleGrid } from "./app/useConsoleGrid";
-import { monitorKey } from "./app/monitor";
-import { nextTick, shallowRef, computed, onBeforeUnmount, onMounted, ref, provide } from "vue";
+import { studioHandoff } from "./app/live/studioHandoff";
+import { nextTick, computed, onBeforeUnmount, onMounted, ref, provide } from "vue";
 import { BUILT_IN_PRESETS } from "./core/params/builtin-presets";
 import type { ParamModule } from "./core/params/types";
 import type { AgentChatHandle, AgentPatchRow } from "./app/agent-zone-types";
@@ -37,6 +37,8 @@ import TransportDock from "./ui/layout/TransportDock.vue";
 import ViewHost from "./ui/layout/ViewHost.vue";
 import WorkbenchHeader from "./ui/layout/WorkbenchHeader.vue";
 
+const workbench = useWorkbenchSession();
+defineExpose(studioHandoff(workbench));
 const {
   pipeline,
   state,
@@ -89,13 +91,12 @@ const {
   getAgentResultFingerprint,
   updateSelection,
   previewAgentPatch,
-} = useWorkbenchSession();
+} = workbench;
 provide(videoKey, pipeline.video);
 
 const desk = useWorkbenchLayout();
 const { layout, resolved, viewportWidth, commitLayout, onResize } = desk;
 
-provide(monitorKey, shallowRef(null));
 provideDiagnosticBand(() => (view.value === "diagnosis" ? state.value.diagnosis : null));
 provide("audioLensIdentity", pipeline.identity);
 provide("guideContext", {
@@ -150,9 +151,7 @@ const settingsStart = ref("");
 const { settingsOpen, shortcutsOpen, shortcutRows, onGlobalKeyDown } = useAppShell({
   undo: paramHistory.undo,
   redo: paramHistory.redo,
-  apply: () => {
-    void applyParams(false);
-  },
+  apply: () => void applyParams(false),
   exportWav,
   cancelProcessing,
   openImport: () => headerRef.value?.clickImport(),

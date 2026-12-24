@@ -1,4 +1,4 @@
-.console .console__right .agent-zone {
+:is(.console .console__right, .live-dock) .agent-zone {
   --mint: #baff51;
   --key-shade: #080927;
   --ice: #6eeaff;
@@ -7,20 +7,20 @@
   border-left: 0;
   overflow: auto;
 }
-.console .console__right .agent-zone__header {
+:is(.console .console__right, .live-dock) .agent-zone__header {
   padding: 0 var(--gutter);
   gap: 8px;
   min-height: 44px;
 }
-.console .console__right .agent-zone__header::before {
+:is(.console .console__right, .live-dock) .agent-zone__header::before {
   display: none;
 }
-.console .agent-zone__header .studio-cat {
+:is(.console, .live-dock) .agent-zone__header .studio-cat {
   width: 30px;
   height: 28px;
   flex: none;
 }
-.console .agent-zone .agent-zone__header .al-icon-button {
+:is(.console, .live-dock) .agent-zone .agent-zone__header .al-icon-button {
   margin: 0;
 }
 .agent-gear {
@@ -40,18 +40,18 @@
   width: 17px;
   height: 17px;
 }
-.console .agent-zone__controls :is(.al-switch, .al-switch__thumb) {
+:is(.console, .live-dock) .agent-zone__controls :is(.al-switch, .al-switch__thumb) {
   border-radius: 1px;
 }
 .agent-zone__header .al-pill {
   font-size: 12px;
 }
-.console .agent-zone .agent-zone__header .agent-zone__title {
+:is(.console, .live-dock) .agent-zone .agent-zone__header .agent-zone__title {
   font-size: 16px;
   white-space: nowrap;
   color: var(--color-text);
 }
-.console .agent-zone .agent-zone__controls {
+:is(.console, .live-dock) .agent-zone .agent-zone__controls {
   margin: 0;
   padding: 0 var(--gutter);
   min-height: 36px;
@@ -61,7 +61,7 @@
   color: var(--color-text-muted);
   font-size: 12px;
 }
-.console .agent-zone .agent-zone__privacy {
+:is(.console, .live-dock) .agent-zone .agent-zone__privacy {
   padding: 8px var(--gutter) 10px;
   display: flex;
   align-items: center;
@@ -74,13 +74,13 @@
   width: 13px;
   height: 13px;
 }
-.console .agent-zone .agent-zone__scroll {
+:is(.console, .live-dock) .agent-zone .agent-zone__scroll {
   padding: 8px var(--gutter);
 }
-.console .agent-zone--intro .agent-zone__scroll {
+:is(.console, .live-dock) .agent-zone--intro .agent-zone__scroll {
   padding-block: 0;
 }
-.console .agent-zone--empty .agent-zone__scroll {
+:is(.console, .live-dock) .agent-zone--empty .agent-zone__scroll {
   padding-block: 0 16px;
 }
 .cat-level {
@@ -262,7 +262,7 @@
   line-height: 1.6;
 }
 .cat-level__start button,
-.console .agent-zone .agent-zone__templates .al-button {
+:is(.console, .live-dock) .agent-zone .agent-zone__templates .al-button {
   --edge: var(--color-border-strong);
   background: var(--color-raised);
   border: 1px solid var(--edge);
@@ -286,7 +286,7 @@
     background 0.1s;
 }
 .cat-level__start button:first-of-type,
-.console .agent-zone .agent-zone__input .al-button--primary:enabled {
+:is(.console, .live-dock) .agent-zone .agent-zone__input .al-button--primary:enabled {
   --edge: #6caa2f;
   background: var(--mint);
   color: #0e1931;
@@ -365,7 +365,7 @@
   position: relative;
 }
 .cat-level__start button:enabled:hover,
-.console .agent-zone .agent-zone__input button:enabled:hover {
+:is(.console, .live-dock) .agent-zone .agent-zone__input button:enabled:hover {
   transform: translateY(-2px);
   filter: brightness(1.09);
 }
@@ -561,7 +561,7 @@
   color: var(--color-signal-original);
   font: 14px var(--font-mono);
 }
-.console .console__right .agent-zone .agent-zone__templates {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__templates {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   max-height: none;
@@ -570,7 +570,7 @@
   padding: 12px var(--gutter) 14px;
   border-top: 0;
 }
-.console .console__right .agent-zone .agent-zone__templates .al-button {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__templates .al-button {
   grid-column: auto;
   height: auto;
   padding: 9px 0 7px;
@@ -584,10 +584,10 @@
     0 3px var(--color-border),
     0 5px var(--key-shade);
 }
-.console .console__right .agent-zone__templates .al-button::before {
+:is(.console .console__right, .live-dock) .agent-zone__templates .al-button::before {
   display: none;
 }
-.console .agent-zone__templates .al-button__label {
+:is(.console, .live-dock) .agent-zone__templates .al-button__label {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -606,8 +606,7 @@
 .agent-zone__templates button:last-child .pixel-icon {
   color: var(--color-text-muted);
 }
-.console
-  .console__right
+:is(.console .console__right, .live-dock)
   .agent-zone
   .agent-zone__templates
   .al-button:last-child:not(:hover):not([aria-pressed="true"]) {
@@ -616,22 +615,22 @@
   border-color: transparent;
   color: var(--color-text-secondary);
 }
-.console .agent-zone .agent-zone__templates .al-button:hover,
-.console .agent-zone .agent-zone__templates .al-button[aria-pressed="true"] {
+:is(.console, .live-dock) .agent-zone .agent-zone__templates .al-button:hover,
+:is(.console, .live-dock) .agent-zone .agent-zone__templates .al-button[aria-pressed="true"] {
   --edge: #6875ea;
   background: #353780;
   color: white;
   transform: translateY(-1px);
 }
 .cat-level__start button:enabled:active,
-.console .console__right .agent-zone .agent-zone__templates button:active,
-.console .agent-zone .agent-zone__input button:enabled:active {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__templates button:active,
+:is(.console, .live-dock) .agent-zone .agent-zone__input button:enabled:active {
   transform: translateY(3px);
   box-shadow:
     inset 0 2px #0003,
     0 1px var(--edge);
 }
-.console .console__right .agent-zone .agent-zone__input {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-rows: minmax(40px, 1fr) auto;
@@ -644,10 +643,10 @@
     inset 0 3px #838eff25,
     0 3px var(--key-shade);
 }
-.console .console__right .agent-zone .agent-zone__input:focus-within {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__input:focus-within {
   border-color: var(--color-signal-original);
 }
-.console .console__right .agent-zone .agent-zone__input .al-button__label {
+:is(.console .console__right, .live-dock) .agent-zone .agent-zone__input .al-button__label {
   display: flex;
   flex-direction: row-reverse;
   align-items: center;
@@ -658,24 +657,24 @@
   width: 16px;
   height: 16px;
 }
-.console .console__right .agent-zone__input .agent-zone__input-label {
+:is(.console .console__right, .live-dock) .agent-zone__input .agent-zone__input-label {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
 }
-.console .console__right .agent-zone__input .agent-zone__actions {
+:is(.console .console__right, .live-dock) .agent-zone__input .agent-zone__actions {
   margin: 0;
   align-items: end;
   padding: 0 0 2px;
 }
-.console .console__right .agent-zone__input .al-button {
+:is(.console .console__right, .live-dock) .agent-zone__input .al-button {
   height: 36px;
   min-width: 56px;
   padding-inline: 9px;
   font-size: 14px;
 }
-.console .agent-zone .agent-zone__input .agent-zone__textarea {
+:is(.console, .live-dock) .agent-zone .agent-zone__input .agent-zone__textarea {
   background: transparent;
   border: none;
   padding: 2px 2px 0;
@@ -686,34 +685,34 @@
   min-height: 40px;
   height: 100%;
 }
-.console .agent-zone .agent-zone__consult {
+:is(.console, .live-dock) .agent-zone .agent-zone__consult {
   gap: 4px;
   justify-content: space-between;
   flex-wrap: wrap;
 }
-.console .agent-zone .agent-zone__consult .al-button {
+:is(.console, .live-dock) .agent-zone .agent-zone__consult .al-button {
   padding-inline: 4px;
   font-size: 12px;
 }
-.console .console__right .agent-zone__textarea::placeholder {
+:is(.console .console__right, .live-dock) .agent-zone__textarea::placeholder {
   color: var(--color-text-muted);
 }
-.console .agent-zone:not(.agent-zone--intro) .agent-zone__templates .al-button__label {
+:is(.console, .live-dock) .agent-zone:not(.agent-zone--intro) .agent-zone__templates .al-button__label {
   flex-direction: row;
   gap: 4px;
 }
-.console .agent-zone:not(.agent-zone--intro) .agent-zone__templates .pixel-icon {
+:is(.console, .live-dock) .agent-zone:not(.agent-zone--intro) .agent-zone__templates .pixel-icon {
   display: none;
 }
 @media (max-height: 790px), (max-width: 899px) {
-  .console .console__right .agent-zone {
+  :is(.console .console__right, .live-dock) .agent-zone {
     --gutter: 10px;
   }
-  .console .console__right .agent-zone .agent-zone__templates {
+  :is(.console .console__right, .live-dock) .agent-zone .agent-zone__templates {
     gap: 5px;
     padding-block: 8px;
   }
-  .console .agent-zone .agent-zone__privacy {
+  :is(.console, .live-dock) .agent-zone .agent-zone__privacy {
     padding-block: 3px 5px;
   }
   .cat-level__start {
@@ -725,20 +724,20 @@
     font-size: 13px;
   }
 }
-.console .console__right .agent-zone__input .al-button:disabled {
+:is(.console .console__right, .live-dock) .agent-zone__input .al-button:disabled {
   color: var(--color-text-muted);
 }
-.console .console__right .agent-zone__input .agent-zone__textarea {
+:is(.console .console__right, .live-dock) .agent-zone__input .agent-zone__textarea {
   box-shadow: none;
 }
 .console .console__right--mobile .agent-zone .agent-zone__input {
   position: relative;
   min-height: 114px !important;
 }
-.console .agent-zone--intro .agent-messages:empty {
+:is(.console, .live-dock) .agent-zone--intro .agent-messages:empty {
   display: none;
 }
-.console .console__right .agent-zone--intro .agent-zone__templates {
+:is(.console .console__right, .live-dock) .agent-zone--intro .agent-zone__templates {
   padding-top: 6px;
 }
 .console .console__right--mobile {
@@ -761,14 +760,14 @@
   }
 }
 @container assistant (max-height:670px) {
-  .console .console__right .agent-zone .agent-zone__input {
+  :is(.console .console__right, .live-dock) .agent-zone .agent-zone__input {
     min-height: 82px !important;
     grid-template-rows: minmax(32px, 1fr) auto;
     margin-top: 0;
     padding: 5px 8px;
     gap: 3px;
   }
-  .console .agent-zone .agent-zone__input .agent-zone__textarea {
+  :is(.console, .live-dock) .agent-zone .agent-zone__input .agent-zone__textarea {
     min-height: 32px;
   }
   .agent-zone--empty .cat-level__screen {
@@ -852,12 +851,12 @@
   .cat-mission__key {
     min-height: 33px;
   }
-  .console .agent-zone .agent-zone__controls {
+  :is(.console, .live-dock) .agent-zone .agent-zone__controls {
     min-height: 30px;
   }
 }
 @container assistant (max-height:485px) {
-  .console .agent-zone--intro .agent-zone__scroll {
+  :is(.console, .live-dock) .agent-zone--intro .agent-zone__scroll {
     min-height: 144px;
   }
   .agent-zone__templates .pixel-icon {
@@ -875,7 +874,7 @@
     width: 68px;
     gap: 1px;
   }
-  .console .console__right .agent-zone .agent-zone__templates {
+  :is(.console .console__right, .live-dock) .agent-zone .agent-zone__templates {
     gap: 2px;
     padding-inline: 3px;
   }
@@ -888,14 +887,14 @@
   .agent-zone__header .studio-cat {
     display: none;
   }
-  .console .console__right .agent-zone__templates .al-button {
+  :is(.console .console__right, .live-dock) .agent-zone__templates .al-button {
     font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .console .agent-zone .cat-level *,
-  .console .agent-zone .cat-level__screen::after,
-  .console .agent-zone .agent-zone__templates button {
+  :is(.console, .live-dock) .agent-zone .cat-level *,
+  :is(.console, .live-dock) .agent-zone .cat-level__screen::after,
+  :is(.console, .live-dock) .agent-zone .agent-zone__templates button {
     animation: none;
     transition: none;
   }

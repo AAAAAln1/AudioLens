@@ -759,7 +759,7 @@
   font-size: 13px;
   color: var(--color-status-error);
 }
-.console .agent-zone .model-picker {
+:is(.console, .live-dock) .agent-zone .model-picker {
   align-self: center;
   justify-self: start;
   max-width: 100%;
@@ -770,24 +770,24 @@
   background: var(--color-raised);
   font-size: 13px;
 }
-.console .agent-zone .model-picker svg {
+:is(.console, .live-dock) .agent-zone .model-picker svg {
   flex: none;
   color: var(--color-signal-original);
 }
-.console .agent-zone .model-picker span {
+:is(.console, .live-dock) .agent-zone .model-picker span {
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
 }
-.console .agent-zone .model-picker small {
+:is(.console, .live-dock) .agent-zone .model-picker small {
   border-left: 1px solid var(--color-border);
   padding-left: 8px;
   color: var(--color-signal-original);
   white-space: nowrap;
   font-size: 12px;
 }
-.console .agent-zone .model-picker[aria-expanded="true"],
-.console .agent-zone .model-picker:hover {
+:is(.console, .live-dock) .agent-zone .model-picker[aria-expanded="true"],
+:is(.console, .live-dock) .agent-zone .model-picker:hover {
   border-color: var(--color-signal-original);
 }
 .model-popup {

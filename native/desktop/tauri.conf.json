@@ -1,0 +1,10 @@
+{
+  "productName": "AudioLens Desktop",
+  "identifier": "com.audiolens.live.desktop",
+  "app": {
+    "windows": [],
+    "withGlobalTauri": false,
+    "security": { "capabilities": [], "freezePrototype": true }
+  },
+  "bundle": { "active": false, "icon": ["icons/app.ico"] }
+}

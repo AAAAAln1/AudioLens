@@ -14,6 +14,8 @@ import { SHELL_MESSAGES } from "./catalog/shell";
 import { VIEW_MESSAGES } from "./catalog/view";
 
 const catalog: Record<string, string> = {
+  "live.title": "实时调音台",
+  "live.short": "实时",
   ...STUDIO_MESSAGES,
   ...SHELL_MESSAGES,
   ...AUDIO_MESSAGES,

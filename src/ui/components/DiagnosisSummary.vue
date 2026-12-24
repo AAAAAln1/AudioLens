@@ -4,6 +4,7 @@
  */
 import { computed } from "vue";
 import type { DiagnosisReport } from "../../core/diagnose/types";
+import { primaryFinding } from "../display/diagnostic-band";
 import { t } from "../i18n/zh-CN";
 import StatusPill, { type StatusPillVariant } from "../primitives/StatusPill.vue";
 
@@ -18,7 +19,7 @@ const total = computed(() => {
   return repairableCount + irreversibleCount + unrepairableCount;
 });
 const lead = computed(() => {
-  const first = props.diagnosis.findings.find((item) => item.repairability !== "none");
+  const first = primaryFinding(props.diagnosis);
   if (!first) return t("diagnosis.healthy");
   return t(`studio.${first.code}.title`, t(`diagnosis.${first.code}.title`));
 });

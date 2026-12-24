@@ -2,6 +2,8 @@ import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { sampleAssetPath } from "../src/core/audio/samples";
+import liveDsp from "../config/live-dsp.json";
+import legacyDsp from "../config/live-legacy-dsp.json";
 
 const coreHash = "9f57947a5bd530d8f00c5b3f2cb2a3492faa7e5d823315342d6a8656d0a6b7b7";
 const demo = sampleAssetPath("promo");
@@ -54,7 +56,12 @@ export function inventory(root: string) {
     if (name === demo && sha !== "29361a2dcaace67459e039836b076fef552fb3a0a8f8c39bde37d20adadcb351") {
       throw new Error("内置视频样片与指定原片不符");
     }
-    if (!data.length || (name.endsWith(".wasm") && sha !== coreHash)) throw new Error(`组件损坏 ${name}`);
+    const expected = /^assets\/audiolens_live-[\w-]+\.wasm$/.test(name)
+      ? liveDsp.sha256
+      : /^assets\/audiolens_v2_legacy-[\w-]+\.wasm$/.test(name)
+        ? legacyDsp.sha256
+        : coreHash;
+    if (!data.length || (name.endsWith(".wasm") && sha !== expected)) throw new Error(`组件损坏 ${name}`);
     return [name, sha] as const;
   });
   return Object.fromEntries(entries);

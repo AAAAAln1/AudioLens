@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "errors": {
+    "PERMISSION_DENIED": {
+      "code": "PERMISSION_DENIED",
+      "message": "未获授权，请重选音源或使用演示",
+      "affects": "当前客户端无法访问目标会话或采集通道",
+      "recovery": "从本机同源页面重新授权，确认目标会话与音源",
+      "httpStatus": 403,
+      "exitCode": 3
+    },
+    "DEVICE_BUSY": {
+      "code": "DEVICE_BUSY",
+      "message": "设备被占用，请关闭占用后重试",
+      "affects": "目标端点被占用，关联输入或输出无法打开",
+      "recovery": "释放占用该端点的应用，重新枚举并选择设备",
+      "httpStatus": 409,
+      "exitCode": 5
+    },
+    "DEVICE_LOST": {
+      "code": "DEVICE_LOST",
+      "message": "设备已断开，请重新选择并确认",
+      "affects": "失联设备上的采集或播放路径中断",
+      "recovery": "重新连接设备并核对端点，确认后恢复受影响路径",
+      "httpStatus": 409,
+      "exitCode": 5
+    },
+    "UNSUPPORTED": {
+      "code": "UNSUPPORTED",
+      "message": "当前环境不支持，请使用兼容设备或浏览器",
+      "affects": "当前后端无法启用所选格式或处理节点",
+      "recovery": "查询设备格式和 capabilities，选择受支持的参数或端点",
+      "httpStatus": 422,
+      "exitCode": 5
+    },
+    "ROUTE_CYCLE": {
+      "code": "ROUTE_CYCLE",
+      "message": "发现回送环，请移除重复路径",
+      "affects": "闭环涉及的发送与返回路径不能提交",
+      "recovery": "移除回送到自身上游的连接，重新验证路由图",
+      "httpStatus": 422,
+      "exitCode": 2
+    },
+    "REVISION_CONFLICT": {
+      "code": "REVISION_CONFLICT",
+      "message": "状态已更新，请刷新后重试",
+      "affects": "目标会话已有在途或更新的版本，本批编辑未提交",
+      "recovery": "等待在途回执，拉取快照并核对差异后重新提交",
+      "httpStatus": 409,
+      "exitCode": 4
+    },
+    "INVALID_PARAM": {
+      "code": "INVALID_PARAM",
+      "message": "参数无效，请检查范围和单位",
+      "affects": "请求格式错误或通道编辑非法，整批请求被拒绝",
+      "recovery": "核对协议版本、通道、范围和步长，修改内容后使用新请求 ID",
+      "httpStatus": 400,
+      "exitCode": 2
+    },
+    "OVERLOAD": {
+      "code": "OVERLOAD",
+      "message": "队列已满，请稍后重试",
+      "affects": "当前授权、订阅或控制队列无法接收新请求",
+      "recovery": "减少并发与重复订阅，等待在途请求结束后核对快照",
+      "httpStatus": 429,
+      "exitCode": 1
+    },
+    "STORAGE_FULL": {
+      "code": "STORAGE_FULL",
+      "message": "空间不足，请更换存储位置",
+      "affects": "目标卷无法继续保存录音分轨",
+      "recovery": "保留已提交片段，释放空间或选择其他可写位置后另开录音",
+      "httpStatus": 507,
+      "exitCode": 1
+    },
+    "WRITE_STALL": {
+      "code": "WRITE_STALL",
+      "message": "写入停滞，请检查剩余空间和磁盘",
+      "affects": "写盘延迟可能造成录音轨缺帧",
+      "recovery": "停止受损轨，检查磁盘写入速度并核对中断区间",
+      "httpStatus": 503,
+      "exitCode": 1
+    },
+    "MODEL_TIMEOUT": {
+      "code": "MODEL_TIMEOUT",
+      "message": "模型超时，请改用本地规则",
+      "affects": "在线助手未及时返回目标通道的调音建议",
+      "recovery": "丢弃迟到建议，改用本地规则重新预览",
+      "httpStatus": 504,
+      "exitCode": 6
+    },
+    "APPROVAL_REQUIRED": {
+      "code": "APPROVAL_REQUIRED",
+      "message": "需要本机确认，请在设备上核对请求",
+      "affects": "目标通道的受限操作尚未获准执行",
+      "recovery": "在本机核对操作范围和目标，明确批准或取消",
+      "httpStatus": 403,
+      "exitCode": 3
+    },
+    "INCOMPLETE_SESSION": {
+      "code": "INCOMPLETE_SESSION",
+      "message": "工程不完整，请检查已提交片段",
+      "affects": "会话快照或工程片段不完整，无法确认通道状态",
+      "recovery": "重新获取完整快照，录音工程仅从已校验的片段恢复副本",
+      "httpStatus": 409,
+      "exitCode": 1
+    },
+    "TIMEOUT": {
+      "code": "TIMEOUT",
+      "message": "原生引擎未在时限内响应，请重新连接并核对状态",
+      "affects": "原生控制连接可能中断，在途写入结果未知",
+      "recovery": "重新连接并读取会话快照，核对生效版本，禁止盲目重发写入",
+      "httpStatus": 504,
+      "exitCode": 6
+    },
+    "INTERNAL": {
+      "code": "INTERNAL",
+      "message": "引擎内部处理失败，请检查会话和设备状态",
+      "affects": "引擎处理异常，相关通道的执行结果无法确认",
+      "recovery": "检查本机引擎状态和端点，必要时重启引擎并重新授权",
+      "httpStatus": 500,
+      "exitCode": 1
+    }
+  }
+}

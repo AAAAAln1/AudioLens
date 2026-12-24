@@ -1,0 +1,733 @@
+.lv-top,
+.lv-top__brand,
+.lv-top button,
+.lv-nav,
+.lv-hero__stage,
+.lv-hero__stage span,
+.lv-launch,
+.lv-launch button,
+.lv-ribbon,
+.lv-ribbon a,
+.lv-ribbon button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.lv-top {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  min-height: 62px;
+  margin: 0;
+  padding: 7px 10px;
+  color: var(--lv-ink);
+  background: #061626f2;
+  border: 1px solid #1c4363;
+  border-top: 0;
+  box-shadow:
+    0 1px 0 #0a2a44,
+    0 6px 18px #020812b3;
+  flex-wrap: wrap;
+}
+.lv-top::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  background: #2a6f95;
+}
+.lv-hero__name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.lv-top__brand {
+  margin-right: auto;
+  gap: 10px;
+  font-weight: 900;
+}
+.lv-top__brand .lens-mark {
+  width: 30px;
+  height: 30px;
+  color: var(--lv-cyan);
+}
+.lv-top__logo {
+  width: 122px;
+  height: auto;
+}
+.lv-top__brand b {
+  color: #06131f;
+  background: var(--lv-lime);
+  padding: 4px 8px;
+  font:
+    900 12px/1 Consolas,
+    monospace;
+  box-shadow: 3px 3px 0 #1c593f;
+  letter-spacing: 0.12em;
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 86% 100%, 0 100%);
+}
+.lv-top .lv-top__back {
+  order: 1;
+  color: #d6e6fb;
+  border-color: #2f6184;
+  background: #0c243a;
+}
+.lv-top .lv-danger {
+  order: 2;
+  margin-left: 4px;
+}
+.lv-top .lv-danger:not([aria-pressed="true"]) {
+  color: #c7a6b2;
+  border-color: #46303f;
+  background: #10131f;
+  box-shadow: 0 3px 0 #020a14;
+}
+.lv-top .lv-danger:not([aria-pressed="true"]):hover:not(:disabled) {
+  color: #fff0f5;
+  border-color: #d06a8c;
+  background: #2a1731;
+  box-shadow: 0 3px 0 #020a14;
+}
+.lv-top__record {
+  color: var(--lv-pink);
+  font-size: 13px;
+}
+.lv-nav {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.lv .lv-nav button,
+.lv .lv-top__back {
+  padding: 0 12px;
+  color: #cfe2f7;
+  background: transparent;
+  border: 2px solid transparent;
+  box-shadow: none;
+  font-weight: 700;
+  min-height: 44px;
+}
+.lv .lv-nav button {
+  position: relative;
+}
+.lv .lv-nav button:hover:not(:disabled),
+.lv .lv-top__back:hover:not(:disabled) {
+  color: var(--lv-lime);
+  background: #0f2f49;
+  border-color: #24587c;
+  box-shadow: none;
+  transform: translateY(-1px);
+}
+.lv-nav .pixel-icon,
+.lv-top__back .pixel-icon {
+  color: var(--lv-cyan);
+}
+.lv-platform {
+  color: var(--lv-blue);
+  padding: 0 8px;
+  font:
+    700 13px Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+}
+/* 顶部舞台导航：当前项用青色下划线，黄绿只留给首屏主行动与选中项 */
+.lv-topnav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.lv .lv-topnav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 11px;
+  color: #c3d9f1;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid transparent;
+}
+.lv .lv-topnav a b {
+  color: var(--lv-cyan);
+  font:
+    900 11px Consolas,
+    monospace;
+  letter-spacing: 0.04em;
+}
+.lv .lv-topnav a:hover {
+  color: #fff;
+  background: #0f2f49;
+  border-color: #24587c;
+}
+.lv .lv-topnav a.is-on {
+  color: var(--lv-cyan);
+  background: #0b2a3f;
+  border-color: #2f6a88;
+  box-shadow: inset 0 -3px 0 var(--lv-cyan);
+}
+.lv .lv-topnav a.is-on b {
+  color: var(--lv-cyan);
+}
+/* 顶栏：导航是轻链接，停止 / 恢复 / 静音是有厚度的运输键 */
+.lv .lv-top > button:not(.lv-danger) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #d8e9fb;
+  background: #0b2138;
+  border: 2px solid #2b5a7c;
+  box-shadow: 0 3px 0 #020a14;
+}
+.lv .lv-top > button:not(.lv-danger):hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--lv-cyan);
+  background: #123450;
+  box-shadow: 0 3px 0 #020a14;
+  transform: translateY(-1px);
+}
+/* 导航与播放 / 安全控制之间加一道分隔，运输键自成一组 */
+.lv-top > button[data-testid="system-stop"] {
+  position: relative;
+  margin-left: 12px;
+}
+.lv-top > button[data-testid="system-stop"]::before {
+  content: "";
+  position: absolute;
+  left: -11px;
+  top: 8px;
+  bottom: 8px;
+  border-left: 1px solid #24506f;
+  pointer-events: none;
+}
+/* 首屏收成一张「关卡横幅」：整幅日出场景按 1× 像素落在右侧，把第一屏留给真正可拖的均衡器 */
+.lv-hero {
+  isolation: isolate;
+  position: relative;
+  height: 368px;
+  min-height: 368px;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  margin: 0;
+  background: #04101c;
+  border: 2px solid #1e4a6b;
+  border-top: 0;
+  box-shadow: 0 6px 0 var(--lv-shadow), 0 9px 0 #0a2a44;
+}
+/* 左侧压暗：让像素标题、说明与主行动在日出插画上依然清晰可读 */
+.lv-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    #04101cf2 0%,
+    #04101ce6 24%,
+    #04101c8c 42%,
+    #04101c14 60%,
+    transparent 72%
+  );
+}
+.lv-hero .dawn {
+  /* 把偏粉紫的晚霞往暖橙与青蓝偏移，和深海蓝界面共用同一套色域 */
+  filter: hue-rotate(-24deg) saturate(1.02) contrast(1.03);
+}
+/* 桌面按 2× 整数像素放大整幅日出天台；下方由真实调音台接入，插画与界面连成一个场景 */
+.lv-hero svg.dawn {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 1520px;
+  height: 392px;
+  max-width: none;
+}
+.lv-hero__inner {
+  z-index: 1;
+  position: relative;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  /* 底部让出被「主舞台」叠压的高度，标题与主行动始终落在可见区域 */
+  padding-bottom: 104px;
+}
+.lv-hero--ribbon .lv-hero__inner {
+  padding-bottom: 54px;
+}
+.lv-hero__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 8px 24px 8px 36px;
+  width: min(56%, 760px);
+}
+.lv-hero__stage {
+  color: #ffd9ad;
+  font:
+    700 13px/1.4 Consolas,
+    "Microsoft YaHei UI",
+    monospace;
+  letter-spacing: 0.12em;
+  gap: 10px;
+}
+.lv-hero__stage span {
+  color: #1a0f05;
+  padding: 4px 12px 4px 9px;
+  background: var(--lv-sun);
+  clip-path: polygon(0 0, 100% 0, 100% 64%, 92% 100%, 0 100%);
+  letter-spacing: 0.08em;
+}
+.lv-hero__stage i {
+  width: 36px;
+  height: 8px;
+  transform: skewX(-32deg);
+  background: repeating-linear-gradient(90deg, var(--lv-pink) 0 6px, transparent 6px 11px);
+}
+.lv-hero h1 {
+  font-size: clamp(34px, 3.5vw, 56px);
+  margin: 3px 0 2px;
+  line-height: 1;
+}
+.lv-hero h1 img {
+  display: block;
+  width: 417px;
+  height: 90px;
+  max-width: 100%;
+  image-rendering: pixelated;
+  /* 保留原图的青白像素配色，只补一层硬边投影把标题从日出里托出来 */
+  filter: drop-shadow(4px 4px 0 #0a1d30);
+}
+.lv .lv-hero p.lv-hero__promise {
+  margin: 3px 0 0;
+  color: #f6fbff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+.lv .lv-hero p {
+  margin: 0;
+  max-width: 44ch;
+  color: #e7f2ff;
+  font-size: 15px;
+  font-weight: 600;
+  text-shadow: 1px 2px 0 #04101c;
+}
+.lv .lv-hero p.lv-hero__out {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  max-width: 100%;
+  font-size: 13px;
+  text-shadow: none;
+}
+.lv-hero__out span {
+  flex: none;
+  padding: 3px 9px 3px 7px;
+  color: #04202a;
+  background: var(--lv-cyan);
+  font:
+    800 12px/1.4 Consolas,
+    "Microsoft YaHei UI",
+    monospace;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+}
+.lv-hero__out strong {
+  color: #f2f8ff;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow: 1px 2px 0 #04101c;
+}
+.lv-launch {
+  margin-top: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lv .lv-launch button,
+.lv .lv-launch a.lv-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 56px;
+  padding: 0 30px;
+  font-weight: 800;
+  font-size: 19px;
+  text-decoration: none;
+  border: 2px solid #4d90bb;
+  color: #eef7ff;
+  background: linear-gradient(180deg, #1c456b, #123355);
+  box-shadow:
+    inset 0 3px #ffffff24,
+    0 5px 0 #04101f,
+    0 8px 0 #0c3350;
+}
+.lv .lv-launch .lv-key--play,
+.lv .lv-launch a.lv-key.lv-key--play {
+  min-width: 208px;
+  min-height: 60px;
+  padding: 0 30px;
+  font-size: 20px;
+  color: #12210a;
+  background: linear-gradient(180deg, #e2ff9f, var(--lv-lime));
+  border-color: #f3ffc9;
+  box-shadow:
+    inset 0 3px #fbffe6,
+    0 5px 0 #3f6c10,
+    0 8px 0 #0a1c04;
+}
+.lv .lv-launch .lv-key--play:hover:not(:disabled),
+.lv .lv-launch a.lv-key.lv-key--play:hover {
+  background: linear-gradient(180deg, #eeffb9, #d4ff86);
+  color: #12210a;
+  border-color: #fff;
+}
+.lv .lv-launch .lv-key--ab[aria-pressed="true"] {
+  color: #04202a;
+  background: linear-gradient(180deg, #a8fff3, var(--lv-cyan));
+  border-color: #d2fffa;
+  box-shadow:
+    inset 0 3px #e8fffc,
+    0 5px 0 #0f5c6b,
+    0 8px 0 #041a21;
+}
+.lv .lv-launch button:active:not(:disabled),
+.lv .lv-launch a.lv-key:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #0a1f33;
+}
+.lv .lv-launch .lv-key--play:active:not(:disabled),
+.lv .lv-launch a.lv-key.lv-key--play:active {
+  box-shadow: 0 2px 0 #3a5b10;
+}
+/* 页面底边：一条日出渐层地平线，橙=日出叙事，青=信号 */
+.lv-hero::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--lv-sun) 0 68%, var(--lv-cyan) 68% 100%);
+}
+/* 关卡导航条：叠在场景底部 */
+.lv-ribbon {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 46px;
+  padding: 0 8px;
+  gap: 0;
+  overflow-x: auto;
+  background: linear-gradient(90deg, #05111ef7 0%, #071a2ce8 72%, #071a2cd9 100%);
+  border-top: 1px solid #24587c;
+  scrollbar-width: none;
+}
+.lv-ribbon::-webkit-scrollbar {
+  display: none;
+}
+.lv .lv-ribbon a,
+.lv .lv-ribbon button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 15px;
+  gap: 8px;
+  color: #b9d0ea;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid #1b3f5b;
+  box-shadow: none;
+}
+.lv .lv-ribbon a b,
+.lv .lv-ribbon button b {
+  font:
+    900 12px Consolas,
+    monospace;
+  color: var(--lv-cyan);
+  letter-spacing: 0.04em;
+}
+.lv .lv-ribbon a:hover,
+.lv .lv-ribbon button:hover {
+  color: #fff;
+  background: #10304a;
+  transform: none;
+  box-shadow: none;
+}
+.lv .lv-ribbon .is-on {
+  color: #0b1c06;
+  background: linear-gradient(180deg, #d5ff8a, var(--lv-lime));
+  box-shadow: inset 0 2px #f4ffd4;
+}
+.lv .lv-ribbon .is-on b {
+  color: #22480b;
+}
+.lv .lv-ribbon .is-on:hover {
+  color: #0b1c06;
+  background: linear-gradient(180deg, #e3ffaf, #d4ff84);
+}
+.lv-hero--compact {
+  min-height: 212px;
+}
+.lv-hero--compact .dawn {
+  width: min(68%, 660px);
+  left: auto;
+  right: 0;
+}
+.lv-hero--compact .lv-hero__copy {
+  padding-top: 18px;
+  padding-bottom: 8px;
+}
+.lv-hero--compact h1 {
+  margin: 8px 0 6px;
+}
+.lv-hero--compact h1 img {
+  width: clamp(250px, 25vw, 348px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv-hero__stage span {
+    animation: lv-title-in 320ms steps(5) both;
+  }
+  .lv-hero__copy h1 {
+    animation: lv-title-in 440ms steps(6) both;
+  }
+  .lv-hero__copy .lv-launch {
+    animation: lv-title-in 540ms steps(7) both;
+  }
+  .lv-ribbon .is-on {
+    animation: lv-tab-in 360ms steps(4) both;
+  }
+  .lv-key--play:hover svg {
+    animation: lv-key-cue 550ms steps(3) infinite alternate;
+  }
+  .lv-hero:hover .lv-hero__stage i {
+    animation: lv-dash 850ms linear infinite;
+  }
+}
+@keyframes lv-title-in {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lv-tab-in {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes lv-key-cue {
+  to {
+    transform: translateX(4px);
+  }
+}
+@keyframes lv-dash {
+  to {
+    background-position: 18px 0;
+  }
+}
+@media (max-width: 1060px) {
+  .lv-topnav a {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .lv-hero {
+    height: 380px;
+    min-height: 380px;
+  }
+  .lv-hero__copy {
+    width: 58%;
+    padding-left: 24px;
+  }
+  .lv-hero svg.dawn {
+    width: 1520px;
+    height: 392px;
+    right: -180px;
+    bottom: -32px;
+  }
+}
+@media (max-width: 850px) {
+  .lv-nav,
+  .lv-platform,
+  .lv-topnav {
+    display: none;
+  }
+  .lv-hero {
+    height: 360px;
+    min-height: 360px;
+  }
+  .lv-hero__inner {
+    padding-bottom: 116px;
+  }
+  .lv-hero svg.dawn {
+    width: 1520px;
+    height: 392px;
+    right: -420px;
+    bottom: -36px;
+  }
+  .lv-hero__copy {
+    width: 62%;
+    background: linear-gradient(90deg, #05111ef7 0, #05111ee0 56%, transparent 82%);
+  }
+  .lv-top__logo {
+    width: 104px;
+  }
+}
+@media (max-width: 670px) {
+  .lv-top {
+    gap: 6px;
+    min-height: 54px;
+    padding: 5px 6px;
+  }
+  .lv-top .lv-top__back,
+  .lv-top button {
+    font-size: 13px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+  .lv-top .lv-danger {
+    margin-left: 0;
+  }
+  .lv-top__brand {
+    gap: 6px;
+  }
+  .lv-top__brand .lens-mark {
+    width: 20px;
+    height: 20px;
+  }
+  .lv-top__logo {
+    width: 80px;
+  }
+  .lv-top__brand b {
+    font-size: 10px;
+    padding: 3px 5px;
+  }
+  .lv-hero {
+    height: auto;
+    min-height: 0;
+    align-items: stretch;
+  }
+  .lv-hero__inner {
+    padding-bottom: 0;
+    min-height: 196px;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(90deg, #05111ef7 0, #05111ec7 44%, transparent 72%),
+      linear-gradient(0deg, #04101c 0%, #04101cb8 22%, transparent 52%);
+  }
+  .lv-hero--ribbon .lv-hero__inner {
+    padding-bottom: 46px;
+  }
+  .lv-hero__copy {
+    width: auto;
+    padding: 22px 14px 16px;
+    background: none;
+  }
+  .lv-hero svg.dawn {
+    width: 760px;
+    height: 196px;
+    inset: -6px auto auto calc(78% - 540px);
+  }
+  .lv-hero__stage {
+    font-size: 11px;
+    gap: 5px;
+    letter-spacing: 0.04em;
+  }
+  .lv-hero__stage span {
+    padding: 2px 7px 2px 5px;
+    gap: 4px;
+  }
+  .lv-hero__stage i {
+    width: 12px;
+    height: 6px;
+  }
+  .lv-hero h1 {
+    font-size: 23px;
+    width: 62%;
+    margin: 12px 0 6px;
+  }
+  .lv-hero h1 img {
+    width: 278px;
+    height: 60px;
+  }
+  .lv .lv-hero p {
+    font-size: 13px;
+    max-width: 56%;
+    min-height: 44px;
+  }
+  .lv-launch {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .lv .lv-launch button {
+    font-size: 14px;
+    padding: 0 5px;
+    justify-content: center;
+    min-height: 46px;
+  }
+  .lv-hero::after {
+    height: 5px;
+  }
+  .lv-hero svg.dawn {
+    width: 760px;
+    height: 196px;
+    inset: -6px auto auto calc(78% - 540px);
+  }
+  .lv-ribbon {
+    height: 44px;
+    padding: 0 2px;
+  }
+  .lv .lv-ribbon a,
+  .lv .lv-ribbon button {
+    padding: 0 10px;
+    font-size: 12px;
+    gap: 5px;
+  }
+}
+@media (max-width: 410px) {
+  .lv-top__brand .lens-mark {
+    display: none;
+  }
+  .lv-top__logo {
+    width: 72px;
+  }
+  .lv-top .lv-top__back .pixel-icon {
+    display: none;
+  }
+  .lv-hero svg.dawn {
+    width: 699px;
+    height: 180px;
+    inset: -8px auto auto calc(75% - 480px);
+  }
+  .lv-hero h1 img {
+    width: 278px;
+    height: 60px;
+  }
+  .lv-hero__stage i {
+    display: none;
+  }
+  .lv-hero__stage {
+    font-size: 10px;
+  }
+}

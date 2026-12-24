@@ -1,0 +1,591 @@
+@import "./live-panels.css";
+
+/*
+ * 实时调音台 · 舞台 02「日出天台」
+ * 与 AudioLens 主工作台共用同一套夜色底座（深靛蓝表面、1px 靛紫边框、Segoe UI、方角控件）；
+ * Live 作为「日出黑猫」的昼夜对照：普通按键、选中态与焦点改用日出暖橙，实心黄绿只留给主行动与确认键，
+ * 青/粉只做信号与录音语义。像素语言只用于天台插画与关卡标识。
+ */
+.lv {
+  --lv-bg: #090a1d;
+  --lv-bg-2: #101333;
+  --lv-ink: #f6f6ff;
+  --lv-muted: #bdc5ed;
+  --lv-faint: #a8b0d2;
+  --lv-line: #252b4a;
+  --lv-line-2: #373d60;
+  --lv-line-3: #7e86b2;
+  --lv-panel: #11142d;
+  --lv-panel-top: #1a1e40;
+  --lv-panel-deep: #07091a;
+  --lv-raised: #1a1e40;
+  --lv-inset: #07091a;
+  --lv-hover: #262c52;
+  --lv-active: #333968;
+  --lv-selected: #292e52;
+  --lv-accent-soft: #33251a;
+  --lv-sun-soft: #33251a;
+  --lv-sun-ink: #ffc79b;
+  --lv-cyan: #67e5ff;
+  --lv-sun: #ff9e64;
+  --lv-lime: #c0ff49;
+  --lv-pink: #ff8ece;
+  --lv-purple: #bba7ff;
+  --lv-blue: #bba7ff;
+  --lv-danger: #ffa8a4;
+  --lv-ok: #87dbac;
+  --lv-warn: #f6d483;
+  --lv-on-accent: #111820;
+  --lv-shadow: #050714;
+  --accent: var(--lv-sun);
+  --quiet: var(--lv-muted);
+  --ink: var(--lv-ink);
+  color-scheme: dark;
+  background-color: var(--lv-bg);
+  background-image:
+    radial-gradient(900px 480px at 82% -120px, #3a2f8a55, transparent 70%),
+    radial-gradient(680px 420px at 4% 2%, #21427a44, transparent 72%),
+    radial-gradient(#5a639f59 1px, transparent 1.2px);
+  background-size:
+    auto,
+    auto,
+    24px 24px;
+  background-attachment: local;
+  color: var(--lv-ink);
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-padding-top: 76px;
+  font:
+    14px/1.55 "Segoe UI",
+    "Microsoft YaHei UI",
+    system-ui,
+    sans-serif;
+  max-width: 100%;
+  min-width: 0;
+  outline: none;
+  scrollbar-color: var(--lv-line-2) var(--lv-panel);
+}
+.lv [id^="stage-"],
+.lv [id^="lv-"] {
+  scroll-margin-top: 84px;
+}
+.lv-body {
+  width: min(95%, 1344px);
+  margin: 0 auto 64px;
+  max-width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.lv-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.lv-body > .lv-top {
+  margin-bottom: -16px;
+}
+.lv :is(button, input, select, summary) {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  accent-color: var(--lv-sun);
+  font: inherit;
+  cursor: pointer;
+}
+.lv :is(button, select, input:not([type="range"], [type="checkbox"], [type="radio"])) {
+  padding: 6px 12px;
+  background: var(--lv-raised);
+  border: 1px solid var(--lv-line-2);
+  border-radius: 3px;
+  color: var(--lv-ink);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.lv select {
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+.lv input::placeholder {
+  color: var(--lv-faint);
+}
+.lv button {
+  font-weight: 600;
+}
+.lv :is(button, select):hover:not(:disabled) {
+  border-color: var(--lv-sun);
+  color: var(--lv-ink);
+  background: var(--lv-hover);
+  transform: none;
+  box-shadow: none;
+}
+.lv button:active:not(:disabled) {
+  background: var(--lv-active);
+  box-shadow: none;
+  transform: none;
+}
+.lv :is(button, input, select):disabled {
+  cursor: not-allowed;
+}
+.lv button:disabled:not(.al-button):not(.al-icon-button),
+.lv select:disabled {
+  color: #9ca3c6;
+  border-color: var(--lv-line);
+  background: var(--lv-panel);
+  box-shadow: none;
+  transform: none;
+}
+/* 选中态是 Live 对主工作台黄绿选中的对照：暖橙描边 + 暖棕底 + 底部 2px 橙线 */
+.lv button[aria-pressed="true"] {
+  background: var(--lv-accent-soft);
+  color: var(--lv-sun-ink);
+  border-color: var(--lv-sun);
+  box-shadow: inset 0 -2px 0 var(--lv-sun);
+  font-weight: 700;
+}
+.lv button[aria-pressed="true"]:not(:disabled):hover {
+  background: #42301f;
+  color: #ffe1c7;
+  border-color: var(--lv-sun);
+  box-shadow: inset 0 -2px 0 var(--lv-sun);
+}
+/* 主行动与主工作台共用同一颗实心黄绿主按钮 */
+.lv button.lv-primary,
+.lv .tone__desk button.lv-primary,
+.lv button.lv-key--play,
+.lv a.lv-key--play {
+  background: var(--lv-lime);
+  color: var(--lv-on-accent);
+  border-color: var(--lv-lime);
+  box-shadow: inset 0 -2px #0003;
+  font-weight: 700;
+}
+.lv button.lv-primary:not(:disabled):hover,
+.lv button.lv-key--play:hover:not(:disabled),
+.lv a.lv-key--play:hover:not(:disabled) {
+  background: #d9ff8b;
+  color: var(--lv-on-accent);
+  border-color: #d9ff8b;
+  box-shadow: inset 0 -2px #0003;
+  transform: none;
+}
+.lv button.lv-primary:active:not(:disabled),
+.lv button.lv-key--play:active:not(:disabled) {
+  background: #ade443;
+}
+.lv button.lv-danger {
+  color: var(--lv-danger);
+  border-color: var(--lv-danger);
+  background: #3c2023;
+  box-shadow: none;
+}
+.lv button.lv-danger:hover:not(:disabled),
+.lv button.lv-danger[aria-pressed="true"] {
+  color: var(--lv-on-accent);
+  background: var(--lv-danger);
+  border-color: var(--lv-danger);
+  box-shadow: none;
+}
+.lv :focus-visible {
+  outline: 2px solid var(--lv-sun);
+  outline-offset: 2px;
+  position: relative;
+  z-index: 2;
+}
+.lv :is(h1, h2, h3, p, span, label, output, article, section, details) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lv h1,
+.lv h2,
+.lv h3 {
+  font-family:
+    "Segoe UI",
+    "Microsoft YaHei UI",
+    sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.lv h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lv-ink);
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 4px 0;
+}
+.lv h2 small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--lv-muted);
+  margin-left: auto;
+}
+.lv h2 .pixel-icon,
+.lv h3 .pixel-icon {
+  color: var(--lv-sun);
+}
+.lv h3 {
+  color: var(--lv-ink);
+  font-size: 15px;
+  margin: 7px 0;
+}
+.lv p,
+.lv-line > span {
+  color: var(--lv-muted);
+  font-size: 14px;
+  margin: 7px 0;
+}
+.lv a {
+  color: var(--lv-cyan);
+}
+.lv summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  list-style: none;
+  color: var(--lv-cyan);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.lv summary::-webkit-details-marker {
+  display: none;
+}
+.lv summary::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin: 0 6px 0 2px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 62% 100%, 0 100%);
+  transform: none;
+}
+.lv details[open] > summary::before {
+  clip-path: polygon(0 0, 62% 0, 100% 38%, 100% 100%, 0 100%);
+  transform: none;
+}
+.lv summary:hover {
+  color: #fff;
+}
+.lv details:not(.lv-panel) {
+  border-top: 1px solid var(--lv-line);
+  margin-top: 10px;
+}
+.lv label,
+.lv-line,
+.lv-actions,
+.lv-transport,
+.lv-source-row,
+.lv-source-grid,
+.lv-source-card,
+.lv-listen {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.lv-line + .lv-line,
+.lv h2 + .lv-line {
+  margin-top: 10px;
+}
+.lv .lv-link {
+  border: 1px solid transparent;
+  box-shadow: none;
+  background: transparent;
+  color: var(--lv-cyan);
+  padding: 4px 8px;
+  min-height: 44px;
+  transform: none;
+}
+.lv .lv-link:hover:not(:disabled) {
+  background: var(--lv-hover);
+  border-color: var(--lv-line-2);
+  color: var(--lv-ink);
+  transform: none;
+  box-shadow: none;
+}
+.lv .pixel-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+/* 编号标签与主工作台同构：等宽数字直接落在底上；Live 用日出橙作黄绿的对照 */
+.lv .lv-kicker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--lv-sun);
+  background: transparent;
+  padding: 0;
+  font:
+    700 12.5px/1.3 Consolas,
+    monospace;
+  letter-spacing: 0.06em;
+  clip-path: none;
+}
+/* 表面与主工作台一致：深靛蓝底、1px 边框、2–3px 小圆角、无硬投影 */
+.lv-panel {
+  position: relative;
+  border: 1px solid var(--lv-line);
+  border-top-color: var(--lv-line-2);
+  background: var(--lv-panel);
+  padding: 16px 18px;
+  min-width: 0;
+  border-radius: 3px;
+  clip-path: none;
+  box-shadow: none;
+  filter: none;
+}
+.lv details.native__advanced {
+  position: relative;
+  border: 1px solid var(--lv-line);
+  border-top-color: var(--lv-line-2);
+  background: var(--lv-panel);
+  padding: 16px 18px;
+  border-radius: 3px;
+}
+.lv-panel .lv-panel {
+  padding: 12px;
+  background: var(--lv-panel-deep);
+  clip-path: none;
+  filter: none;
+  border-top-width: 1px;
+}
+.lv-note,
+.lv p.lv-note {
+  color: var(--lv-warn);
+  background: #352c18;
+  border: 1px solid #57471f;
+  border-left: 3px solid var(--lv-warn);
+  padding: 8px 12px;
+  border-radius: 2px;
+}
+.lv-signal-strip {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-height: 44px;
+  background: var(--lv-panel);
+  margin-top: -16px;
+  border: 1px solid var(--lv-line);
+  border-top: 0;
+  font-size: 13px;
+  color: var(--lv-muted);
+}
+.lv-signal-strip > * {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 0 18px;
+  border-right: 1px solid var(--lv-line);
+}
+.lv-signal-strip > :nth-child(2) {
+  flex: 1;
+}
+.lv-signal-strip > :last-child {
+  border: none;
+}
+.lv-signal-strip output {
+  font:
+    700 13px Consolas,
+    monospace;
+  color: var(--lv-sun);
+}
+.lv-signal-strip svg {
+  color: var(--lv-blue);
+}
+.lv-dot {
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 3px #123552;
+  background: var(--lv-faint);
+}
+.lv-dot--green {
+  background: var(--lv-lime);
+  box-shadow: 0 0 0 3px #2e4d1c;
+}
+.lv-console-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.lv-input-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-block: 12px;
+  --panel-tone: var(--lv-blue);
+}
+.lv-source-row {
+  flex: 1 1 auto;
+}
+.lv-source-row > span {
+  color: var(--lv-muted);
+  font-size: 13px;
+}
+.lv-source-row .lv-channel {
+  flex-wrap: nowrap;
+  font-size: 13px;
+  color: var(--lv-muted);
+}
+.lv-channel select {
+  max-width: min(202px, 54vw);
+}
+.lv .lv-actions,
+.lv-source-grid {
+  gap: 8px;
+}
+.lv .lv-source-card,
+.lv .lv-actions button {
+  font-size: 14px;
+  padding-inline: 12px;
+  gap: 6px;
+  justify-content: center;
+}
+.lv-source-card .pixel-icon {
+  color: var(--lv-blue);
+}
+.lv .lv-input-panel > details {
+  margin: 0;
+  border: 0;
+}
+.lv .lv-input-panel > details[open] {
+  flex-basis: 100%;
+  border-top: 1px solid var(--lv-line);
+  padding-top: 8px;
+  order: 4;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lv :is(button, select, summary, a) {
+    transition:
+      background-color 0.14s,
+      border-color 0.14s,
+      color 0.14s,
+      transform 0.1s,
+      box-shadow 0.1s;
+  }
+  .lv details[open] > summary {
+    animation: lv-unfold 0.17s steps(4);
+  }
+}
+@keyframes lv-unfold {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lv *,
+  .lv *::before,
+  .lv *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+  .lv :is(button, select):hover:not(:disabled) {
+    transform: none;
+  }
+}
+@media (max-width: 950px) {
+  .lv-signal-strip {
+    flex-wrap: wrap;
+    gap: 4px 0;
+    padding-block: 6px;
+  }
+  .lv-signal-strip > * {
+    padding-inline: 10px;
+  }
+  .lv-signal-strip output {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 670px) {
+  .lv-body {
+    gap: 12px;
+    width: 100%;
+    padding-inline: 10px;
+    box-sizing: border-box;
+  }
+  .lv-body > .lv-top {
+    margin-bottom: -12px;
+  }
+  .lv-signal-strip {
+    margin-top: -12px;
+    font-size: 12px;
+  }
+  .lv-signal-strip > :nth-child(3) {
+    flex-basis: 100%;
+  }
+  .lv-panel,
+  .native__advanced {
+    padding: 14px 13px;
+    background-size: 100% 4px, 100% 100%;
+  }
+  .lv h2 {
+    font-size: 17px;
+  }
+  .lv-input-panel {
+    gap: 8px;
+  }
+  .lv-source-row {
+    gap: 8px;
+    justify-content: space-between;
+  }
+  .lv-source-grid {
+    width: 100%;
+  }
+  .lv .lv-source-card,
+  .lv-actions button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .lv .lv-actions {
+    width: 100%;
+  }
+  .lv .lv-actions button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  .lv-actions .lv-listen .pixel-icon {
+    display: none;
+  }
+  .lv .lv-input-panel > details {
+    width: 100%;
+  }
+  .lv .lv-transport .lv-seek {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .lv .lv-line > button {
+    flex: 1 1 auto;
+  }
+  .lv .lv-agent h2 {
+    flex-wrap: wrap;
+  }
+  .lv .lv-agent h2 small {
+    margin: 0;
+    flex-basis: 100%;
+  }
+  .lv select {
+    max-width: 100%;
+  }
+}

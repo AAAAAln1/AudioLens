@@ -12,6 +12,7 @@ export function countPending(
 <script setup lang="ts">
 import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { currentModel } from "../../app/agent-models";
+import { primaryFinding } from "../display/diagnostic-band";
 import type { DiagnosisReport } from "../../core/diagnose/types";
 import type { MeasurementResult } from "../../core/measure/types";
 import type { ParamState } from "../../core/params/types";
@@ -43,11 +44,9 @@ import StudioCat from "./StudioCat.vue";
 import PixelIcon from "../primitives/PixelIcon.vue";
 import AgentToolCards from "./agent/AgentToolCards.vue";
 import AgentTransactionCard from "./agent/AgentTransactionCard.vue";
-
 const waitingStages = new Set(["understanding", "request", "retry", "repair"]);
 const TEMPLATE_KEYS = ["clear", "harsh", "quiet", "noise", "explain"] as const;
 const TEMPLATE_ICONS = { clear: "star", harsh: "single", quiet: "studio", noise: "note", explain: "keyboard" } as const;
-
 const props = withDefaults(
   defineProps<{
     diagnosis?: DiagnosisReport | null;
@@ -63,10 +62,13 @@ const props = withDefaults(
     exportAudio?: () => void;
     agentInputHeight?: number;
     loading?: boolean;
+    offlineTarget?: string;
+    offlineBusy?: boolean;
+    offlineDisabled?: boolean;
+    offlineBadge?: string;
   }>(),
-  { agentInputHeight: LAYOUT_LIMITS.agentInput.default },
+  { agentInputHeight: LAYOUT_LIMITS.agentInput.default, offlineBadge: "离线 · 本地规则" },
 );
-
 const emit = defineEmits<{
   "agent-input-height": [height: number];
   "agent-input-height-commit": [];
@@ -75,8 +77,8 @@ const emit = defineEmits<{
   "import-audio": [];
   sample: [];
   "pending-change": [count: number];
+  "offline-intent": [text: string];
 }>();
-
 const input = ref("");
 const requestIndex = ref(0);
 const inputEl = ref<HTMLTextAreaElement | null>(null);
@@ -84,8 +86,11 @@ const pendingEl = ref<HTMLElement | null>(null);
 const clearOpen = ref(false);
 const nowMs = ref(Date.now());
 const ready = computed<boolean>(() => Boolean(props.diagnosis && props.measurement));
-const canChat = computed(() => ready.value || AGENT_CONFIG.enabled);
-
+const offline = computed(() => props.offlineTarget !== undefined);
+const canChat = computed(() =>
+  offline.value ? !props.offlineBusy && !props.offlineDisabled : ready.value || AGENT_CONFIG.enabled,
+);
+const inputId = computed(() => (offline.value ? "live-agent-input" : "agent-input"));
 const identity = inject<import("../../app/pipeline-types").UsePipelineReturn["identity"] | null>(
   "audioLensIdentity",
   null,
@@ -127,32 +132,24 @@ const latestEvaluation = computed<AgentEvaluation | null>(() => agent.lastEvalua
 const busy = computed<boolean>(() => agent.busy.value);
 const progress = agent.progress;
 const confirmMode = computed<boolean>(() => agent.executionMode.value === "confirm");
-
 const activeApprovals = computed<readonly AgentApprovalRequest[]>(() =>
   agent.approvals.value.filter((entry) => !entry.consumed),
 );
-
 const { scrollHost, following, results, trackScroll, showLatest, scrollToPending } = useConversation(agent, pendingEl);
-
 const modeLabel = computed<string>(() => t(`agent.zone.mode.${agent.mode.value}`));
-
 const modeVariant = computed<StatusPillVariant>(() => {
   if (agent.mode.value === "online") {
     return "info";
   }
   return agent.mode.value === "degraded" ? "warn" : "neutral";
 });
-
 const privacyText = computed(() => t(AGENT_CONFIG.enabled ? "agent.privacy.text" : "agent.privacy.device"));
-
 const modifiedCount = computed(() =>
   Object.values(props.params).reduce((n, p) => n + Number(p.source !== "default"), 0),
 );
 const diagnosisSummary = computed(() => diagnosisLabel(props.diagnosis));
 const selectionText = computed(() => selectionLabel(props.selection));
-
-const finding = computed(() => props.diagnosis?.findings.find((item) => item.repairability !== "none")?.code);
-
+const finding = computed(() => primaryFinding(props.diagnosis ?? null)?.code);
 const chips = computed<readonly { key: string; text: string; variant: StatusPillVariant }[]>(() => {
   const items: { key: string; text: string; variant: StatusPillVariant }[] = [
     {
@@ -194,13 +191,10 @@ const chips = computed<readonly { key: string; text: string; variant: StatusPill
 /** 待确认的参数差异（与补丁建议条同源）。 */
 const delta = computed(() => agentDiff(props.params, agent.pending.value?.patch ?? {}));
 const pendingChanges = computed(() => delta.value.rows);
-
 const pendingCount = computed<number>(() =>
   countPending(pendingChanges.value.length, agent.approvals.value, nowMs.value),
 );
-
 watch(pendingCount, (count) => emit("pending-change", count), { immediate: true });
-
 watch(
   agent.approvals,
   (entries, _, onCleanup) => {
@@ -218,16 +212,21 @@ watch(
 function errorTitle(code: string): string {
   return t(`error.${code}`, t("error.title"));
 }
-
 function onEnter(e: KeyboardEvent) {
   if (e.isComposing || e.keyCode === 229) return;
   e.preventDefault();
   void send();
 }
 async function send(): Promise<void> {
+  if (offline.value) {
+    const text = input.value.trim();
+    if (!text || !canChat.value) return;
+    input.value = "";
+    emit("offline-intent", text);
+    return;
+  }
   await submitIntent(input.value.trim(), true);
 }
-
 async function submitIntent(text: string, fromInput = false): Promise<void> {
   if (text.length === 0 || busy.value || !canChat.value || agent.pending.value || pendingCount.value > 0) {
     return;
@@ -237,55 +236,44 @@ async function submitIntent(text: string, fromInput = false): Promise<void> {
   following.value = true;
   await agent.submit(text, !ready.value);
 }
-
 function stop(): void {
   agent.stop();
 }
-
 function toggleConfirm(value: boolean): void {
   agent.setExecutionMode(value ? "confirm" : "auto");
 }
-
 async function applyPending(): Promise<void> {
   following.value = true;
   await agent.approve();
 }
-
 function rejectPending(): void {
   following.value = true;
   agent.reject();
 }
-
 function focusInput(): void {
   void nextTick(() => {
     inputEl.value?.focus({ preventScroll: true });
   });
 }
-
 function fillInput(text: string): void {
   input.value = text;
   focusInput();
 }
-
 function useTemplate(key: (typeof TEMPLATE_KEYS)[number]): void {
   fillInput(t(`agent.template.${key}`));
 }
-
 function clearSession(): void {
   agent.clear();
   input.value = "";
   clearOpen.value = false;
 }
-
 function resetInputHeight(): void {
   emit("agent-input-height", LAYOUT_LIMITS.agentInput.default);
   emit("agent-input-height-commit");
 }
-
 async function confirmApproval(token: string): Promise<void> {
   await agent.approveDestructive(token);
 }
-
 function rejectApproval(token: string): void {
   agent.rejectDestructive(token);
 }
@@ -308,19 +296,20 @@ defineExpose({
 <template>
   <div
     class="agent-zone"
-    :class="{ 'agent-zone--intro': !messages.length && !busy, 'agent-zone--empty': !ready }"
+    :class="{ 'agent-zone--intro': !messages.length && !busy, 'agent-zone--empty': !offline && !ready }"
     role="region"
-    aria-labelledby="agent-chat-title"
-    :data-mode="agent.mode.value"
+    :aria-labelledby="offline ? 'live-agent-title' : 'agent-chat-title'"
+    :data-mode="offline ? 'offline' : agent.mode.value"
     data-tour="agent-zone"
   >
     <div class="agent-zone__header">
-      <StudioCat v-if="messages.length || busy" :pose="agent.error.value ? 'reset' : busy ? 'listen' : 'overwrite'" />
-      <h2 id="agent-chat-title" class="agent-zone__title">{{ t("agent.title") }}</h2>
-      <StatusPill :variant="modeVariant">{{ modeLabel }}</StatusPill>
+      <StudioCat v-if="!offline && (messages.length || busy)" :pose="agent.error.value ? 'reset' : busy ? 'listen' : 'overwrite'" />
+      <h2 :id="offline ? 'live-agent-title' : 'agent-chat-title'" class="agent-zone__title">{{ t("agent.title") }}</h2>
+      <StatusPill :variant="offline ? 'neutral' : modeVariant">{{ offline ? offlineBadge : modeLabel }}</StatusPill>
       <button
         type="button"
         class="agent-gear"
+        :disabled="offline && !!offlineBusy"
         :aria-label="t('agent.settings.title')"
         :title="t('agent.settings.title')"
         @click="emit('open-settings')"
@@ -329,12 +318,13 @@ defineExpose({
       </button>
       <IconButton icon="close" :size="24" :label="t('console.agentToggle.hide')" @click="emit('collapse')" />
     </div>
-    <div v-if="!ready && messages.length" class="agent-zone__controls agent-zone__consult">
+    <slot v-if="offline" :fill-input="fillInput" :input="input" />
+    <div v-else-if="!ready && messages.length" class="agent-zone__controls agent-zone__consult">
       <AppButton size="sm" variant="ghost" @click="emit('import-audio')">{{ t("models.import") }}</AppButton>
       <AppButton size="sm" variant="ghost" @click="emit('sample')">{{ t("agent.scene.sample") }}</AppButton>
       <AppButton size="sm" variant="ghost" @click="clearOpen = true">{{ t("agent.clear.action") }}</AppButton>
     </div>
-    <div v-else v-show="ready" class="agent-zone__controls">
+    <div v-else-if="!offline" v-show="ready" class="agent-zone__controls">
       <span class="agent-zone__switch-label" aria-hidden="true">{{ t("agent.confirmMode") }}</span>
       <ToggleSwitch
         :model-value="confirmMode"
@@ -351,6 +341,7 @@ defineExpose({
     <AgentContextChips v-if="ready && (messages.length || busy || pendingCount || selectionText)" :chips="chips" />
 
     <div
+      v-if="!offline"
       ref="scrollHost"
       class="agent-zone__scroll"
       tabindex="0"
@@ -436,7 +427,7 @@ defineExpose({
     <button v-if="!following && messages.length" class="agent-zone__latest" type="button" @click="showLatest">
       {{ t("agent.latest") }} ↓
     </button>
-    <AgentStageBar :stage="stage" :busy="busy" :progress="progress" />
+    <AgentStageBar v-if="!offline" :stage="stage" :busy="busy" :progress="progress" />
 
     <div v-if="ready && !busy && !pendingCount" class="agent-zone__templates" data-testid="agent-templates">
       <AppButton
@@ -454,7 +445,7 @@ defineExpose({
     </div>
 
     <PanelSeparator
-      v-show="ready"
+      v-show="offline || ready"
       orientation="horizontal"
       reverse
       :value="props.agentInputHeight"
@@ -467,18 +458,19 @@ defineExpose({
       @reset="resetInputHeight"
     />
     <div class="agent-zone__input" :style="{ minHeight: `${props.agentInputHeight}px` }">
-      <label class="agent-zone__input-label" for="agent-input">{{ t("agent.zone.inputLabel") }}</label>
+      <label class="agent-zone__input-label" :for="inputId">{{ t("agent.zone.inputLabel") }}</label>
       <textarea
-        id="agent-input"
+        :id="inputId"
         ref="inputEl"
         v-model="input"
         class="agent-zone__textarea"
         rows="2"
-        :placeholder="t(ready ? 'agent.zone.example' : canChat ? 'models.ask' : 'models.selectBefore')"
+        v-bind="offline ? { maxlength: 250 } : {}"
+        :placeholder="t(offline || ready ? 'agent.zone.example' : canChat ? 'models.ask' : 'models.selectBefore')"
         :disabled="!canChat"
         @keydown.enter.exact="onEnter"
       />
-      <ModelPicker :disabled="busy" @open="emit('open-settings', $event)" />
+      <ModelPicker :disabled="offline ? !!offlineBusy : busy" @open="emit('open-settings', $event)" />
       <div class="agent-zone__actions">
         <AppButton
           v-show="!busy"
@@ -494,7 +486,7 @@ defineExpose({
       </div>
     </div>
 
-    <p class="agent-zone__privacy"><PixelIcon name="lock" />{{ privacyText }}</p>
+    <p class="agent-zone__privacy"><PixelIcon name="lock" /><slot name="privacy">{{ privacyText }}</slot></p>
     <AgentClearDialog :open="clearOpen" @close="clearOpen = false" @confirm="clearSession" />
   </div>
 </template>
