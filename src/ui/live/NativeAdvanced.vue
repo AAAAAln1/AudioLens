@@ -42,13 +42,14 @@ export function useNativeMeters(snapshot: Ref<NativeSnapshot | undefined>) {
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue";
 import type { nativeClient } from "../../app/live/nativeClient";
+import type { equalizerGesture } from "../../app/live/equalizerGesture";
 import type { Device } from "../../core/live/protocol";
 import { dictionary, defaults } from "../../core/live/parameters";
 import { liveText as l } from "../i18n/catalog/live";
 import OutputDiagnostics from "./OutputDiagnostics.vue";
 import ModelAssist from "./ModelAssist.vue";
 import ParameterRack from "./ParameterRack.vue";
-import PixelIcon from "../primitives/PixelIcon.vue";
+import TuningModule from "./TuningModule.vue";
 
 type Client = ReturnType<typeof nativeClient>;
 const props = defineProps<{
@@ -65,26 +66,19 @@ const props = defineProps<{
   diagnostics: ReturnType<typeof fromNativeSnapshot> | undefined;
   editable: boolean;
   edit: Client["edit"];
-  pending: string;
+  gesture: ReturnType<typeof equalizerGesture>;
   quick: string[];
 }>();
 const s = computed(() => props.snapshot);
 const showDiagnostics = ref(false);
 const rows = computed(() =>
   s.value.mode !== "apo"
-    ? groups(s.value).map((ids) => ids.filter((id) => writable(props.caps[id]) && !props.quick.includes(id)))
+    ? groups(s.value).map((ids) => ids.filter((id) =>
+        writable(props.caps[id]) && (!props.quick.includes(id) || (props.gui && id === "auto")),
+      ))
     : [],
 );
-// 关卡名与说明只讲听感，让小白知道这一关改变什么。
 const shortTitles = ["输入与总音量", "曲线均衡", "均衡细调", "杂音处理", "音量更稳", "左右与送出"];
-const shortHints = [
-  "进来的声音大小与主音量",
-  "十段或三十一段细调",
-  "八个频段按听感微调",
-  "切掉低频杂音，压住刺耳声",
-  "少忽大忽小，稳住听感",
-  "左右位置、静音与录音送出",
-];
 const hints = [
   "电脑声音进来的大小，以及耳机里的总音量",
   "十段或三十一段，直接拖出喜欢的曲线",
@@ -94,34 +88,38 @@ const hints = [
   "左右位置、静音，以及送去耳机和录音的音量",
 ];
 const letters = ["1", "2", "3", "4", "5", "6"];
-const icons = ["headphones", "curve", "settings", "mic", "star", "studio"] as const;
 const base = defaults();
 const cards = computed(() =>
   rows.value.map((ids, index) => ({
     index,
     ids,
     letter: letters[index] ?? "A",
-    icon: icons[index] ?? "headphones",
     title: shortTitles[index] ?? n.sections[index] ?? "",
     fullTitle: n.sections[index] ?? "",
-    hint: shortHints[index] ?? "",
     detailHint: hints[index] ?? "",
-    // 「已调整」来自真实参数与默认值的差异，不伪造通关进度。
+    // 只统计当前设备可调且相对默认值有变化的参数。
     changed: ids.some((id) => s.value.params[id] !== base[id]),
   })),
 );
-// 0 表示设备与诊断，1–6 对应六组调音关卡；-1 表示未选中。
+// 0 表示设备与诊断，1–6 对应六组调音模块，-1 表示未选中。
 const active = ref(-1);
 const changedCount = computed(() => cards.value.filter((card) => card.changed).length);
 const detail = ref<HTMLElement | null>(null);
 const current = computed(() => (active.value > 0 ? cards.value[active.value - 1] : undefined));
+const board = ref<HTMLElement>();
 function pick(index: number) {
-  active.value = active.value === index ? -1 : index;
-  if (active.value < 0) return;
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  void nextTick(() =>
-    detail.value?.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" }),
-  );
+  const previous = active.value;
+  active.value = previous === index ? -1 : index;
+  void nextTick(() => {
+    // 桌面详情会替换模块区，收起后将键盘焦点还给对应模块。
+    if (active.value < 0) {
+      const buttons = board.value?.querySelectorAll("button");
+      buttons?.[previous]?.focus();
+      return;
+    }
+    detail.value?.focus({ preventScroll: true });
+    detail.value?.querySelector("header")?.scrollIntoView?.({ block: "nearest" });
+  });
 }
 </script>
 <template>
@@ -131,7 +129,7 @@ function pick(index: number) {
     :class="{ 'has-detail': active >= 0 }"
     data-testid="native-advanced"
   >
-    <div class="lv-levels__board">
+    <div ref="board" class="lv-levels__board">
       <header class="lv-levels__head">
         <span class="lv-levels__badge" aria-hidden="true">02</span>
         <span class="lv-levels__heading">
@@ -151,7 +149,7 @@ function pick(index: number) {
           {{ active === 0 ? "收起设备详情" : "设备与诊断" }}
         </button>
       </header>
-      <!-- 日出天台关卡地图：天际线与暖色信号线是关卡路径，不是装饰 -->
+      <!-- 保留日出天台的像素天际线。 -->
       <svg class="lv-levels__skyline" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true">
         <path
           fill="#1b2148"
@@ -162,41 +160,26 @@ function pick(index: number) {
           d="M0 70V52h48V38h36v20h48V26h38v20h52V14h34v36h44V32h50v28h52V20h36v24h48V30h46v32h48V24h38v28h48V34h46V12h40v36h52V28h42v30h54V38h44v18h54V18h42v28h52V30h44v30H1200V70Z"
         />
       </svg>
-      <svg class="lv-levels__path" viewBox="0 0 1200 140" preserveAspectRatio="none" aria-hidden="true">
-        <path
-          d="M0 78C70 34 130 34 195 72S320 114 392 72S512 30 590 66S720 110 790 68S900 34 968 68S1090 100 1200 62"
-        />
-      </svg>
-      <div class="lv-levels__grid" role="group" :aria-label="n.quick.details">
-        <button
+      <div class="tuning-grid" role="group" :aria-label="n.quick.details">
+        <TuningModule
           v-for="card in cards"
           :key="card.index"
-          type="button"
-          class="lv-level lv-level--node"
-          :class="{ 'is-open': active === card.index + 1, 'is-changed': card.changed }"
-          :aria-expanded="active === card.index + 1"
-          aria-controls="lv-level-detail"
+          :card="card"
+          :params="s.params"
+          :expanded="active === card.index + 1"
           @click="pick(card.index + 1)"
-        >
-          <span class="lv-node__tile" aria-hidden="true">
-            <span class="lv-node__letter">{{ card.letter }}</span>
-            <PixelIcon :name="card.icon" />
-            <span v-if="card.changed" class="lv-node__check">✓</span>
-          </span>
-          <span v-if="active === card.index + 1" class="lv-node__cat" aria-hidden="true"></span>
-          <strong class="lv-level__name">{{ card.title }}</strong>
-          <span class="lv-level__hint">{{ card.hint }}</span>
-          <span v-if="card.changed" class="lv-sr">已调整</span>
-        </button>
+        />
       </div>
     </div>
     <section
       v-if="active >= 0"
       id="lv-level-detail"
       ref="detail"
+      tabindex="-1"
       class="lv-level-detail"
       :style="{ '--tone': active === 0 ? 'var(--lv-cyan)' : 'var(--lv-lime)' }"
       :aria-label="active === 0 ? '设备与诊断' : (current?.fullTitle ?? '')"
+      @keydown.esc="pick(-1)"
     >
       <header class="lv-level-detail__head">
         <span class="lv-level__no" aria-hidden="true">{{ active === 0 ? "00" : letters[active - 1] }}</span>
@@ -213,7 +196,7 @@ function pick(index: number) {
           <button type="button" :disabled="active <= 1" @click="pick(active - 1)">上一组</button>
           <button type="button" :disabled="active >= cards.length" @click="pick(active + 1)">下一组</button>
         </span>
-        <button type="button" class="lv-level-detail__close" @click="active = -1">收起</button>
+        <button type="button" class="lv-level-detail__close" @click="pick(-1)">收起</button>
       </header>
       <div v-if="active === 0" class="lv-level__panel">
         <div class="lv-detail-grid">
@@ -281,7 +264,8 @@ function pick(index: number) {
           <p v-if="current.index === 5 && s.mode === 'silence'">{{ n.silentGraph }}</p>
           <ParameterRack
             v-if="current.ids.length"
-            :key="`${s.epoch}-${s.revision}-${!!pending}`"
+            :key="`${s.epoch}-${current.index}`"
+            :gesture="gesture"
             :ids="current.ids"
             :values="s.params"
             :rate="s.rate"
@@ -349,7 +333,8 @@ function pick(index: number) {
         </template>
         <ParameterRack
           v-if="ids.length"
-          :key="`${s.epoch}-${s.revision}-${!!pending}`"
+          :key="s.epoch"
+          :gesture="gesture"
           :ids="ids"
           :values="s.params"
           :rate="s.rate"

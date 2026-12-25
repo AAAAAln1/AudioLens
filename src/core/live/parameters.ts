@@ -187,66 +187,69 @@ export function convert(p: Patch, rate: number) {
     rms: Math.sqrt(diff.reduce((a, b) => a + b * b, 0) / diff.length),
   };
 }
-// 听音预设同时给出十段曲线、音色快捷参数和静态余量。
-// input.gainDb 按最坏叠加峰预留，避免选完预设先削波再要求用户确认补衰减。
+// 不用 EQ 单点峰值衰减整个输入。普通预设从用户输入电平起调，峰值保护仍由输出限幅器负责。
 export const listening: Record<string, Patch> = {
   flat: {},
   pop: {
-    speech: 2.5, bass: 1.5,
-    "g10.1": 1.5, "g10.2": 0.8, "g10.3": -0.8, "g10.4": -0.5, "g10.6": 1.2, "g10.7": 1.5, "g10.8": 1,
-    "input.gainDb": -4.2,
+    speech: 1.2, bass: 0.8,
+    "g10.1": 0.9, "g10.2": 0.4, "g10.3": -0.6, "g10.4": -0.4, "g10.6": 0.7, "g10.7": 0.8, "g10.8": 0.4,
   },
   electronic: {
-    bass: 3.5, treble: 1.2,
-    "g10.0": 1.8, "g10.1": 2.2, "g10.2": 1, "g10.3": -1, "g10.4": -0.8, "g10.6": 0.6, "g10.7": 1.2, "g10.8": 1.5, "g10.9": 0.8,
-    "input.gainDb": -6.2,
+    bass: 2.2, treble: 0.4,
+    "g10.0": 1.1, "g10.1": 1.5, "g10.2": 0.8, "g10.3": -0.6, "g10.4": -0.4,
+    "g10.6": 0.4, "g10.7": 0.6, "g10.8": 0.8, "g10.9": 0.5,
   },
   concert: {
-    width: 125, bass: 1.5, speech: 1,
-    "g10.1": 1.2, "g10.2": 0.8, "g10.3": 0.3, "g10.5": 0.5, "g10.6": 0.8, "g10.7": 1.2, "g10.8": 1, "g10.9": 0.6,
-    "input.gainDb": -3,
+    width: 125, bass: 0.7, speech: 0.5,
+    "g10.1": 0.8, "g10.2": 0.4, "g10.5": 0.3, "g10.6": 0.4, "g10.7": 0.6, "g10.8": 0.5, "g10.9": 0.3,
   },
   vocal: {
-    bass: -4, speech: 2.5, hpfOn: 1,
-    "g10.0": -2, "g10.1": -2.5, "g10.2": -1.5, "g10.3": -1, "g10.4": 0.5, "g10.5": 1, "g10.6": 1.8, "g10.7": 1.5, "g10.8": 0.8, "g10.9": 0.5,
-    "input.gainDb": -4.8,
+    speech: 1,
+    "g10.1": 0.5, "g10.2": -1, "g10.3": -0.6, "g10.4": 0.4,
+    "g10.5": 0.9, "g10.6": 0.9, "g10.7": 0.6, "g10.8": 0.3,
   },
   film: {
-    speech: 3.5, compOn: 1, threshold: -28, ratio: 2,
-    "g10.0": -1, "g10.1": 0.5, "g10.3": -0.5, "g10.4": 0.8, "g10.5": 1.2, "g10.6": 1.5, "g10.7": 1.2, "g10.8": 0.6,
-    "input.gainDb": -5.6,
+    speech: 2.1, compOn: 1, threshold: -14, ratio: 1.2, makeup: 0.1,
+    "g10.1": 0.3, "g10.3": -0.4, "g10.4": 0.5, "g10.5": 0.9, "g10.6": 1.1, "g10.7": 0.8, "g10.8": 0.3,
   },
-  night: { compOn: 1, threshold: -34, ratio: 2, makeup: 3.5, "input.gainDb": -2.4 },
+  night: { compOn: 1, threshold: -44, ratio: 1.2, makeup: 5.6, attack: 2, release: 50 },
   lesson: {
-    speech: 3.5, bass: -2,
-    "g10.0": -1.5, "g10.1": -1.5, "g10.2": -0.8, "g10.3": -0.5, "g10.4": 0.5, "g10.5": 1, "g10.6": 1.2, "g10.7": 0.8, "g10.8": 0.3,
-    "input.gainDb": -5,
+    speech: 1.8,
+    "g10.1": 1, "g10.2": -1, "g10.3": -1, "g10.4": 0.2,
+    "g10.5": 0.6, "g10.6": 0.7, "g10.7": 0.6, "g10.8": 0.2,
   },
   game: {
-    speech: 3, bass: -1.5, width: 108,
-    "g10.0": -1, "g10.1": -1.5, "g10.2": -0.8, "g10.4": 0.8, "g10.5": 1.2, "g10.6": 1.8, "g10.7": 2, "g10.8": 1.8, "g10.9": 1.2,
-    "input.gainDb": -5.5,
+    speech: 1.1, width: 108,
+    "g10.2": -0.2, "g10.4": 0.3, "g10.5": 0.6,
+    "g10.6": 0.9, "g10.7": 1.1, "g10.8": 0.7, "g10.9": 0.4,
   },
   rest: {
     treble: -2.5, bass: 0.8,
     "g10.1": 0.6, "g10.2": 0.4, "g10.3": 0.2, "g10.4": 0.2, "g10.6": -0.3, "g10.7": -0.8, "g10.8": -1.2, "g10.9": -1.5,
-    "input.gainDb": -1.6,
+    "input.gainDb": -1.2,
   },
 };
-/** 手动把输入增益压得更低时继续保留这份余量；切换预设绝不自动抬高输入增益。 */
-export function presetForInput(values: Patch, inputLimit = 0) {
-  return { ...values, "input.gainDb": Math.min(0, values["input.gainDb"] ?? 0, inputLimit) };
+/** 只在手动输入基准上叠加一次长听衰减，切换预设时不累积。 */
+export function presetForInput(values: Patch, inputGain = 0): Patch {
+  const gain = Math.max(-24, Math.round((inputGain + (values["input.gainDb"] ?? 0)) * 10) / 10);
+  return { ...values, "input.gainDb": gain };
 }
 export function preset(id: string, intensity: number): Patch {
   if (!Object.hasOwn(listening, id) || ![0.5, 1, 1.5].includes(intensity)) throw Error("INVALID_PARAM");
   const p = defaults();
+  // 网课轻档仍要突出语音。深夜三档保持轻压缩比，阈值和补偿成对调整，避免重压大声段。
+  const factor = id === "lesson" ? 0.5 + intensity * 0.5 : id === "night" ? 1 : intensity;
   for (const [key, value] of Object.entries(listening[id]!)) {
     const base = key === "width" ? 100 : key === "ratio" ? 1 : 0;
     const scale = 1 / dictionary.get(key)!.step;
     p[key] =
       key.endsWith("On") || key === "threshold"
         ? value
-        : Math.round((base + (value - base) * intensity) * scale) / scale;
+        : Math.round((base + (value - base) * factor) * scale) / scale;
+  }
+  if (id === "night") {
+    p.threshold = listening.night!.threshold! - (intensity - 1) * 4;
+    p.makeup = Math.round((listening.night!.makeup! + (intensity - 1) * 0.8) * 10) / 10;
   }
   for (const key of [
     "mute",

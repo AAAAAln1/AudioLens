@@ -39,11 +39,11 @@ describe("网页单项效果", () => {
     const clarity = { ...film, ...effectPatch("clarity", 2, film) };
     expect(clarity.speech).toBe(6);
     const steady = { ...clarity, ...effectPatch("steady", 2, film) };
-    expect(steady).toMatchObject({ speech: 6, auto: 1, target: -18, compOn: 1, threshold: -28, ratio: 2 });
+    expect(steady).toMatchObject({ speech: 6, auto: 1, target: -18, compOn: 1, threshold: -14, ratio: 1.2 });
     const withoutClarity = { ...steady, ...removeEffectPatch("clarity", film, steady) };
-    expect(withoutClarity).toMatchObject({ speech: 3.5, auto: 1, target: -18, compOn: 1 });
+    expect(withoutClarity).toMatchObject({ speech: film.speech, auto: 1, target: -18, compOn: 1 });
     const withoutSteady = { ...withoutClarity, ...removeEffectPatch("steady", film, withoutClarity) };
-    expect(withoutSteady).toMatchObject({ speech: 3.5, auto: 0, target: -18, compOn: 1 });
+    expect(withoutSteady).toMatchObject({ speech: film.speech, auto: 0, target: -18, compOn: 1 });
     const single = { ...neutral, ...effectPatch("soft", 2, neutral) };
     expect(removeEffectPatch("soft", neutral, single)).toEqual({ treble: 0 });
   });

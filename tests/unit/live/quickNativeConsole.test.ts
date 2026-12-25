@@ -217,6 +217,74 @@ it("同源读取音源，点击才启动，等待期间不显示核对码，取�
   expect(ui.emitted("web")).toEqual([[]]);
 });
 
+it("进阶调音六个模块按回执更新，切换详情和返回不产生额外音频操作", async () => {
+  const { ui, get, click, button } = await open();
+  await click("system-start");
+  const advanced = get("native-advanced");
+  expect(advanced.findAll(".tuning-module")).toHaveLength(6);
+  expect(advanced.text()).toContain("0 / 6 已调整");
+  expect(get("tuning-module-2").text()).toContain("10 段 · 平直");
+  const receive = holdCommand();
+  await click("native-preset-quick-film");
+  expect(get("tuning-module-5").text()).toContain("压缩关闭");
+  const edits = body("/commands").args.edits as { param: string; value: number }[];
+  await receive(Object.fromEntries(edits.map(({ param, value }) => [param, value])), 6);
+  expect(advanced.text()).toContain("2 / 6 已调整");
+  expect(get("tuning-module-1").text()).toContain("输入 0 dB");
+  expect(get("tuning-module-2").text()).toContain("10 段 · 已调节");
+  expect(get("tuning-module-5").text()).toContain("阈值 -14 dBFS");
+  await click("tuning-module-4");
+  expect(get("live-noise").exists()).toBe(true);
+  await button("下一组").trigger("click");
+  expect(get("live-threshold").exists()).toBe(true);
+  await button("收起").trigger("click");
+  expect(document.activeElement).toBe(get("tuning-module-5").element);
+  await button("设备与诊断").trigger("click");
+  expect(get("native-diagnostics").exists()).toBe(true);
+  await ui.get("#lv-level-detail").trigger("keydown.esc");
+  expect(ui.find("#lv-level-detail").exists()).toBe(false);
+  expect(command).toHaveBeenCalledOnce();
+});
+
+it.each([
+  [1, "input.gainDb", -3, -4],
+  [2, "g10.1", 2, 3],
+  [3, "p0.db", 1, 1.5],
+  [4, "noise", 3, 4],
+  [5, "threshold", -25, -28],
+  [6, "pan", 0.12, 0.27],
+] as const)("进阶模块 %i 拖动 %s 时连续回读且不会重建滑块", async (index, id, first, last) => {
+  const { ui, click } = await open();
+  await click("system-start");
+  await click(`tuning-module-${index}`);
+  const control = () => ui.get<HTMLInputElement>(`#lv-level-detail [data-testid="live-${id}"]`);
+  const slider = control();
+  if (id === "p0.db") expect(slider.attributes("aria-valuetext")).toContain("该频段未开启");
+  if (id === "threshold") {
+    expect(slider.attributes("aria-valuetext")).toContain("动态压缩未开启");
+    expect(ui.get("#lv-level-detail").text()).toContain("音量更稳未开启");
+  }
+  const receive = holdCommand();
+  slider.element.valueAsNumber = first;
+  await slider.trigger("input");
+  await vi.advanceTimersByTimeAsync(20);
+  expect(body("/commands").args.edits).toEqual([{ channelId: "main", param: id, value: first }]);
+  expect(control().element).toBe(slider.element);
+  expect(slider.element.disabled).toBe(false);
+  slider.element.valueAsNumber = last;
+  await slider.trigger("input");
+  expect(slider.element.closest("label")?.querySelector("output")?.textContent).toContain(String(last));
+  await slider.trigger("change");
+  const complete = holdCommand();
+  await receive({ [id]: first }, 6);
+  expect(body("/commands").args.edits).toEqual([{ channelId: "main", param: id, value: last }]);
+  await complete({ [id]: last }, 7);
+  expect(control().element).toBe(slider.element);
+  expect(slider.element.valueAsNumber).toBe(last);
+  expect(command).toHaveBeenCalledTimes(2);
+  expect(ui.get('[data-testid="system-eq-undo"]').attributes("disabled")).toBeUndefined();
+});
+
 it("宿主拒绝启动后保留选择，允许重试麦克风监听", async () => {
   authorize.mockResolvedValueOnce(reply({ reasonCode: "PERMISSION_DENIED" }, 403));
   const { ui, get, click, button } = await open();

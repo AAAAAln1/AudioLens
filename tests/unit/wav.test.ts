@@ -147,6 +147,12 @@ describe("WAV 编解码", () => {
     }
   });
 
+  it("32-bit float 携带 NaN/Infinity 时拒绝解码", () => {
+    for (const bad of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      expect(() => decodeWav(buildWav(3, 32, [0.1, bad]))).toThrow(/NaN|Infinity/);
+    }
+  });
+
   it("24-bit 数据长度非帧对齐时忽略尾部残帧", () => {
     const samples = [new Float32Array([-0.5, 0.5]), new Float32Array([0.25, -0.25])];
     const encoded = encodeWav(samples, { sampleRate: SAMPLE_RATE, bitDepth: 24, dither: "none" });

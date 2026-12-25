@@ -15,8 +15,8 @@ const keys = Object.keys(preset("flat", 1)).filter((key) => key !== "bypass");
 export function sound(params: Patch): Patch {
   return checked(Object.fromEntries(keys.map((key) => [key, params[key]!])), 48000);
 }
-export function matches(params: Patch, values: Patch) {
-  return keys.every((key) => params[key] === values[key]);
+export function matches(params: Patch, values: Patch, ignoreInputGain = false) {
+  return keys.every((key) => (ignoreInputGain && key === "input.gainDb") || params[key] === values[key]);
 }
 export interface SavedSound {
   id: string;

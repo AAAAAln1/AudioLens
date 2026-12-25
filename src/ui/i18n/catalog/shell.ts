@@ -76,6 +76,7 @@ export const SHELL_MESSAGES: Record<string, string> = {
   "landing.fineTune": "视频也能调音，保留原画面。",
   "landing.drop": "或拖入文件",
   "landing.demo": "体验样片",
+  "landing.nativeConsole": "本机版调音台",
   "landing.flow": "音频增强流程",
   "landing.step1": "导入文件",
   "landing.step2": "自动诊断",

@@ -199,7 +199,8 @@ it("F11 F15 预设点击即生效无需确认，拒绝余量建议不入栈，�
   await set(label(l.strength), "1.5");
   const strong = preset("pop", 1.5);
   expect(s.params).toMatchObject(strong);
-  expect(s.params["input.gainDb"]).toBeLessThan(preset("pop", 1)["input.gainDb"]!);
+  expect(s.params["input.gainDb"]).toBe(0);
+  expect(confirm).toHaveBeenCalledTimes(1);
   const eq = ui.getComponent(EqualizerPanel);
   await set(id("live-g10.2"), "-3");
   expect(eq.props()).toMatchObject({ presetId: "pop", presetVersion: "v1:1.5", channel: 0 });
@@ -222,6 +223,23 @@ it("F11 F15 预设点击即生效无需确认，拒绝余量建议不入栈，�
   expect(s.emergency).toBe(true);
   await click("emergency");
   expect(s.params.bypass).toBe(1);
+});
+
+it("网页长听衰减不会带进下个预设，撤销和手调输入基准均保留", async () => {
+  const { s, set, click, file, confirm } = await setup();
+  await file();
+  await set(id("live-input.gainDb"), "-3");
+  await set(label(l.preset), "rest");
+  expect(s.params["input.gainDb"]).toBe(-4.2);
+  await set(label(l.strength), "1.5");
+  expect(s.params["input.gainDb"]).toBe(-4.8);
+  await set(label(l.preset), "electronic");
+  expect(s.params["input.gainDb"]).toBe(-3);
+  await click(l.undo);
+  expect(s.params["input.gainDb"]).toBe(-4.8);
+  await set(label(l.preset), "pop");
+  expect(s.params["input.gainDb"]).toBe(-3);
+  expect(confirm).not.toHaveBeenCalled();
 });
 
 it("F18 场景保存与召回整笔预衰减，撤销还原预设，缺失输入只静音对应通道", async () => {

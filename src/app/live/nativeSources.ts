@@ -2,6 +2,7 @@ import { ref, shallowRef } from "vue";
 import { errors, type Device } from "../../core/live/protocol";
 import type { NativeSnapshot } from "./nativeProtocol";
 import { quickAvailable } from "./nativeQuick";
+import { showcaseAvailable, showcaseDevices } from "./showcase";
 
 export type NativeRoute =
   | { kind: "monitor"; inputId: string; outputId: string }
@@ -110,6 +111,15 @@ function validList(list: unknown): list is NativeDevice[] {
 
 // 设备名称只保存在当前页面。授权期间的 /devices 为匿名数据，用同一 ID 关联显示名称。
 export function sourceInventory() {
+  if (showcaseAvailable()) {
+    return {
+      sources: shallowRef<NativeDevice[]>(showcaseDevices()),
+      loading: ref(false),
+      sourceError: ref<keyof typeof errors | "NETWORK" | "">(""),
+      loadSources: async () => undefined,
+      cancelSources: () => undefined,
+    };
+  }
   const sources = shallowRef<NativeDevice[]>([]);
   const loading = ref(false);
   const sourceError = ref<keyof typeof errors | "NETWORK" | "">("");

@@ -165,6 +165,9 @@ function remove() {
             <a href="#lv-pro" @click.prevent="jump('.lv-professional')"><b>02</b>进阶</a>
             <a href="#lv-agent" @click.prevent="jump('.lv-agent')"><b>03</b>助手</a>
             <a href="#lv-takes" @click.prevent="jump('.lv-takes')"><b>04</b>录音</a>
+            <a href="./native-console.html" target="_blank" rel="noopener" data-testid="native-showcase-link">{{
+              l.nativeShowcase
+            }}</a>
           </nav>
           <strong v-if="recordStatus" class="lv-top__record" aria-live="polite">{{ recordStatus }}</strong>
           <button class="lv-danger lv-top__panic" :aria-pressed="s.emergency" data-testid="emergency" @click="panic">

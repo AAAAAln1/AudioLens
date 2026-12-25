@@ -285,6 +285,17 @@ export function decodeWav(bytes: Uint8Array): WavData {
  * @param frameCount 帧数
  * @returns 每声道采样（新数组）
  */
+/** 32-bit float 样本可能携带 NaN/Infinity；在解码入口统一拒绝，避免污染后续测量与处理。 */
+function ensureFiniteFloat(channels: readonly Float32Array[]): void {
+  for (const channel of channels) {
+    for (let index = 0; index < channel.length; index += 1) {
+      if (!Number.isFinite(channel[index]!)) {
+        throw new AudioLensError("DECODE_FAILED", "音频包含 NaN/Infinity 采样");
+      }
+    }
+  }
+}
+
 export function decodeWavFrames(
   bytes: Uint8Array,
   header: WavHeader,
@@ -309,6 +320,7 @@ export function decodeWavFrames(
   if (channels === 1 && isFloat) {
     if (base % 4 === 0) {
       output[0]?.set(new Float32Array(bytes.buffer, base, count));
+      ensureFiniteFloat(output);
       return output;
     }
   } else if (isFloat && base % 4 === 0) {
@@ -321,6 +333,7 @@ export function decodeWavFrames(
         right[frame] = source[frame * 2 + 1]!;
       }
     }
+    ensureFiniteFloat(output);
     return output;
   } else if (!isFloat && header.bitsPerSample === 16) {
     if (base % 2 === 0) {
@@ -399,6 +412,7 @@ export function decodeWavFrames(
       offset += bytesPerSample;
     }
   }
+  if (isFloat) ensureFiniteFloat(output);
   return output;
 }
 

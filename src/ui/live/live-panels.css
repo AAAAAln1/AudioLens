@@ -930,7 +930,7 @@
   border-color: #b6fff4;
   box-shadow: 0 3px 0 #0b4a59;
 }
-/* 第二幕：日出天台关卡地图。暖色天空 + 像素天际线 + 穿过节点的日出信号线 */
+/* 进阶调音沿用日出天台的像素天际线。 */
 .lv-levels__board {
   position: relative;
   margin-top: 4px;
@@ -954,23 +954,6 @@
   height: 58px;
   pointer-events: none;
 }
-.lv-levels__path {
-  position: absolute;
-  z-index: 0;
-  left: 8.3%;
-  right: 8.3%;
-  top: 60px;
-  height: 124px;
-  pointer-events: none;
-}
-.lv-levels__path path {
-  fill: none;
-  stroke: var(--lv-sun);
-  stroke-width: 4;
-  stroke-dasharray: 10 8;
-  vector-effect: non-scaling-stroke;
-  opacity: 0.88;
-}
 .lv-levels__grid {
   position: relative;
   z-index: 1;
@@ -984,9 +967,6 @@
   .lv-levels__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
-  }
-  .lv-levels__path {
-    display: none;
   }
   .lv-levels__board {
     padding-bottom: 30px;
@@ -1007,208 +987,6 @@
 @media (max-width: 430px) {
   .lv-levels__grid {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* 关卡节点：直接立在日落路径上的像素徽章 + 标签，不再是等大卡片 */
-/* 用高于全局按钮样式的优先级，把节点做成透明地图牌 */
-.lv button.lv-level--node.lv-level--node {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  min-height: 0;
-  padding: 0;
-  text-align: left;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--lv-ink);
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  filter: none;
-  clip-path: none;
-  transform: translateY(var(--dy, 0px));
-  transition:
-    transform 0.12s,
-    color 0.12s;
-}
-.lv .lv-level--node:nth-child(2) {
-  --dy: 10px;
-}
-.lv .lv-level--node:nth-child(4) {
-  --dy: 14px;
-}
-.lv .lv-level--node:nth-child(6) {
-  --dy: 8px;
-}
-/* 每个节点脚下有一块像素平台，像站在关卡地形上而不是悬浮卡片 */
-.lv button.lv-level--node.lv-level--node::before {
-  content: "";
-  position: absolute;
-  top: 68px;
-  left: -4px;
-  width: 72px;
-  height: 8px;
-  background: linear-gradient(180deg, #21516f, #0d2b44);
-  border: 2px solid #35708f;
-  border-top-color: #5fa3c7;
-  box-shadow: 0 3px 0 #020a14;
-  pointer-events: none;
-}
-.lv button.lv-level--node.is-changed.lv-level--node::before {
-  border-color: var(--lv-lime);
-  border-top-color: #f4ffd4;
-  background: linear-gradient(180deg, #4d7a2c, #294214);
-}
-.lv button.lv-level--node.is-open.lv-level--node::before {
-  border-color: var(--lv-lime);
-  border-top-color: #f4ffd4;
-  background: linear-gradient(180deg, #d8ff8c, var(--lv-lime));
-}
-@media (max-width: 1180px) {
-  .lv .lv-level--node:nth-child(n) {
-    --dy: 0px;
-  }
-}
-.lv button.lv-level--node.lv-level--node:hover:not(:disabled) {
-  transform: translateY(calc(var(--dy) - 2px));
-  color: #fff;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-}
-.lv button.lv-level--node.lv-level--node:active:not(:disabled) {
-  transform: translateY(calc(var(--dy) + 1px));
-  background: transparent;
-  box-shadow: none;
-}
-/* 每个关卡是一块像素场景牌：像素图标 + 字母角标 + 真实状态 */
-.lv-node__tile {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 10px;
-  color: var(--lv-cyan);
-  background: linear-gradient(180deg, #12344f, #0a2239);
-  border: 2px solid #3d8fb5;
-  clip-path: polygon(11px 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 0 100%, 0 11px);
-  filter: drop-shadow(0 4px 0 #020a14);
-  transition:
-    background-color 0.12s,
-    border-color 0.12s,
-    color 0.12s,
-    transform 0.12s,
-    filter 0.12s;
-}
-.lv-node__tile .pixel-icon {
-  width: 30px;
-  height: 30px;
-}
-.lv-node__letter {
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 4px;
-  color: #07182b;
-  background: var(--lv-cyan);
-  font:
-    900 12px/1 Consolas,
-    monospace;
-  clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
-}
-/* 已调整的关卡在徽章角上打勾，替代重复文字 */
-.lv-node__check {
-  position: absolute;
-  right: -7px;
-  top: -8px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  color: #12210a;
-  background: var(--lv-lime);
-  font:
-    900 12px/1 Consolas,
-    monospace;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%);
-  filter: drop-shadow(0 2px 0 #020a14);
-}
-.lv .lv-level--node:hover .lv-node__tile {
-  border-color: var(--lv-cyan);
-  background: linear-gradient(180deg, #17456a, #0d2b46);
-  color: #eafffc;
-  transform: translateY(-2px);
-}
-/* 已调整的关卡：暗底亮边 + 黄绿 ✓ 章；当前关卡则是黄绿反相，与预设选中一致 */
-.lv .lv-level--node.is-changed .lv-node__tile {
-  border-color: var(--lv-lime);
-  color: var(--lv-lime);
-}
-.lv .lv-level--node.is-changed .lv-node__letter {
-  background: var(--lv-lime);
-  color: #12210a;
-}
-.lv .lv-level--node.is-changed .lv-node__check {
-  color: #12210a;
-  background: #f4ffd4;
-}
-.lv .lv-level--node.is-open .lv-node__tile {
-  background: linear-gradient(180deg, #e2ff9f, var(--lv-lime));
-  border-color: #f4ffd4;
-  color: #12210a;
-  transform: translateY(-2px);
-}
-.lv .lv-level--node.is-open .lv-node__letter {
-  color: #12210a;
-  background: #f4ffd4;
-}
-.lv .lv-level--node.is-open .lv-level__name {
-  color: var(--lv-lime);
-}
-.lv .lv-level--node .lv-level__name {
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.35;
-  text-shadow: 1px 2px 0 #04101c;
-}
-.lv .lv-level--node .lv-level__hint {
-  color: #c9daee;
-  font-size: 14px;
-  line-height: 1.45;
-  text-shadow: 1px 2px 0 #04101c;
-}
-.lv .lv-level--node.is-open .lv-level__name {
-  color: var(--lv-sun);
-}
-/* 选中的关卡由黑猫探出头标记当前位置（1× 原生像素裁剪，避免缩放发虚） */
-.lv-node__cat {
-  position: absolute;
-  z-index: 2;
-  left: 44px;
-  top: -18px;
-  width: 68px;
-  height: 30px;
-  background: url("../art/dawn-cat.png") -90px -40px / auto no-repeat;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 2px 0 #020a14);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lv-level--node.is-open .lv-node__cat {
-    animation: lv-cat-step 0.9s steps(2) infinite alternate;
-  }
-}
-@keyframes lv-cat-step {
-  to {
-    transform: translateY(-2px);
   }
 }
 .lv-levels__tip {
@@ -1820,14 +1598,15 @@
   overflow: hidden;
 }
 .lv .lv-body--desk {
-  width: min(calc(100vw - 16px), 1920px);
-  height: calc(100dvh - 14px);
-  min-height: 620px;
-  max-height: none;
-  margin: 6px auto 8px;
+  /* 短屏优先留出两排调音模块，高屏再放大标题和天台插画。 */
+  --banner-height: clamp(96px, min(80vh - 480px, 20vh + 8px), 208px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
   display: grid;
   grid-template-columns: var(--rail-w, 220px) 12px minmax(0, 1fr) 12px var(--agent-w, 344px);
-  grid-template-rows: auto 168px auto minmax(0, 1fr);
+  grid-template-rows: auto var(--banner-height) auto minmax(0, 1fr);
   grid-template-areas:
     "top top top top top"
     "hero hero hero split-agent agent"
@@ -1893,7 +1672,7 @@
 /* 横幅压缩到顶部一条：标题与主行动并排，右侧留给插画 */
 .lv .lv-body--desk > .lv-hero {
   grid-area: hero;
-  height: 168px;
+  height: var(--banner-height);
   min-height: 0;
   border: 2px solid #1e4a6b;
   border-top: 0;
@@ -1903,8 +1682,8 @@
   background: linear-gradient(90deg, #04101cfb 0%, #04101cf2 40%, #04101c85 55%, transparent 70%);
 }
 .lv .lv-body--desk > .lv-hero svg.dawn {
-  width: 650px;
-  height: 168px;
+  width: calc(var(--banner-height) * 760 / 196);
+  height: var(--banner-height);
   right: 16px;
   bottom: 0;
 }
@@ -1914,8 +1693,8 @@
 }
 .lv .lv-body--desk > .lv-hero .lv-hero__copy {
   width: auto;
-  max-width: min(68%, 720px);
-  padding: 8px 18px 8px 24px;
+  max-width: min(68%, 784px);
+  padding: 4px 18px 4px 24px;
   display: grid;
   grid-template-columns: minmax(0, auto) auto;
   grid-template-rows: auto auto auto;
@@ -1942,13 +1721,18 @@
 .lv .lv-body--desk > .lv-hero h1 {
   grid-column: 1;
   grid-row: 2;
+  min-width: 0;
+  max-width: 100%;
   margin: 0;
   font-size: 30px;
   line-height: 1;
 }
 .lv .lv-body--desk > .lv-hero h1 img {
-  width: 417px;
-  height: 90px;
+  width: auto;
+  max-width: 100%;
+  height: clamp(44px, calc(var(--banner-height) - 52px), 120px);
+  object-fit: contain;
+  object-position: left;
   filter: drop-shadow(4px 4px 0 #0a1d30);
 }
 .lv .lv-body--desk > .lv-hero p.lv-hero__promise {
@@ -2033,6 +1817,7 @@
 }
 .lv .lv-body--desk .lv-arena__main {
   grid-area: center;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2287,10 +2072,10 @@
   font-size: 11px;
   color: var(--lv-muted);
 }
-/* 中栏底部：进阶调音关卡地图占满剩余高度 */
+/* 进阶区随中栏伸展，空间不足时由中栏滚动，避免裁掉第二排。 */
 .lv .lv-body--desk .native__advanced {
-  flex: 1 1 0;
-  min-height: 0;
+  flex: 1 0 auto;
+  min-height: min-content;
   display: flex;
   flex-direction: column;
   margin: 0;
@@ -2301,15 +2086,12 @@
   overflow: hidden;
 }
 .lv .lv-body--desk .native__advanced .lv-levels__board {
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  padding: 8px 14px 10px;
-  background:
-    radial-gradient(360px 150px at 86% 108%, #ff9d6b5c, transparent 72%),
-    linear-gradient(180deg, #1b2440 0%, #132642 44%, #0b1b31 100%);
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  margin: 0;
+  padding: 8px 12px 12px;
+  filter: none;
 }
 .lv .lv-body--desk .lv-levels__head {
   flex: none;
@@ -2342,56 +2124,59 @@
   font-size: 12.5px;
   box-shadow: 0 2px 0 #020a14;
 }
-.lv .lv-body--desk .lv-levels__grid {
-  margin-top: 6px;
-  gap: 6px;
-}
 .lv .lv-body--desk .lv-levels__skyline {
-  height: 58px;
-  opacity: 0.95;
+  height: clamp(10px, 2vh, 28px);
 }
-.lv .lv-body--desk .lv-levels__path {
-  top: 42px;
-  height: 84px;
-  left: 8%;
-  right: 8%;
+.lv .lv-body--desk .native-presets .tone__keys--native {
+  flex: 1 0 auto;
+  grid-auto-rows: minmax(28px, 1fr);
 }
-.lv .lv-body--desk .lv-levels__path path {
-  stroke: #ffb374;
-  stroke-width: 5;
-  stroke-dasharray: 12 7;
-  opacity: 0.95;
-  filter: drop-shadow(0 1px 0 #04101c);
+/* 按可用中栏宽度换行，同时适配拖动分栏与收起助手。 */
+.lv .native__advanced.lv-levels {
+  container-type: inline-size;
 }
-.lv .lv-body--desk button.lv-level--node.lv-level--node {
-  gap: 2px;
-  transform: translateY(calc(var(--dy, 0px) * 0.4));
+.tuning-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: minmax(66px, 1fr);
+  flex: 1 0 auto;
+  gap: clamp(6px, 0.7vw, 14px);
+  margin-top: 4px;
 }
-.lv .lv-body--desk button.lv-level--node.lv-level--node:hover:not(:disabled) {
-  transform: translateY(calc(var(--dy, 0px) * 0.4 - 2px));
+@container (width < 610px) {
+  .tuning-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lv .lv-body--desk .lv-levels__head {
+    flex-wrap: wrap;
+  }
+  .lv-level-detail .lv-level__panel--split {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.lv .lv-body--desk button.lv-level--node.lv-level--node::before {
-  top: 50px;
-  left: -3px;
-  width: 56px;
-  height: 6px;
-  border-width: 1px;
+@container (width < 380px) {
+  .tuning-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.lv .lv-body--desk .lv-node__tile {
-  width: 50px;
-  height: 50px;
-  margin-bottom: 3px;
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+@supports not (container-type: inline-size) {
+  .tuning-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(180px, 30%)), 1fr));
+  }
 }
-.lv .lv-body--desk .lv-node__tile .pixel-icon {
-  width: 26px;
-  height: 26px;
+@media (max-width: 900px) {
+  .tuning-grid {
+    grid-auto-rows: minmax(90px, 1fr);
+  }
 }
-.lv .lv-body--desk .lv-node__letter {
-  min-width: 18px;
-  height: 16px;
-  padding: 0 3px;
-  font-size: 10px;
+@media (min-width: 901px) and (max-height: 620px) {
+  .lv.lv--desk {
+    overflow-y: auto;
+  }
+  .lv .lv-body--desk {
+    min-height: 620px;
+  }
 }
 .lv .lv-body--desk .lv-level__name {
   margin-top: 6px;
@@ -2402,67 +2187,20 @@
 .lv .lv-body--desk .lv-level__hint {
   display: none;
 }
-.lv .lv-body--desk .lv-level--node:not(.is-changed) .lv-node__tile {
-  border-color: #2a6284;
-  color: #9cdcf2;
-}
-/* 已调整 = 青色信号章；黄绿不参与地图，保持主行动唯一 */
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__tile {
-  color: #d6fbff;
-  border-color: var(--lv-cyan);
-  background: linear-gradient(180deg, #155172, #0c304a);
-  box-shadow:
-    inset 0 2px #9cf8ec33,
-    0 4px 0 #03101e,
-    0 0 0 2px #5cf7e22e;
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__letter {
-  color: #04202a;
-  background: var(--lv-cyan);
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__check {
-  color: #04202a;
-  background: var(--lv-cyan);
-}
-.lv .lv-body--desk button.lv-level--node.is-changed.lv-level--node::before {
-  border-color: var(--lv-cyan);
-  border-top-color: #b6fff4;
-  background: linear-gradient(180deg, #1f6b80, #0d3948);
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-level__name {
-  color: #d3f6ff;
-}
-/* 当前打开（或待返回）的节点用日出橙，不再与主行动抢黄绿 */
-.lv .lv-body--desk .lv-level--node.is-open .lv-node__tile {
-  color: #1c1206;
-  border-color: #ffe0b8;
-  background: linear-gradient(180deg, #ffc27f, var(--lv-sun));
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-node__letter {
-  color: #1c1206;
-  background: #ffe0b8;
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-level__name {
-  color: var(--lv-sun);
-}
 .lv .lv-body--desk .lv-level-detail {
   flex: none;
   margin-top: 8px;
 }
-/* 展开关卡时在地图原位翻面，保留主面板与页面上下文 */
+/* 详情在模块原位展开，长参数列表使用中栏已有的滚动区。 */
 .lv .lv-body--desk .native__advanced.has-detail {
-  min-height: 0;
-  flex: 1 1 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #2f6184 transparent;
+  overflow: visible;
 }
 .lv .lv-body--desk .native__advanced.has-detail .lv-levels__board {
   display: none;
 }
 .lv .lv-body--desk .native__advanced.has-detail .lv-level-detail {
   margin-top: 0;
-  flex: none;
+  flex: 1 0 auto;
 }
 /* 拖动分隔条：虚线轨道 + 顶部像素滑块，可拖、可双击复位、可键盘微调 */
 .lv .lv-body--desk > .lv-split {
@@ -2852,6 +2590,7 @@
 }
 @media (max-width: 1120px) {
   .lv .lv-body--desk {
+    --banner-height: clamp(96px, calc(55vh - 310px), 134px);
     grid-template-columns: var(--rail-w, 190px) 10px minmax(0, 1fr) 10px min(300px, var(--agent-w, 300px));
   }
 }
@@ -2861,10 +2600,10 @@
     display: flex;
     flex-direction: column;
     gap: 10px;
-    width: calc(100% - 12px);
+    width: 100%;
     height: auto;
-    min-height: 0;
-    margin: 6px auto 24px;
+    min-height: 100%;
+    margin: 0;
     overflow: visible;
   }
   .lv.lv--desk {
@@ -2938,12 +2677,6 @@
   .lv .lv-body--desk .native__advanced .lv-levels__board {
     min-height: 0;
   }
-  .lv .lv-body--desk .lv-levels__grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .lv .lv-body--desk .lv-levels__path {
-    display: none;
-  }
   .lv .lv-body--desk .native-assistant {
     height: auto;
     max-height: none;
@@ -2954,9 +2687,6 @@
   }
 }
 @media (max-width: 520px) {
-  .lv .lv-body--desk .lv-levels__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .lv .lv-body--desk .lv-levels__head {
     flex-wrap: wrap;
   }
@@ -3315,6 +3045,74 @@
 .lv .lv-body--desk .lv-arena__main > .lv-panel.eq {
   padding: 10px 14px 12px;
 }
+@container (min-width: 555px) {
+  .lv .lv-body--desk .lv-arena__main .eq .quick {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .lv .lv-body--desk .lv-arena__main .eq .quick .cell {
+    padding-inline: 4px;
+    column-gap: 2px;
+  }
+}
+@container (max-width: 554px) {
+  .lv .lv-body--desk .lv-arena__main .eq .bands {
+    grid-template-columns: 30px repeat(10, minmax(32px, 1fr));
+  }
+  .lv .lv-body--desk .lv-arena__main .eq .bands input {
+    height: 32px;
+  }
+}
+@media (min-width: 901px) and (max-height: 800px) {
+  .lv .lv-body--desk .lv-arena__main > .lv-panel.eq {
+    padding: 5px 10px;
+  }
+  .lv .lv-body--desk .lv-arena__main > .lv-panel.eq > p:last-child {
+    margin-top: 0;
+    line-height: 1.2;
+  }
+  .lv .lv-body--desk .lv-arena__main > .lv-panel.eq header button {
+    padding-inline: 6px;
+    min-height: 30px;
+  }
+  .lv .lv-body--desk .lv-arena__main > .lv-panel.eq header {
+    gap: 4px;
+  }
+  .lv .lv-body--desk .lv-arena__main {
+    gap: 5px;
+  }
+  .lv .lv-body--desk .native__advanced .lv-levels__board {
+    padding: 4px 10px 8px;
+  }
+  .lv .lv-body--desk .native__advanced .tuning-grid {
+    gap: 6px;
+    margin-top: 0;
+    grid-auto-rows: minmax(64px, 1fr);
+  }
+  @container (min-width: 430px) and (max-width: 609px) {
+    .lv .lv-body--desk .native__advanced .tuning-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .lv .lv-body--desk .lv-arena__main .eq .quick {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .lv .lv-body--desk .lv-arena__main .eq .quick .cell {
+      grid-template-columns: 1fr;
+      padding: 0 3px;
+      gap: 0;
+      text-align: center;
+    }
+    .lv .lv-body--desk .lv-arena__main .eq .quick .cell .rail {
+      grid-row: 3;
+      height: 16px;
+    }
+    .lv .lv-body--desk .lv-arena__main .eq .quick .cell .value {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: center;
+      min-height: 16px;
+    }
+  }
+}
 .lv .lv-body--desk .lv-arena__main > .lv-panel.eq h2 {
   color: var(--lv-ink);
   font-size: 18px;
@@ -3556,7 +3354,7 @@
   color: var(--lv-sun);
 }
 
-/* ---------- 本机工作台：进阶调音地图 ---------- */
+/* ---------- 本机工作台：进阶调音模块 ---------- */
 .lv .lv-body--desk .native__advanced .lv-levels__board {
   border: 1px solid var(--lv-line);
   border-top-color: var(--lv-line-2);
@@ -3610,94 +3408,10 @@
   border-color: var(--lv-sun);
   box-shadow: inset 0 -2px 0 var(--lv-sun);
 }
-.lv .lv-body--desk .lv-levels__path path {
-  stroke: var(--lv-sun);
-  stroke-width: 4;
-  stroke-dasharray: 10 7;
-  opacity: 0.9;
-  filter: none;
-}
-.lv .lv-body--desk .lv-node__tile {
-  border: 1px solid var(--lv-line-2);
-  border-radius: 3px;
-  background: var(--lv-raised);
-  color: #c3cbee;
-  clip-path: none;
-  box-shadow: none;
-}
-.lv .lv-body--desk .lv-level--node:not(.is-changed) .lv-node__tile {
-  border-color: var(--lv-line-2);
-  color: #c3cbee;
-}
-.lv .lv-body--desk .lv-level--node:hover:not(:disabled) .lv-node__tile {
-  border-color: var(--lv-sun);
-  background: var(--lv-hover);
-  color: var(--lv-ink);
-  box-shadow: none;
-}
-.lv .lv-body--desk .lv-node__letter {
-  min-width: 17px;
-  height: 15px;
-  padding: 0 3px;
-  color: var(--lv-sun-ink);
-  background: var(--lv-accent-soft);
-  border: 1px solid #6b4529;
-  border-radius: 2px;
-  font:
-    700 9px/1.3 Consolas,
-    monospace;
-}
 .lv .lv-body--desk .lv-level__name {
   color: var(--lv-muted);
   font-size: 13px;
   font-weight: 600;
-}
-.lv .lv-body--desk .lv-level--node:not(.is-changed) .lv-level__name {
-  color: var(--lv-muted);
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__tile {
-  color: var(--lv-ink);
-  background: #16324a;
-  border-color: var(--lv-cyan);
-  box-shadow: none;
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__letter,
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__check {
-  color: var(--lv-on-accent);
-  background: var(--lv-cyan);
-  border-color: var(--lv-cyan);
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-level__name {
-  color: #c8f4ff;
-}
-.lv .lv-body--desk .lv-level--node.is-changed .lv-node__tile .pixel-icon {
-  color: var(--lv-cyan);
-}
-.lv .lv-body--desk button.lv-level--node.is-changed.lv-level--node::before {
-  border-color: var(--lv-cyan);
-  border-top-color: var(--lv-cyan);
-  background: #16324a;
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-node__tile {
-  color: var(--lv-sun-ink);
-  background: var(--lv-accent-soft);
-  border-color: var(--lv-sun);
-  box-shadow: none;
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-node__letter {
-  color: var(--lv-on-accent);
-  background: var(--lv-sun);
-  border-color: var(--lv-sun);
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-level__name {
-  color: var(--lv-sun);
-}
-.lv .lv-body--desk .lv-level--node.is-open .lv-node__tile .pixel-icon {
-  color: var(--lv-sun);
-}
-.lv .lv-body--desk button.lv-level--node.lv-level--node::before {
-  border-color: var(--lv-line-2);
-  background: #1c2146;
 }
 .lv .lv-body--desk .lv-level-detail {
   border: 1px solid var(--lv-line);

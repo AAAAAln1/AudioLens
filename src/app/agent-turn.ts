@@ -315,6 +315,25 @@ export function createTurnEngine(input: AgentTurnInput): AgentTurnEngine {
   };
 
   const runDeterministic = async (text: string): Promise<void> => {
+    // 保存、设备/录音、撤销等不是音频参数请求，重复澄清后也不能退化为通用“修复”。
+    if (/保存|另存|存成|存为/.test(text)) {
+      ops.pushMessage("agent", "工作台助手不负责保存音效或文件。请使用导出或另存为；本轮未修改参数。");
+      ops.returnToIdle("需要手动保存");
+      return;
+    }
+    if (/麦克风|开麦|话筒|录音|录制|监听|设备|路由|系统音量|主音量/.test(text)) {
+      ops.pushMessage(
+        "agent",
+        "工作台助手不能操作麦克风、录音、监听、设备或系统音量。请在系统或调音台手动处理；本轮未修改参数。",
+      );
+      ops.returnToIdle("需要手动设备操作");
+      return;
+    }
+    if (/撤销|重做|回滚/.test(text)) {
+      ops.pushMessage("agent", "撤销或重做请在事务卡或时间线手动执行；本轮未修改参数。");
+      ops.returnToIdle("需要手动撤销");
+      return;
+    }
     const parsed = parseIntent(text, { clarificationCount });
     if (parsed.needsClarification || !parsed.intent) {
       clarificationCount += 1;

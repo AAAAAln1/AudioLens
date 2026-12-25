@@ -257,7 +257,7 @@ it("W 预设与单项效果可单独开关、试听、调强度、移除和旁�
   await loadFile(ui);
   await ui.get(label(l.preset)).setValue("film");
   await flushPromises();
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
   expect(ui.get(id("web-preset-info")).text()).toContain("突出对白");
   const state = (name: string) => ui.get(id(`web-effect-state-${name}`)).text();
   expect(state("clarity")).toBe(w.effectOff);
@@ -273,7 +273,7 @@ it("W 预设与单项效果可单独开关、试听、调强度、移除和旁�
   expect(s.params.speech).toBe(6);
 
   await click(ui, "web-effect-toggle-clarity");
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
   expect(state("clarity")).toBe(w.effectOff);
   expect(state("steady")).toContain(l.levels[1]);
   await click(ui, "web-effect-toggle-steady");
@@ -282,7 +282,7 @@ it("W 预设与单项效果可单独开关、试听、调强度、移除和旁�
 
   await ui.get(id("web-effect-level-clarity")).setValue("3");
   await flushPromises();
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
   await click(ui, "web-effect-toggle-clarity");
   expect(s.params.speech).toBe(8);
   expect(state("clarity")).toContain(l.levels[2]);
@@ -290,15 +290,15 @@ it("W 预设与单项效果可单独开关、试听、调强度、移除和旁�
   await flushPromises();
   expect(s.params.speech).toBe(6);
   await click(ui, "web-effect-remove-clarity");
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
   expect(state("clarity")).toBe(w.effectOff);
 
   await click(ui, "live-bypass");
   expect(s.params.bypass).toBe(1);
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
   await click(ui, "live-bypass");
   expect(s.params.bypass).toBe(0);
-  expect(s.params.speech).toBe(3.5);
+  expect(s.params.speech).toBe(2.1);
 });
 
 it("W 预设与效果组合另存为自定义预设，重开后恢复并仍可逐项开关和还原内置", async () => {

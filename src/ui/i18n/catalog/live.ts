@@ -1,5 +1,6 @@
 export const liveText = {
   title: "实时调音台",
+  nativeShowcase: "本机版界面展示",
   studio: "工作室",
   scene: "听音乐 / 看视频",
   subtitle: "声音留在此设备",

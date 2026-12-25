@@ -29,7 +29,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     approval = shallowRef<AgentApprovalRequest | null>(null),
     host = new LiveApproval();
   // 手动编辑只改变显示的「自定义」，草稿仍属于上次真正生效的预设和档位。
-  const selections = ref(Array.from({ length: 4 }, () => ({ id: "flat", intensity: 1, custom: false })));
+  const selections = ref(Array.from({ length: 4 }, () => ({ id: "flat", intensity: 1, custom: false, inputOffset: 0 })));
   const binding = computed(() => selections.value[session.selected]!);
   const current = computed(() => (binding.value.custom ? "" : binding.value.id));
   const strength = computed(() => binding.value.intensity);
@@ -67,7 +67,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
         bases: beforeBases,
         afterBases: bases.map((item) => ({ ...item })),
       });
-      selections.value = before.map((item) => ({ ...item, custom: true }));
+      selections.value = before.map((item) => ({ ...item, custom: true, inputOffset: 0 }));
     } finally {
       busy.value = false;
     }
@@ -83,6 +83,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
   }
   function selectPreset(before: Choice, after: Choice, beforeBase?: Patch, afterBase?: Patch) {
     const change = session.history.at(-1);
+    if (after.custom && change?.after["input.gainDb"] !== undefined) after = { ...after, inputOffset: 0 };
     if (change)
       transitions.set(change, {
         before,
@@ -100,7 +101,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
       await session.undo(forward);
       const scene = sceneSelections.get(change);
       if (scene) {
-        selections.value = scene.choices.map((item) => ({ ...item, custom: forward || item.custom }));
+        selections.value = scene.choices.map((item) => forward ? { ...item, custom: true, inputOffset: 0 } : item);
         const restored = forward ? scene.afterBases : scene.bases;
         for (let i = 0; i < 4; i++) bases[i] = { ...restored[i]! };
         return;
@@ -235,10 +236,13 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
           selectPreset(before, before, beforeBase, { ...bases[ch]! });
         return;
       }
-      // 预设自带静态余量；切换时保留用户额外压低的输入增益，绝不抬高它。
-      const patch = presetForInput(preset(id, intensity), session.params["input.gainDb"] ?? 0);
-      if (await applyPatch(patch, "听音预设", true, ch))
-        selectPreset(before, { id, intensity, custom: false }, beforeBase, { ...bases[ch]! });
+      // 内置配方按整体响度校准，不套用手动提升单个频段时的预衰减建议。
+      const baseline = (session.params["input.gainDb"] ?? 0) - before.inputOffset;
+      const patch = presetForInput(preset(id, intensity), baseline);
+      const receipt = await session.apply(patch, "听音预设");
+      bases[ch] = { ...session.params, ...receipt.effectiveValues };
+      const inputOffset = bases[ch]!["input.gainDb"]! - baseline;
+      selectPreset(before, { id, intensity, custom: false, inputOffset }, beforeBase, { ...bases[ch]! });
     });
   }
   function setEffect(id: EffectId, level: EffectLevel | 0) {
@@ -280,11 +284,11 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
         patch = preset("flat", 1);
       if (Object.keys(patch).every((key) => session.params[key] === patch[key])) {
         bases[ch] = { ...bases[ch]!, ...patch };
-        selectPreset(before, { id: "flat", intensity: 1, custom: false }, beforeBase, { ...bases[ch]! });
+        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, { ...bases[ch]! });
         return;
       }
       if (await applyPatch(patch, "还原内置", true, ch))
-        selectPreset(before, { id: "flat", intensity: 1, custom: false }, beforeBase, { ...bases[ch]! });
+        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, { ...bases[ch]! });
     });
   }
   function ask(patch?: Patch) {

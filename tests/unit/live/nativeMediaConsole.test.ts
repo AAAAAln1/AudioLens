@@ -260,7 +260,7 @@ it("同一参数事务实现音色、单项复位、原声旁路和预设", asyn
   expect(get("native-media").text()).toContain(m.original);
   await get("native-presets").get("select").setValue("pop");
   await flushPromises();
-  expect(state.params).toMatchObject({ bass: 1.5, speech: 2.5, bypass: 0, "input.gainDb": -4.2, "g10.1": 1.5 });
+  expect(state.params).toMatchObject({ bass: 0.8, speech: 1.2, bypass: 0, "input.gainDb": 0, "g10.1": 0.9 });
   expect(commands).toHaveBeenCalledTimes(4);
 });
 it("事件只触发回读，100 ms 轮询不推算，不接受回退的播放版本", async () => {

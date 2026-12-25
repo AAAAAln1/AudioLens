@@ -97,7 +97,22 @@ it("never raises a manually lowered input gain when applying a preset", async ()
   await quick("pop");
   const patch = ui.emitted("edit")![0]![0] as Patch;
   expect(patch["input.gainDb"] ?? -10).toBe(-10);
-  expect(patch).toMatchObject({ speech: 2.5, bass: 1.5 });
+  expect(patch).toMatchObject({ speech: 1.2, bass: 0.8 });
+});
+
+it.each([-10, 0, 2.5])("预设保留手调输入 %s dB，切出长听恢复基准，强度不叠加", async (gain) => {
+  const { ui, quick, click } = render(snapshot({ "input.gainDb": gain }));
+  await quick("electronic");
+  expect(ui.emitted("edit")![0]![0]).not.toHaveProperty(["input.gainDb"]);
+  await ui.setProps({ snapshot: snapshot({ ...preset("electronic", 1), "input.gainDb": gain }, 2) });
+  await quick("rest");
+  expect(ui.emitted("edit")![1]![0]).toMatchObject({ "input.gainDb": gain - 1.2 });
+  await ui.setProps({ snapshot: snapshot({ ...preset("rest", 1), "input.gainDb": gain - 1.2 }, 3) });
+  await click("强");
+  expect(ui.emitted("edit")![2]![0]).toMatchObject({ "input.gainDb": gain - 1.8 });
+  await ui.setProps({ snapshot: snapshot({ ...preset("rest", 1.5), "input.gainDb": gain - 1.8 }, 4) });
+  await quick("film");
+  expect(ui.emitted("edit")![3]![0]).toMatchObject({ "input.gainDb": gain });
 });
 
 it("keeps confirmed film edits as recoverable drafts across switching and restart without applying to a new output", async () => {
@@ -195,14 +210,14 @@ it("separates strengths and clears the draft only when the sound returns to the 
   expect(ui.emitted("edit")![0]![0]).toMatchObject({
     speech: strong.speech,
     auto: 0,
-    "input.gainDb": strong["input.gainDb"],
+    "g10.6": strong["g10.6"],
   });
   await ui.setProps({ snapshot: snapshot(strong, 3) });
   await click("标准");
   expect(ui.emitted("edit")![1]![0]).toMatchObject({
     speech: standard.speech,
     "g10.3": standard["g10.3"],
-    "input.gainDb": standard["input.gainDb"],
+    "g10.6": standard["g10.6"],
   });
   expect((ui.emitted("edit")![1]![0] as Patch).auto).toBeUndefined();
   await ui.setProps({ snapshot: snapshot(standard, 4) });

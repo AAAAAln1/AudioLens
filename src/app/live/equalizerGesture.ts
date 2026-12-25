@@ -62,8 +62,10 @@ export function equalizerGesture(port: Port) {
     const target = restoring ? start : position.value.value;
     if (!s || !sameTarget(confirmed, s) || !allowed(s, id, target)) return interrupt();
     if (flight) {
-      if (pending.value === flight.requestId && s.revision === confirmed.revision) return;
       const r = lastReceipt.value;
+      // 展示模式会先回写快照、下一微任务才清空 pending。等同一笔提交结束再核验回执。
+      if (pending.value === flight.requestId && (s.revision === confirmed.revision || r?.requestId === flight.requestId))
+        return;
       if (
         pending.value ||
         r?.requestId !== flight.requestId ||

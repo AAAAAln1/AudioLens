@@ -71,7 +71,7 @@
   scroll-margin-top: 84px;
 }
 .lv-body {
-  width: min(95%, 1344px);
+  width: 100%;
   margin: 0 auto 64px;
   max-width: 100%;
   display: grid;
@@ -521,9 +521,7 @@
 @media (max-width: 670px) {
   .lv-body {
     gap: 12px;
-    width: 100%;
-    padding-inline: 10px;
-    box-sizing: border-box;
+    padding-inline: 0;
   }
   .lv-body > .lv-top {
     margin-bottom: -12px;

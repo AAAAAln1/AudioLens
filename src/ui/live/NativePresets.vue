@@ -25,14 +25,14 @@ const props = defineProps<{ snapshot: NativeSnapshot; caps: Capabilities; disabl
 const emit = defineEmits<{ edit: [patch: Patch] }>();
 const t = n.preset;
 const locked = computed(() => props.disabled || props.snapshot.emergency);
-// 只用引擎已回读的参数点亮按键，额外的手动输入衰减不改变音色归属。
-const current = computed(() => choices.find(({ values }) => matches(props.snapshot.params, presetForInput(values, props.snapshot.params['input.gainDb']!))));
+// 输入增益由用户掌控，音色归属仅比较引擎回读的处理参数。
+const current = computed(() => choices.find(({ values }) => matches(props.snapshot.params, values, true)));
 const selected = computed(
   () => current.value ?? choices.find((entry) => entry.key === active.value) ?? choices.find((entry) => entry.key === "flat:1")!,
 );
 const bypassed = computed(() => props.snapshot.params.bypass === 1);
 const audibleId = computed(() => bypassed.value ? 'flat' : current.value?.id);
-const inputLimit = ref(0);
+const inputBaseline = ref(0);
 const book = shallowRef<PresetBook>();
 let store: ReturnType<typeof openBook> | undefined;
 const active = ref("");
@@ -67,7 +67,7 @@ function load() {
   book.value = store = undefined;
   pending = undefined;
   const gain = props.snapshot.params['input.gainDb'] ?? 0;
-  inputLimit.value = current.value?.values['input.gainDb'] === gain ? 0 : Math.min(0, gain);
+  inputBaseline.value = current.value?.values["input.gainDb"] === gain ? 0 : gain;
   failure.value = message.value = picked.value = name.value = json.value = "";
   active.value = current.value?.key ?? "custom";
   try {
@@ -140,7 +140,8 @@ watch(
       if (store && book.value?.last !== request.key) update((data) => { data.last = request.key; });
     } else if (!matches(next.params, before.params)) {
       if (next.params['input.gainDb'] !== before.params['input.gainDb']) {
-        inputLimit.value = Math.min(0, next.params['input.gainDb'] ?? 0);
+        inputBaseline.value = next.params["input.gainDb"] ?? 0;
+        if (matches(next.params, before.params, true)) return;
       }
       // 原声入口必须始终回到中性参数，从原声开始的调整归入自定义草稿。
       if (active.value === "flat:1") active.value = "custom";
@@ -158,7 +159,11 @@ function submit(key: string, target: Patch, builtin = false) {
   const { params, revision } = props.snapshot;
   failure.value = message.value = '';
   // 只有用户明确选择音效才退出原声对比。所有参数在同一音频块切换，不触碰静音和路由。
-  const values = presetForInput({ ...target, bypass: 0 }, inputLimit.value);
+  const recipe = choices.find((entry) => entry.key === key);
+  const useRecipe = builtin || (recipe && matches(target, recipe.values));
+  const values = useRecipe
+    ? presetForInput({ ...target, bypass: 0 }, inputBaseline.value)
+    : { ...target, bypass: 0, "input.gainDb": Math.min(0, target["input.gainDb"] ?? 0, inputBaseline.value) };
   const changes = Object.entries(values).filter(([id, value]) => params[id] !== value);
   if (!changes.length) {
     message.value = t.unchanged;

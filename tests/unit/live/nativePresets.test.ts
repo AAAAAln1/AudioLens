@@ -141,7 +141,7 @@ it("applies presets and strengths immediately in one batch and lights them only 
 });
 
 it("blocks whole batches on missing, unsupported, denied or out-of-range changes and emergency", async () => {
-  for (const override of [{ supported: false }, { authorization: "denied" as const }, { range: [0, 2] }]) {
+  for (const override of [{ supported: false }, { authorization: "denied" as const }, { range: [0, 1] }]) {
     const { ui, name } = render();
     await ui.setProps({ caps: { ...caps, speech: { ...caps.speech!, ...override } } });
     await name.setValue("pop");

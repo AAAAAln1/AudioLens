@@ -11,6 +11,7 @@ import NativeTakePanel from "./NativeTakePanel.vue";
 import { nativeTakeText as t } from "../i18n/catalog/nativeTake";
 import { nativeClient } from "../../app/live/nativeClient";
 import { quickAvailable } from "../../app/live/nativeQuick";
+import { showcaseAvailable } from "../../app/live/showcase";
 import { sourceInventory, type NativeRoute } from "../../app/live/nativeSources";
 import { prepareAudition, type Audition, type AuditionMode } from "../../app/live/systemEqualizer";
 import SystemSources from "./SystemSources.vue";
@@ -32,6 +33,7 @@ import "./live.css";
 defineProps<{ handoff?: (file: File) => Promise<void> }>();
 const emit = defineEmits<{ web: []; back: [] }>();
 const gui = quickAvailable();
+const showcase = showcaseAvailable();
 const { sources, loading, sourceError, loadSources, cancelSources } = sourceInventory();
 const native = ref(gui),
   root = ref<HTMLElement>();
@@ -145,13 +147,16 @@ const offline = computed(
 const recording = computed(
   () => !!recordPending.value || (!!s.value && !["off", "recoverable"].includes(s.value.recording)),
 );
-const locked = computed(
-  () =>
+const locked = computed(() => {
+  // 展示模式没有真实会话，不锁定返回与界面按钮。
+  if (showcase) return false;
+  return (
     importing.value ||
     recording.value ||
     !!mediaPending.value ||
-    (gui ? !offline.value : (monitorSeen.value || mediaSeen.value) && !confirmed.value),
-);
+    (gui ? !offline.value : (monitorSeen.value || mediaSeen.value) && !confirmed.value)
+  );
+});
 // 断开控制不会停止宿主。文件选择器尚未返回时同样保护工作室交接。
 watch(
   mediaPending,
@@ -366,6 +371,9 @@ onBeforeUnmount(() => {
             <PixelIcon name="mute" />{{ s?.emergency ? n.muted : muting ? n.muting : l.panic }}
           </button>
         </template>
+        <p v-if="showcase" class="lv-note" role="status" data-testid="native-showcase-note">
+          本机版界面预览：当前为演示数据，无法接管系统声音；完整体验请在 Windows 本机运行 AudioLens.exe。
+        </p>
         <p v-if="!s">{{ gui ? "用原来的耳机调电脑声音，或直接试听样片。" : native ? n.scope : n.choice }}</p>
         <template v-else>
           <p class="lv-hero__promise">戴上原来的耳机，边听边调，随时切回原声。</p>
@@ -625,7 +633,7 @@ onBeforeUnmount(() => {
                   :diagnostics="diagnostics"
                   :editable="editable"
                   :edit="edit"
-                  :pending="pending"
+                  :gesture="gesture"
                   :quick="quick"
                 />
               </div>
@@ -692,7 +700,7 @@ onBeforeUnmount(() => {
             :diagnostics="diagnostics"
             :editable="editable"
             :edit="edit"
-            :pending="pending"
+            :gesture="gesture"
             :quick="quick"
           />
         </template>

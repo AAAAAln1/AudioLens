@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import { createHash } from "node:crypto";
 import lock from "../../../config/live-dsp.json";
 import { prepare, LiveKernel } from "../../../src/core/live/kernel";
+import { integratedLufs } from "../../../src/core/dsp/loudness";
 import { Mixer, bufferPacket } from "../../../src/core/live/mix";
 import { capture, MIX_WORDS } from "../../../src/core/live/snapshot";
 import { defaults, convert, preset, listening, checked, graphic, response } from "../../../src/core/live/parameters";
@@ -94,6 +95,40 @@ describe("共享内核与数字总线", () => {
     expect(p["g10.5"]).toBe(6);
     expect(response(graphic(p, 48000), 1000, 48000)).toBeCloseTo(6, 5);
     expect(convert(defaults(), 44100).max).toBe(0);
+  });
+  it.each([0.04, 0.1])("预设通过生产内核后保持宽带响度，只有长听轻降，输入系数 %s", (scale) => {
+    const rate = 48000;
+    // 固定种子的倍频程噪声，同时覆盖低频、语音和高频，用同一段 PCM 复测各档。
+    let seed = 42;
+    const octaves = new Float64Array(10);
+    const pcm = Float32Array.from({ length: rate }, (_, i) => {
+      const octave = Math.min(9, 31 - Math.clz32((i + 1) & -(i + 1)));
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      octaves[octave] = seed / 2147483648 - 1;
+      return octaves.reduce((sum, v) => sum + v, 0) * scale;
+    });
+    function render(id: string, strength: number) {
+      const mix = new Mixer(wasm, rate);
+      mix.mask = 1;
+      const patch = preset(id, strength);
+      if (id !== "rest") expect(patch["input.gainDb"]).toBe(0);
+      expect(mix.set(0, prepare({ ...defaults(), ...patch }, rate))).toBe(true);
+      const channels = [new Float32Array(rate), new Float32Array(rate)];
+      for (let start = 0; start < rate; start += 480) {
+        const signal = pcm.subarray(start, start + 480);
+        if (!mix.process([[signal, signal]], signal.length)) throw Error("音频处理失败");
+        channels.forEach((out, c) => out.set(mix.buses[0]!.planes[c + 4]!.subarray(0, signal.length), start));
+      }
+      return integratedLufs(channels, rate);
+    }
+    const reference = render("flat", 1);
+    for (const id of Object.keys(listening).filter((name) => name !== "flat")) {
+      for (const strength of [0.5, 1, 1.5]) {
+        const delta = render(id, strength) - reference;
+        expect(delta, `${id}/${strength}`).toBeGreaterThanOrEqual(id === "rest" ? -3 : -0.1);
+        expect(delta, `${id}/${strength}`).toBeLessThan(id === "rest" ? 0 : 3);
+      }
+    }
   });
   it("预设强度产生不同合法参数，保留用户静音与路由", () => {
     for (const id of Object.keys(listening)) {

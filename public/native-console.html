@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>AudioLens Live · 本机版实时调音台（界面展示）</title>
+    <style>
+      :root {
+        --ink: #0a0d1c;
+        --panel: #12162b;
+        --panel-2: #171c36;
+        --line: #2a3058;
+        --text: #eef1ff;
+        --muted: #9aa3c7;
+        --lime: #d7ff3e;
+        --cyan: #63f2e0;
+        --violet: #8b7bff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        min-height: 100vh;
+        background:
+          radial-gradient(1100px 520px at 85% -10%, rgba(139, 123, 255, 0.22), transparent 60%),
+          radial-gradient(900px 480px at 5% 0%, rgba(99, 242, 224, 0.12), transparent 55%),
+          var(--ink);
+        color: var(--text);
+        font-family:
+          "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.6;
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 28px 20px 56px;
+      }
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 26px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        font-size: 20px;
+      }
+      .brand i {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--lime), var(--cyan));
+        color: #0a0d1c;
+        font-style: normal;
+        font-size: 16px;
+        font-weight: 900;
+      }
+      .tag {
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--lime);
+        background: rgba(215, 255, 62, 0.12);
+        border: 1px solid rgba(215, 255, 62, 0.35);
+      }
+      .tag--violet {
+        color: #cfc7ff;
+        background: rgba(139, 123, 255, 0.14);
+        border-color: rgba(139, 123, 255, 0.4);
+      }
+      .back {
+        margin-left: auto;
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 14px;
+        border: 1px solid var(--line);
+        padding: 7px 14px;
+        border-radius: 999px;
+        transition: color 120ms ease, border-color 120ms ease;
+      }
+      .back:hover {
+        color: var(--text);
+        border-color: var(--cyan);
+      }
+      .hero {
+        display: grid;
+        gap: 12px;
+        margin-bottom: 22px;
+      }
+      .hero h1 {
+        margin: 0;
+        font-size: clamp(30px, 5vw, 52px);
+        line-height: 1.12;
+        letter-spacing: 0.5px;
+        background: linear-gradient(90deg, #ffffff 0%, var(--cyan) 55%, var(--lime) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .hero p {
+        margin: 0;
+        max-width: 860px;
+        color: var(--muted);
+        font-size: 15px;
+      }
+      .notice {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgba(215, 255, 62, 0.08);
+        border: 1px solid rgba(215, 255, 62, 0.28);
+        color: #e9f7c9;
+        font-size: 14px;
+        margin-bottom: 24px;
+      }
+      .notice b {
+        color: var(--lime);
+      }
+      .gallery {
+        position: relative;
+      }
+      .shot-input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      }
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .tabs label {
+        cursor: pointer;
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--muted);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        transition: all 120ms ease;
+        user-select: none;
+      }
+      .tabs label:hover {
+        color: var(--text);
+        border-color: var(--cyan);
+      }
+      #shot1:checked ~ .tabs label[for="shot1"],
+      #shot2:checked ~ .tabs label[for="shot2"],
+      #shot3:checked ~ .tabs label[for="shot3"] {
+        color: #0a0d1c;
+        background: linear-gradient(135deg, var(--lime), var(--cyan));
+        border-color: transparent;
+      }
+      .shots {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      }
+      .shot {
+        display: none;
+        margin: 0;
+      }
+      #shot1:checked ~ .shots #fig1,
+      #shot2:checked ~ .shots #fig2,
+      #shot3:checked ~ .shots #fig3 {
+        display: block;
+      }
+      .shot img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .shot figcaption {
+        padding: 12px 18px;
+        font-size: 13px;
+        color: var(--muted);
+        border-top: 1px solid var(--line);
+        background: var(--panel-2);
+      }
+      .shot figcaption b {
+        color: var(--text);
+      }
+      .section-title {
+        margin: 38px 0 14px;
+        font-size: 20px;
+        letter-spacing: 0.4px;
+      }
+      .section-title span {
+        color: var(--lime);
+        margin-right: 8px;
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+        font-size: 14px;
+      }
+      .features {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .feature {
+        padding: 16px 18px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+      }
+      .feature h3 {
+        margin: 0 0 6px;
+        font-size: 15px;
+      }
+      .feature p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .feature em {
+        display: inline-block;
+        font-style: normal;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 0.4px;
+        margin-bottom: 8px;
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 18px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      footer a {
+        color: var(--cyan);
+        text-decoration: none;
+      }
+      footer a:hover {
+        text-decoration: underline;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <span class="brand"><i>♪</i>AudioLens <span class="tag">LIVE</span></span>
+        <span class="tag tag--violet">本机版界面展示 · 静态页面</span>
+        <a class="back" href="./">返回网页版 AudioLens</a>
+      </header>
+
+      <section class="hero">
+        <h1>实时调音台 · 本机版</h1>
+        <p>
+          下面的界面来自 Windows 本机版 AudioLens（原生引擎 + 本机服务），覆盖系统声音实时接管、设备路由、实时均衡与录音回放。
+          本页只做静态展示，没有任何可操作功能；如需实际使用，请在 Windows 本机运行 AudioLens.exe。
+        </p>
+      </section>
+
+      <div class="notice">
+        <span>ⓘ</span>
+        <span>
+          <b>为什么这里是静态的？</b>
+          本机版的功能由 Windows 原生服务提供（声卡枚举、VB-CABLE 回环、Media Foundation 解码、原生 Rust DSP、录音落盘），
+          浏览器公开网页无法访问这些本机能力，因此这里只展示真实界面截图，不在网页上模拟可操作状态。
+        </span>
+      </div>
+
+      <section class="gallery" aria-label="本机版实时调音台界面截图">
+        <input class="shot-input" type="radio" name="shot" id="shot1" checked />
+        <input class="shot-input" type="radio" name="shot" id="shot2" />
+        <input class="shot-input" type="radio" name="shot" id="shot3" />
+        <div class="tabs" role="tablist" aria-label="界面截图切换">
+          <label for="shot1">01 主调音台</label>
+          <label for="shot2">02 进阶调音</label>
+          <label for="shot3">03 噪声场景</label>
+        </div>
+        <div class="shots">
+          <figure class="shot" id="fig1">
+            <img
+              src="./showcase/06-live-console.png"
+              width="1024"
+              height="575"
+              alt="AudioLens Live 本机版主调音台：左侧预设与音源，中部十段均衡与实时曲线，右侧调音助手"
+            />
+            <figcaption>
+              <b>主调音台</b>：左侧听音预设与音源选择，中部十段均衡、实时参数与响度曲线，右侧调音助手和试听反馈。
+            </figcaption>
+          </figure>
+          <figure class="shot" id="fig2">
+            <img
+              src="./showcase/07-live-advanced.png"
+              width="1024"
+              height="575"
+              alt="AudioLens Live 本机版进阶调音：31 段均衡与参数精细控制"
+            />
+            <figcaption>
+              <b>进阶调音</b>：31 段均衡与参数精细控制，逐段调节并保留实时曲线反馈。
+            </figcaption>
+          </figure>
+          <figure class="shot" id="fig3">
+            <img
+              src="./showcase/08-live-noise.png"
+              width="1024"
+              height="575"
+              alt="AudioLens Live 本机版噪声场景：一键降噪与声场处理"
+            />
+            <figcaption>
+              <b>噪声场景</b>：面向噪声环境的快速处理，保留原声对比与实时监听。
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <h2 class="section-title"><span>01</span>本机版能力一览</h2>
+      <section class="features">
+        <article class="feature">
+          <em>系统声音接管</em>
+          <h3>电脑实时调音</h3>
+          <p>通过本机原生服务接管 Windows 播放链路，配合 VB-CABLE 回环到耳机，实时听到调音结果。</p>
+        </article>
+        <article class="feature">
+          <em>设备与路由</em>
+          <h3>输入输出自由选择</h3>
+          <p>枚举本机输入/输出设备，选择麦克风、播放设备或其他音源，支持只分析不试听。</p>
+        </article>
+        <article class="feature">
+          <em>原生解码</em>
+          <h3>Media Foundation 媒体读取</h3>
+          <p>本机版使用原生媒体解码与预读，播放本地文件或宣传片时无需浏览器编解码限制。</p>
+        </article>
+        <article class="feature">
+          <em>原生 DSP</em>
+          <h3>Rust 实时处理引擎</h3>
+          <p>共享 Rust DSP 内核，四路输入、均衡、动态与空间处理，低延迟实时生效。</p>
+        </article>
+        <article class="feature">
+          <em>录音与回放</em>
+          <h3>录制后对比与精修</h3>
+          <p>本机录制落盘，可回放、分轨试听，并衔接 Studio 工作台继续精修。</p>
+        </article>
+        <article class="feature">
+          <em>本机助手</em>
+          <h3>说人话调音</h3>
+          <p>右侧调音助手结合当前参数给出可审批的调整建议，试听确认后再保留。</p>
+        </article>
+      </section>
+
+      <footer>
+        <span>AudioLens · 声镜 —— 本机版界面静态展示页（截图取自 Windows 本机版 AudioLens.exe）</span>
+        <a href="./">返回网页版体验样片与诊断 →</a>
+      </footer>
+    </div>
+  </body>
+</html>
