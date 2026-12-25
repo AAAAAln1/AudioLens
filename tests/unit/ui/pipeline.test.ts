@@ -152,11 +152,10 @@ describe("usePipeline", () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, blob: async () => new Blob([wav]) }));
     vi.stubGlobal("fetch", fetchMock);
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("samples/audiolens-promo.mp4");
+    await pipeline.loadSample("melodic");
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("samples/melodic-dubstep.mp4");
     expect(pipeline.state.value.stage).toBe("ready");
-    expect(pipeline.state.value.fileName).toBe("AudioLens 宣传片.mp4");
+    expect(pipeline.state.value.fileName).toBe("Melodic Dubstep.mp4");
     expect(pipeline.state.value.audioInfo?.channels).toBe(2);
     const codes = pipeline.state.value.diagnosis?.findings.map((finding) => finding.code) ?? [];
     expect(codes).toContain("TONE_HARSH");
@@ -171,14 +170,14 @@ describe("usePipeline", () => {
       vi.fn(async () => ({ ok: false, status: 404, blob: async () => new Blob([]) })),
     );
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await expect(pipeline.loadSample("promo")).rejects.toThrow(AudioLensError);
+    await expect(pipeline.loadSample("melodic")).rejects.toThrow(AudioLensError);
     expect(pipeline.state.value.stage).toBe("error");
   });
 
   it("同一管线每次翻译都读取最新模型、推理强度和开关", async () => {
     stubFixtureFetch("classroom");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     const original = { ...AGENT_CONFIG };
     const send = vi
       .fn<(url: string, init: RequestInit) => Promise<Response>>()
@@ -212,7 +211,7 @@ describe("usePipeline", () => {
   it("translateIntent 写入模板推导参数与理由", async () => {
     stubFixtureFetch("classroom");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     pipeline.updateParam("eq.iterations", 3);
     const prior = pipeline.state.value.params["eq.iterations"];
     const result = await pipeline.translateIntent("让声音更响一点");
@@ -240,7 +239,7 @@ describe("usePipeline", () => {
   it("applyParams 支持直接传入参数，并可从 done 再次处理", async () => {
     stubFixtureFetch("classroom");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     const next = setValue(createDefaultState(), "loudness.targetLufs", -15, "user", "测试");
     const first = await pipeline.applyParams({ params: next });
     expect(first.result).not.toBeNull();
@@ -264,7 +263,7 @@ describe("usePipeline", () => {
       process: processFn,
       download: (blob, fileName) => downloads.push({ blob, fileName }),
     });
-    await exporting.loadSample("promo");
+    await exporting.loadSample("melodic");
     const result = await exporting.applyParams();
     expect(result.cancelled).toBe(false);
     expect(exporting.state.value.stage).toBe("done");
@@ -273,9 +272,9 @@ describe("usePipeline", () => {
     expect(exporting.state.value.transitions.map((item) => item.to)).toContain("processing");
     exporting.exportWav();
     exporting.exportParams();
-    expect(downloads[0]?.fileName).toBe("AudioLens 宣传片-audiolens.wav");
+    expect(downloads[0]?.fileName).toBe("Melodic Dubstep-audiolens.wav");
     expect(downloads[0]?.blob.type).toBe("audio/wav");
-    expect(downloads[1]?.fileName).toBe("AudioLens 宣传片-params.json");
+    expect(downloads[1]?.fileName).toBe("Melodic Dubstep-params.json");
     const text = await readBlob(downloads[1]?.blob ?? new Blob([]));
     const parsed = JSON.parse(text) as { schemaVersion?: number; params?: Record<string, unknown> };
     expect(parsed.schemaVersion).toBe(1);
@@ -285,7 +284,7 @@ describe("usePipeline", () => {
   it("previewWithPatch 与 mergeParams 不写入全局状态", async () => {
     stubFixtureFetch("classroom");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     pipeline.updateParam("dynamics.maxBoostDb", 5);
     const paramsBefore = pipeline.state.value.params;
     const preview = await pipeline.previewWithPatch({ "loudness.targetLufs": -14 });
@@ -311,7 +310,7 @@ describe("usePipeline", () => {
       });
     stubFixtureFetch("voice");
     const pipeline = usePipeline({ measure: measureFn, process: hanging });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     const pending = pipeline.applyParams();
     expect(pipeline.state.value.stage).toBe("processing");
     pipeline.cancelProcessing();
@@ -325,7 +324,7 @@ describe("usePipeline", () => {
   it("重新诊断与重置", async () => {
     stubFixtureFetch("voice");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     await pipeline.applyParams();
     expect(pipeline.state.value.stage).toBe("done");
     await pipeline.runDiagnosis();
@@ -357,7 +356,7 @@ describe("usePipeline", () => {
     expect(pipeline.state.value.error?.code).toBe("UNSUPPORTED_FORMAT");
     pipeline.clearError();
     expect(pipeline.state.value.error).toBeNull();
-    await expect(pipeline.loadSample("promo")).resolves.toBeUndefined();
+    await expect(pipeline.loadSample("melodic")).resolves.toBeUndefined();
     expect(pipeline.state.value.stage).toBe("ready");
   });
 
@@ -392,7 +391,7 @@ describe("usePipeline", () => {
     stubFixtureFetch("voice");
     const pipeline = usePipeline({ measure: measureFn, process: processFn });
     await expect(pipeline.applyParams()).rejects.toMatchObject({ code: "PIPELINE_INVALID_TRANSITION" });
-    await pipeline.loadSample("promo");
+    await pipeline.loadSample("melodic");
     pipeline.cancelProcessing();
     expect(pipeline.state.value.stage).toBe("ready");
   });

@@ -1,7 +1,7 @@
 /**
  * 分块压缩阶段：多段压缩与向上压缩（含前瞻与立体声联动）。
  */
-import { highPass, lowPass, type BiquadCoefficients } from "../../dsp/biquad";
+import type { BiquadCoefficients } from "../../dsp/biquad";
 import {
   createStageState,
   readStageData,
@@ -10,7 +10,7 @@ import {
   type StageEmit,
   type StageState,
 } from "../chunked";
-import type { DynamicsSettings } from "../dynamics";
+import { bandFilters, type DynamicsSettings } from "../dynamics";
 import {
   concat,
   readChannels,
@@ -264,36 +264,4 @@ export class CompressorStage implements ChunkStage {
       }
     }
   }
-}
-
-/**
- * 生成频段滤波级联。
- *
- * @param sampleRate 采样率
- * @param settings 设置
- * @param bandIndex 频段
- * @returns 系数
- */
-function bandFilters(sampleRate: number, settings: DynamicsSettings, bandIndex: number): BiquadCoefficients[] {
-  const first = settings.crossoverHz[0] ?? 200;
-  const second = settings.crossoverHz[1] ?? 2000;
-  const third = settings.crossoverHz[2] ?? 8000;
-  const low = (frequency: number): BiquadCoefficients[] => [
-    lowPass(sampleRate, frequency, 0.7071),
-    lowPass(sampleRate, frequency, 0.7071),
-  ];
-  const high = (frequency: number): BiquadCoefficients[] => [
-    highPass(sampleRate, frequency, 0.7071),
-    highPass(sampleRate, frequency, 0.7071),
-  ];
-  if (bandIndex === 0) {
-    return low(first);
-  }
-  if (bandIndex === 1) {
-    return [...high(first), ...low(second)];
-  }
-  if (bandIndex === 2) {
-    return [...high(second), ...low(third)];
-  }
-  return high(third);
 }

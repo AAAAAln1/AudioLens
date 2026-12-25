@@ -160,11 +160,11 @@ function remove() {
           </button>
         </div>
         <template #nav>
-          <nav class="lv-topnav" aria-label="调音台分区">
-            <a class="is-on" href="#lv-tuning" @click.prevent="jump('.lv-tuning-panel')"><b>01</b>主舞台</a>
-            <a href="#lv-pro" @click.prevent="jump('.lv-professional')"><b>02</b>进阶</a>
-            <a href="#lv-agent" @click.prevent="jump('.lv-agent')"><b>03</b>助手</a>
-            <a href="#lv-takes" @click.prevent="jump('.lv-takes')"><b>04</b>录音</a>
+          <nav class="lv-topnav" :aria-label="l.navigation.label">
+            <a class="is-on" href="#lv-tuning" @click.prevent="jump('.lv-tuning-panel')"><b>01</b>{{ l.navigation.stage }}</a>
+            <a href="#lv-pro" @click.prevent="jump('.lv-professional')"><b>02</b>{{ l.navigation.advanced }}</a>
+            <a href="#lv-agent" @click.prevent="jump('.lv-agent')"><b>03</b>{{ l.navigation.assistant }}</a>
+            <a href="#lv-takes" @click.prevent="jump('.lv-takes')"><b>04</b>{{ l.navigation.recording }}</a>
             <a href="./native-console.html" target="_blank" rel="noopener" data-testid="native-showcase-link">{{
               l.nativeShowcase
             }}</a>
@@ -178,7 +178,7 @@ function remove() {
       <div class="lv-signal-strip">
         <span><i class="lv-dot" :class="{ 'lv-dot--green': s.current }" />{{ s.current ? l.ready : l.off }}</span>
         <span data-testid="live-source"
-          ><PixelIcon name="note" />{{ s.current?.name ?? "选择样片或本地文件开始" }}</span
+          ><PixelIcon name="note" />{{ s.current?.name ?? l.navigation.welcome }}</span
         >
         <span><PixelIcon name="headphones" />{{ endpoint }} · {{ s.listening < 0 ? l.safe : l.phone }}</span>
         <output v-if="s.graph" data-testid="live-revision"
@@ -382,12 +382,12 @@ function remove() {
           <button @click="approve">{{ l.apply }}</button><button @click="reject">{{ l.reject }}</button>
         </div>
         <div class="lv-line lv-prompts">
-          <button v-for="q in ['歌声靠前一点，低音别动', '再轻一半', '空间感收一点']" :key="q" @click="query = q">
+          <button v-for="q in l.conversation.examples" :key="q" @click="query = q">
             {{ q }}
           </button>
         </div>
         <details>
-          <summary>自动调节与授权</summary>
+          <summary>{{ l.conversation.permissions }}</summary>
           <AutoAdjust :session="s" :visible="visible" :disabled="busy" />
         </details>
         <details>
@@ -453,8 +453,8 @@ function remove() {
       </section>
       <footer class="lv-footer">
         <p>
-          <strong>黑猫在日出天台值班</strong>
-          <span>随时切回原声。</span>
+          <strong>{{ l.navigation.footer }}</strong>
+          <span>{{ l.navigation.restore }}</span>
         </p>
       </footer>
     </div>

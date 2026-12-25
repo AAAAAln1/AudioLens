@@ -78,9 +78,9 @@ test("ui-flow: 三栏工作台主流程可完成", async ({ page }) => {
   await expect(page.getByRole("button", { name: "导入音频或视频", exact: true })).toBeVisible();
 });
 
-test("ui-flow: 预制 AudioLens 宣传片 样片可从静态资源加载并诊断", async ({ page }) => {
+test("ui-flow: 预制 Melodic Dubstep 样片可从静态资源加载并诊断", async ({ page }) => {
   await loadSampleAndDiagnose(page);
-  await expect(page.getByText("AudioLens 宣传片.mp4").first()).toBeVisible();
+  await expect(page.getByText("Melodic Dubstep.mp4").first()).toBeVisible();
   await expect(page.getByTestId("video-track")).toContainText("852×480");
   await expect(page.locator(".metric-table__table tbody tr")).toHaveCount(7);
   await page.getByTestId("demo-assistant").click();

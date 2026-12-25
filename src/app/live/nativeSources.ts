@@ -2,7 +2,7 @@ import { ref, shallowRef } from "vue";
 import { errors, type Device } from "../../core/live/protocol";
 import type { NativeSnapshot } from "./nativeProtocol";
 import { quickAvailable } from "./nativeQuick";
-import { showcaseAvailable, showcaseDevices } from "./showcase";
+import { webPreviewAvailable, webPreviewDevices } from "./webPreview";
 
 export type NativeRoute =
   | { kind: "monitor"; inputId: string; outputId: string }
@@ -66,6 +66,33 @@ export function matchesRoute(s: NativeSnapshot, route?: NativeRoute) {
   );
 }
 
+export function canEditRoute(s: NativeSnapshot | undefined, pending: string, stopping: boolean) {
+  return (
+    !!s &&
+    ["ready", "running"].includes(s.state) &&
+    !pending &&
+    !stopping &&
+    !s.emergency &&
+    (s.mode !== "apo" || (s.apo?.attached === true && s.apo.emergencyLatched === false))
+  );
+}
+
+// 接管期间允许宿主切换输出，输入和麦克风配置必须与原路由一致。
+export function updateTakeoverRoute(s: NativeSnapshot, route?: NativeRoute): NativeRoute {
+  if (
+    route?.kind !== "loopback" ||
+    route.takeover !== true ||
+    s.mode !== "loopback" ||
+    s.takeover !== true ||
+    s.inputId !== route.inputId ||
+    s.micId !== route.micId ||
+    s.micGainDb !== route.micGainDb ||
+    s.outputSuppressed !== false
+  )
+    throw Error("REVISION_CONFLICT");
+  return { ...route, outputId: s.outputId };
+}
+
 export function validSystem(s: NativeSnapshot) {
   if (s.mode !== "loopback")
     return [s.micId, s.micGainDb, s.outputSuppressed, s.takeover].every((v) => v === undefined);
@@ -111,9 +138,9 @@ function validList(list: unknown): list is NativeDevice[] {
 
 // 设备名称只保存在当前页面。授权期间的 /devices 为匿名数据，用同一 ID 关联显示名称。
 export function sourceInventory() {
-  if (showcaseAvailable()) {
+  if (webPreviewAvailable()) {
     return {
-      sources: shallowRef<NativeDevice[]>(showcaseDevices()),
+      sources: shallowRef<NativeDevice[]>(webPreviewDevices()),
       loading: ref(false),
       sourceError: ref<keyof typeof errors | "NETWORK" | "">(""),
       loadSources: async () => undefined,

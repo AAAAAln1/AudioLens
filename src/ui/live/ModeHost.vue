@@ -15,7 +15,7 @@ import {
 import Studio from "../../App.vue";
 import { nativeAvailable } from "../../app/live/nativeGate";
 import { quickAvailable } from "../../app/live/nativeQuick";
-import { showcaseAvailable } from "../../app/live/showcase";
+import { webPreviewAvailable } from "../../app/live/webPreview";
 import { liveText as l } from "../i18n/catalog/live";
 import ModeTransition from "./ModeTransition.vue";
 import "./mode-host.css";
@@ -41,7 +41,7 @@ const studio = ref<InstanceType<typeof Studio>>();
 const studioPane = ref<HTMLElement | null>(null);
 const livePane = ref<ComponentPublicInstance | null>(null);
 const nativePane = ref<ComponentPublicInstance | null>(null);
-const live = ref(quickAvailable() && !showcaseAvailable()),
+const live = ref(quickAvailable() && !webPreviewAvailable()),
   selecting = ref(live.value),
   loaded = ref(false);
 const announcement = ref("");
@@ -168,7 +168,7 @@ function enterLive() {
   timelines.studio = mergeTimeline(timelines.studio, pauseTimeline(studioPane.value));
   studio.value?.pause();
   live.value = true;
-  selecting.value = nativeAvailable() || showcaseAvailable();
+  selecting.value = nativeAvailable() || webPreviewAvailable();
   loaded.value = !selecting.value;
   announcement.value = l.modeStatus.live;
   void nextTick(() => {

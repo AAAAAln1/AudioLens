@@ -45,6 +45,7 @@ import type { nativeClient } from "../../app/live/nativeClient";
 import type { equalizerGesture } from "../../app/live/equalizerGesture";
 import type { Device } from "../../core/live/protocol";
 import { dictionary, defaults } from "../../core/live/parameters";
+import { nativeAdvancedText as ui } from "../i18n/catalog/nativeControls";
 import { liveText as l } from "../i18n/catalog/live";
 import OutputDiagnostics from "./OutputDiagnostics.vue";
 import ModelAssist from "./ModelAssist.vue";
@@ -78,15 +79,7 @@ const rows = computed(() =>
       ))
     : [],
 );
-const shortTitles = ["输入与总音量", "曲线均衡", "均衡细调", "杂音处理", "音量更稳", "左右与送出"];
-const hints = [
-  "电脑声音进来的大小，以及耳机里的总音量",
-  "十段或三十一段，直接拖出喜欢的曲线",
-  "八个能细调的频段，按听感调整宽度",
-  "切掉低频杂音，压住背景嘶声和刺耳齿音",
-  "稳住忽大忽小的音量，减少突然的响声",
-  "左右位置、静音，以及送去耳机和录音的音量",
-];
+const { shortTitles, hints } = ui;
 const letters = ["1", "2", "3", "4", "5", "6"];
 const base = defaults();
 const cards = computed(() =>
@@ -133,12 +126,12 @@ function pick(index: number) {
       <header class="lv-levels__head">
         <span class="lv-levels__badge" aria-hidden="true">02</span>
         <span class="lv-levels__heading">
-          <strong>进阶调音</strong>
+          <strong>{{ ui.title }}</strong>
         </span>
         <span class="lv-levels__pips" aria-hidden="true">
           <i v-for="card in cards" :key="card.index" :class="{ on: card.changed }"></i>
         </span>
-        <span class="lv-levels__meta">{{ changedCount }} / {{ cards.length }} 已调整</span>
+        <span class="lv-levels__meta">{{ changedCount }} / {{ cards.length }} {{ ui.changed }}</span>
         <button
           type="button"
           class="lv-levels__diag"
@@ -146,7 +139,7 @@ function pick(index: number) {
           aria-controls="lv-level-detail"
           @click="pick(0)"
         >
-          {{ active === 0 ? "收起设备详情" : "设备与诊断" }}
+          {{ active === 0 ? ui.hideDevices : ui.devices }}
         </button>
       </header>
       <!-- 保留日出天台的像素天际线。 -->
@@ -178,14 +171,14 @@ function pick(index: number) {
       tabindex="-1"
       class="lv-level-detail"
       :style="{ '--tone': active === 0 ? 'var(--lv-cyan)' : 'var(--lv-lime)' }"
-      :aria-label="active === 0 ? '设备与诊断' : (current?.fullTitle ?? '')"
+      :aria-label="active === 0 ? ui.devices : (current?.fullTitle ?? '')"
       @keydown.esc="pick(-1)"
     >
       <header class="lv-level-detail__head">
         <span class="lv-level__no" aria-hidden="true">{{ active === 0 ? "00" : letters[active - 1] }}</span>
         <span class="lv-level-detail__title">
-          <strong>{{ active === 0 ? "设备与诊断" : current?.fullTitle }}</strong>
-          <small v-if="active === 0">当前输出与本机设备</small>
+          <strong>{{ active === 0 ? ui.devices : current?.fullTitle }}</strong>
+          <small v-if="active === 0">{{ ui.output }}</small>
         </span>
         <span v-if="active > 0" class="lv-level-detail__track" aria-hidden="true">
           <i v-for="card in cards" :key="card.index" :class="{ on: active === card.index + 1, done: card.changed }">{{
@@ -193,10 +186,10 @@ function pick(index: number) {
           }}</i>
         </span>
         <span v-if="active > 0" class="lv-level-detail__nav">
-          <button type="button" :disabled="active <= 1" @click="pick(active - 1)">上一组</button>
-          <button type="button" :disabled="active >= cards.length" @click="pick(active + 1)">下一组</button>
+          <button type="button" :disabled="active <= 1" @click="pick(active - 1)">{{ ui.previous }}</button>
+          <button type="button" :disabled="active >= cards.length" @click="pick(active + 1)">{{ ui.next }}</button>
         </span>
-        <button type="button" class="lv-level-detail__close" @click="pick(-1)">收起</button>
+        <button type="button" class="lv-level-detail__close" @click="pick(-1)">{{ ui.collapse }}</button>
       </header>
       <div v-if="active === 0" class="lv-level__panel">
         <div class="lv-detail-grid">
@@ -228,7 +221,7 @@ function pick(index: number) {
               :aria-expanded="showDiagnostics"
               @click="showDiagnostics = !showDiagnostics"
             >
-              {{ showDiagnostics ? "收起检查" : l.noSound }}
+              {{ showDiagnostics ? ui.hideChecks : l.noSound }}
             </button>
             <OutputDiagnostics
               v-if="showDiagnostics && diagnostics"
@@ -257,7 +250,7 @@ function pick(index: number) {
         <aside class="lv-level__brief">
           <p>{{ current.detailHint }}</p>
           <span class="lv-level__tag" :class="{ 'is-changed': current.changed }">
-            {{ current.changed ? "✓ 已调整" : `${current.ids.length} 项可调` }}
+            {{ current.changed ? `✓ ${ui.changed}` : ui.adjustable(current.ids.length) }}
           </span>
         </aside>
         <div class="lv-level__controls">

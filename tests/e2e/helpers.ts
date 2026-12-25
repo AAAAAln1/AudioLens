@@ -8,7 +8,7 @@ import { expect, type Page } from "@playwright/test";
 export const APP_TITLE = "声镜 · 音频听诊台";
 
 /** 预制样片按钮文案。 */
-export const SAMPLE_LABEL = "AudioLens 宣传片";
+export const SAMPLE_LABEL = "Melodic Dubstep";
 
 /** 打开应用选项。 */
 export interface OpenAppOptions {

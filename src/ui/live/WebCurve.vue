@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from "vue";
 import { centers, filters, frequencies, layoutOf, maxHz, response, type Patch } from "../../core/live/parameters";
 import type { CurveGesture } from "../../app/live/webGesture";
+import { tuningControlsText as tc } from "../i18n/catalog/tuningControls";
 import { liveText as l } from "../i18n/catalog/live";
 import { webText as w } from "./webText";
 
@@ -149,8 +150,8 @@ onBeforeUnmount(() => {
       <strong v-if="active"
         >{{ active.hz }} Hz <b>{{ gain(active.id) > 0 ? "+" : "" }}{{ gain(active.id).toFixed(1) }} dB</b></strong
       >
-      <strong v-else-if="ready" :title="l.headroom">峰值 {{ curve.peak.toFixed(2) }} dB</strong>
-      <strong v-else>未激活</strong>
+      <strong v-else-if="ready" :title="l.headroom">{{ tc.peak }} {{ curve.peak.toFixed(2) }} dB</strong>
+      <strong v-else>{{ tc.inactive }}</strong>
     </div>
     <div class="web-curve__screen">
       <div v-if="ready" class="web-curve__plot">
@@ -233,9 +234,9 @@ onBeforeUnmount(() => {
       <div v-else class="web-curve__idle" aria-hidden="true">
         <i v-for="hz in centers[10]" :key="hz" class="web-curve__tick">{{ hz >= 1000 ? `${hz / 1000}k` : hz }}</i>
       </div>
-      <div class="web-curve__axis"><span>低音</span><span>人声</span><span>高音</span></div>
+      <div class="web-curve__axis"><span>{{ tc.bass }}</span><span>{{ tc.voice }}</span><span>{{ tc.treble }}</span></div>
     </div>
-    <p>{{ ready ? `${w.curveHint} 方向键微调 0.1 dB` : w.eqDisabled }}</p>
+    <p>{{ ready ? `${w.curveHint} ${tc.fineTune}` : w.eqDisabled }}</p>
   </section>
 </template>
 

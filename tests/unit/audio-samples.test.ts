@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { sampleAssetPath, sampleDisplayName } from "../../src/core/audio/samples";
+import { sampleAssetPath, sampleAudioAssetPath, sampleDisplayName } from "../../src/core/audio/samples";
 import { decodeWav } from "../../src/core/audio/wav";
 import { diagnose } from "../../src/core/diagnose/index";
 import { measure } from "../../src/core/measure/index";
@@ -22,6 +22,15 @@ describe("预制样片", () => {
   it("promo 指向静态资源并给出展示名", () => {
     expect(sampleAssetPath("promo")).toBe("samples/audiolens-promo.mp4");
     expect(sampleDisplayName("promo")).toBe("AudioLens 宣传片.mp4");
+  });
+
+  it("melodic 为工作台内置样片，文件与预生成解码资源存在", () => {
+    expect(sampleAssetPath("melodic")).toBe("samples/melodic-dubstep.mp4");
+    expect(sampleAudioAssetPath("melodic")).toBe("samples/melodic-dubstep.mp3");
+    expect(sampleDisplayName("melodic")).toBe("Melodic Dubstep.mp4");
+    for (const name of ["melodic-dubstep.mp4", "melodic-dubstep.mp3", "melodic-dubstep.probe.json", "melodic-dubstep.poster.jpg"]) {
+      expect(fs.existsSync(path.resolve(`public/samples/${name}`))).toBe(true);
+    }
   });
 
   it("静态资源为完整原片，包含 H264 画面和 AAC 音轨", () => {

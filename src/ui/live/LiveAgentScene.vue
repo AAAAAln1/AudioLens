@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { liveText } from "../i18n/catalog/live";
 import StudioCat from "../components/StudioCat.vue";
 import PixelIcon from "../primitives/PixelIcon.vue";
 
@@ -23,7 +24,7 @@ const meters = computed(() => [0, 1].map((channel) => {
   if (!amplitude || !Number.isFinite(amplitude) || amplitude <= 0) return 0;
   return Math.min(1, Math.max(0, 1 + 20 * Math.log10(amplitude) / 60));
 }));
-const readout = computed(() => props.db !== null && Number.isFinite(props.db) ? `${props.db.toFixed(1)} dBFS` : '等待读数');
+const readout = computed(() => props.db !== null && Number.isFinite(props.db) ? `${props.db.toFixed(1)} dBFS` : liveText.conversation.waiting);
 </script>
 
 <template>
@@ -68,14 +69,14 @@ v-for="(height, index) in towers" :key="index" :stroke="index % 3 ? '#72eaff' : 
         <path fill="#6afaff" d="M46 72h8v2h-8zm60 0h8v2h-8z" />
       </svg>
       <StudioCat :pose="canCompare ? 'overwrite' : 'listen'" />
-      <span class="cat-level__badge">LIVE <b>听诊</b></span>
+      <span class="cat-level__badge">LIVE <b>{{ liveText.conversation.diagnosis }}</b></span>
     </div>
     <div class="cat-deck">
       <div class="cat-deck__file">
         <PixelIcon name="note" /><span :title="target">{{ target }}</span><small>{{ readout }}</small>
       </div>
       <button type="button" :disabled="!canCompare" @click="$emit('compare')"><PixelIcon name="play" />{{ compare }}</button>
-      <div class="dawn-scene__meters" aria-label="左右声道输入电平">
+      <div class="dawn-scene__meters" :aria-label="liveText.conversation.levels">
         <span v-for="(value, i) in meters" :key="i"><i :style="{ width: `${value * 100}%` }" /></span>
       </div>
     </div>

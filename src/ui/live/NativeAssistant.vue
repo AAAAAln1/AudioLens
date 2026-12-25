@@ -8,6 +8,7 @@ import { nativeAssistant, type AssistantPort } from "../../app/live/nativeAssist
 import { transaction, type NativeSnapshot } from "../../app/live/nativeProtocol";
 import { parseNativeIntent } from "../../core/live/assistantRules";
 import AgentClearDialog from "../components/agent/AgentClearDialog.vue";
+import { nativeAssistantText as ui } from "../i18n/catalog/nativeControls";
 import ToggleSwitch from "../primitives/ToggleSwitch.vue";
 import LiveAssistantDock from "./LiveAssistantDock.vue";
 import LiveAgentScene from "./LiveAgentScene.vue";
@@ -29,13 +30,13 @@ const pending = computed(() => !!(draft.value || preview.value || pendingSave.va
 const sample = computed(() => snapshot.value && liveSample(snapshot.value, props.levels));
 const original = computed(() => snapshot.value?.params.bypass === 1);
 const selected = computed(() => gatewayReady.value && !catalogError.value ? currentModel.value : undefined);
-const badge = computed(() => preview.value ? "试听中" : selected.value ? "在线建议" : "离线模板");
+const badge = computed(() => preview.value ? ui.previewing : selected.value ? ui.online : ui.offline);
 const activity = computed(() => `${transcript.value.length}:${note.value}:${onlineNotice.value}`);
 const visibleMessages = computed(() => transcript.value.filter((item) =>
-  item.role !== 'assistant' || !item.text.startsWith('在线建议预览（待确认，未发送）'),
+  item.role !== 'assistant' || !item.text.startsWith(ui.previewPrefix),
 ));
 const modelName = computed(() => onlineChoices.value.find((item) => item.id === onlineModel.value)?.label ?? '');
-const onlineError = computed(() => onlineNotice.value.includes('失败') || onlineNotice.value.includes('超时'));
+const onlineError = computed(() => onlineNotice.value.includes(ui.failure) || onlineNotice.value.includes(ui.timeout));
 function discardOnline() {
   cancelOnline();
   online.value = undefined;
@@ -113,41 +114,41 @@ function clear() {
 </script>
 <template>
   <component :is="panel ? 'section' : 'details'" ref="container" class="live-assistant" data-testid="native-assistant">
-    <summary v-if="!panel">调音助手</summary>
+    <summary v-if="!panel">{{ ui.title }}</summary>
     <LiveAssistantDock
       :busy="busy"
       :target="targetLabel"
       :badge="badge"
       :activity="activity"
-      :privacy="selected ? '在线建议逐次确认 · 音频不上传' : '本地处理 · 音频不上传'"
+      :privacy="selected ? ui.onlinePrivacy : ui.localPrivacy"
       @intent="request"
       @collapse="close"
     >
       <template #controls>
-        <span class="agent-zone__switch-label">执行前确认</span>
-        <ToggleSwitch v-model="confirm" size="sm" label="执行前确认" :disabled="busy || pending" />
+        <span class="agent-zone__switch-label">{{ ui.confirm }}</span>
+        <ToggleSwitch v-model="confirm" size="sm" :label="ui.confirm" :disabled="busy || pending" />
         <button v-if="transcript.length && !pending" :disabled="busy" class="live-dock__clear" @click="clearOpen = true">
-          清空会话
+          {{ ui.clear }}
         </button>
-        <span v-else class="agent-zone__policy">{{ confirm ? '确认后试听' : '本地自动试听，可还原' }}</span>
+        <span v-else class="agent-zone__policy">{{ confirm ? ui.manual : ui.automatic }}</span>
       </template>
       <LiveAgentScene
         v-if="!transcript.length"
         :target="targetLabel"
-        :tip="original ? '正在听原声' : reason ? '查看当前声音' : '想让歌声更清晰？'"
-        :caption="original ? '切回调音后再调整' : '只调人声，保留低音'"
+        :tip="original ? ui.listeningOriginal : reason ? ui.inspect : ui.tip"
+        :caption="original ? ui.switchBack : ui.caption"
         :db="sample?.rmsDb ?? null"
         :levels="levels?.[0] ?? snapshot?.levels?.[0] ?? []"
-        :action="reason ? '检查声音状态' : selected ? '预览人声调整建议' : '让人声更突出'"
-        :compare="original ? '切回调音' : '试听原声'"
+        :action="reason ? ui.check : selected ? ui.suggest : ui.enhance"
+        :compare="original ? ui.tuned : ui.original"
         :can-compare="!!comparison"
         :disabled="busy"
         @compare="compare"
-        @tune="request(reason ? '怎么没声音' : '歌声靠前一点，低音别动')"
+        @tune="request(reason ? ui.noSound : ui.vocalRequest)"
       />
       <template v-else>
         <div class="live-dock__context">{{ targetLabel }}</div>
-        <ol class="agent-messages" aria-label="实时助手历史" aria-live="polite">
+        <ol class="agent-messages" :aria-label="ui.history" aria-live="polite">
           <li
 v-for="(item, i) in visibleMessages" :key="i" class="agent-messages__item"
             :class="`agent-messages__item--${item.role === 'user' ? 'user' : 'agent'}`" :data-role="item.role">
@@ -158,16 +159,16 @@ v-for="(item, i) in visibleMessages" :key="i" class="agent-messages__item"
       <p v-if="reason || waiting" role="status">{{ reason || note }}</p>
       <div v-if="!reason && !waiting && pending" class="live-dock__buttons">
         <template v-if="pendingSave">
-          <button class="lv-primary" :disabled="busy" @click="confirmSave">确认另存</button>
-          <button :disabled="busy" @click="cancelSave">取消</button>
+          <button class="lv-primary" :disabled="busy" @click="confirmSave">{{ ui.confirmSave }}</button>
+          <button :disabled="busy" @click="cancelSave">{{ ui.cancel }}</button>
         </template>
         <template v-else-if="preview">
-          <button class="lv-primary" :disabled="busy" @click="act('keep')">保留</button>
-          <button :disabled="busy" @click="act('restore')">还原</button>
+          <button class="lv-primary" :disabled="busy" @click="act('keep')">{{ ui.keep }}</button>
+          <button :disabled="busy" @click="act('restore')">{{ ui.restore }}</button>
         </template>
         <template v-else-if="draft">
-          <button class="lv-primary" :disabled="busy" @click="act('preview')">试听</button>
-          <button :disabled="busy" @click="request('还原')">取消</button>
+          <button class="lv-primary" :disabled="busy" @click="act('preview')">{{ ui.preview }}</button>
+          <button :disabled="busy" @click="request(ui.restore)">{{ ui.cancel }}</button>
         </template>
       </div>
       <LiveOnlinePreview
@@ -183,29 +184,29 @@ v-for="(item, i) in visibleMessages" :key="i" class="agent-messages__item"
       />
       <p v-if="onlineNotice && !pending && !onlineError" role="status">{{ onlineNotice }}</p>
       <details v-if="!pending" class="live-dock__online">
-        <summary>在线建议<span v-if="selected">{{ selected.name }}</span></summary>
-        <p v-if="!gatewayReady">在线模型未配置 · 仅预览不发送</p>
-        <p v-else-if="!localAgent">本机在线模型已配置 · 逐次确认后发送</p>
-        <p v-else-if="!selected">在输入框下方选择或添加模型。</p>
+        <summary>{{ ui.online }}<span v-if="selected">{{ selected.name }}</span></summary>
+        <p v-if="!gatewayReady">{{ ui.unconfigured }}</p>
+        <p v-else-if="!localAgent">{{ ui.configured }}</p>
+        <p v-else-if="!selected">{{ ui.selectModel }}</p>
         <div v-if="gatewayReady && !localAgent" class="live-dock__buttons">
-          <button :disabled="busy || onlineLoading" @click="loadOnlineModels">读取本机模型列表</button>
-          <select v-if="onlineChoices.length" v-model="onlineModel" aria-label="在线模型" :disabled="busy">
+          <button :disabled="busy || onlineLoading" @click="loadOnlineModels">{{ ui.loadModels }}</button>
+          <select v-if="onlineChoices.length" v-model="onlineModel" :aria-label="ui.model" :disabled="busy">
             <option v-for="item in onlineChoices" :key="item.id" :value="item.id">{{ item.label }}</option>
           </select>
         </div>
         <div class="live-dock__buttons">
-          <select v-model="onlineGoal" aria-label="在线建议短句" :disabled="busy" @change="online = undefined">
+          <select v-model="onlineGoal" :aria-label="ui.goal" :disabled="busy" @change="online = undefined">
             <option v-for="[phrase] in goals" :key="phrase" :value="phrase">{{ phrase }}</option>
           </select>
-          <button :disabled="busy || !!reason" @click="previewOnline(onlineGoal)">生成待确认预览</button>
+          <button :disabled="busy || !!reason" @click="previewOnline(onlineGoal)">{{ ui.generate }}</button>
         </div>
-        <p v-if="onlineLoading" role="status">正在读取本机模型列表…</p>
+        <p v-if="onlineLoading" role="status">{{ ui.loading }}</p>
         <p v-if="onlineError && !online" role="status">{{ onlineNotice }}</p>
       </details>
       <template #help="{ fillInput }">
         <div class="live-dock__buttons">
-          <button :disabled="busy" @click="request('重做')">重做</button>
-          <button v-for="text in ['怎么没区别', '怎么没声音', '保存成晚上听歌']" :key="text" @click="fillInput(text)">
+          <button :disabled="busy" @click="request(ui.redo)">{{ ui.redo }}</button>
+          <button v-for="text in [ui.noChange, ui.noSound, ui.saveRequest]" :key="text" @click="fillInput(text)">
             {{ text }}
           </button>
         </div>

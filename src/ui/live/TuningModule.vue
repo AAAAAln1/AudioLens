@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { Patch } from "../../core/live/parameters";
+import { tuningControlsText as tc } from "../i18n/catalog/tuningControls";
 import TuningInstrument from "./TuningInstrument.vue";
 
 const props = defineProps<{
@@ -11,30 +12,31 @@ const props = defineProps<{
 const db = (value?: number) => value === undefined ? "—" : `${value > 0 ? "+" : ""}${value} dB`;
 const summary = computed(() => {
   const p = props.params;
-  if (!props.card.ids.length) return "设备不支持";
+  if (!props.card.ids.length) return tc.unsupported;
   switch (props.card.index) {
     case 0:
-      return `输入 ${db(p["input.gainDb"])} · 总音量 ${db(p.level)}`;
+      return `${tc.input} ${db(p["input.gainDb"])} · ${tc.masterVolume} ${db(p.level)}`;
     case 1: {
       const count = p.graphic31 ? 31 : 10;
       const adjusted = props.card.ids.some((id) => id.startsWith(`g${count}.`) && p[id]);
-      return `${count} 段 · ${p.eqOff ? "已旁路" : adjusted ? "已调节" : "平直"}`;
+      return `${count} ${tc.bands} · ${p.eqOff ? tc.bypassed : adjusted ? tc.adjusted : tc.flat}`;
     }
     case 2: {
       const enabled = props.card.ids.filter((id) => id.endsWith(".on") && p[id]).length;
-      return p.peOff ? "已旁路" : `已启用 ${enabled} / 8 段`;
+      return p.peOff ? tc.bypassed : `${tc.enabled} ${enabled} / 8 ${tc.bands}`;
     }
     case 3: {
       const enabled = ["hpfOn", "gateOn", "essOn"].filter((id) => p[id]).length;
-      return `降噪 ${db(p.noise)} · ${enabled} 项开启`;
+      return `${tc.noiseReduction} ${db(p.noise)} · ${enabled} ${tc.itemsOn}`;
     }
     case 4:
-      if (p.compOn) return `阈值 ${p.threshold} dBFS · ${p.ratio}:1`;
-      return p.auto ? `自动音量 · ${p.target} LUFS` : "压缩关闭";
+      if (p.compOn) return `${tc.threshold} ${p.threshold} dBFS · ${p.ratio}:1`;
+      return p.auto ? `${tc.autoVolume} · ${p.target} LUFS` : tc.compressionOff;
     default: {
       const pan = p.pan;
-      const position = pan === undefined ? "—" : pan === 0 ? "居中" : `${pan < 0 ? "左" : "右"} ${Math.round(Math.abs(pan) * 100)}%`;
-      return `${position} · ${p.mute ? "已静音" : `节目 ${p.send0 ?? "—"}%`}`;
+      const position = pan === undefined ? "—" : pan === 0 ? tc.center
+        : `${pan < 0 ? tc.left : tc.right} ${Math.round(Math.abs(pan) * 100)}%`;
+      return `${position} · ${p.mute ? tc.muted : `${tc.program} ${p.send0 ?? "—"}%`}`;
     }
   }
 });
@@ -47,12 +49,12 @@ const summary = computed(() => {
     :data-testid="`tuning-module-${card.index + 1}`"
     type="button"
     :aria-expanded="expanded"
-    :aria-label="[card.title, summary, card.changed && '已调整'].filter(Boolean).join('，')"
+    :aria-label="[card.title, summary, card.changed && tc.changed].filter(Boolean).join(tc.separator)"
     aria-controls="lv-level-detail"
   >
     <span class="tuning-module__face">
       <span class="tuning-module__index" aria-hidden="true">
-        0{{ card.index + 1 }}<span v-if="card.changed">已调整</span>
+        0{{ card.index + 1 }}<span v-if="card.changed">{{ tc.changed }}</span>
       </span>
       <span class="tuning-module__art"><TuningInstrument :index="card.index" :params="params" /></span>
       <span class="tuning-module__copy">

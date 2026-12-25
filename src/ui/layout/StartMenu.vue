@@ -21,11 +21,6 @@ function closeMenu(): void {
   trigger.value?.focus();
 }
 
-/** 打开本机版实时调音台静态展示页。 */
-function openShowcase(): void {
-  window.open("./native-console.html", "_blank", "noopener");
-}
-
 watch(open, (shown) => {
   if (shown) document.addEventListener("pointerdown", closeOutside);
   else document.removeEventListener("pointerdown", closeOutside);
@@ -40,9 +35,6 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", closeOutside))
     </button>
     <button v-if="live" class="start-menu__live" type="button" data-testid="open-live" @click="live">
       {{ t("live.title") }}
-    </button>
-    <button class="start-menu__native" type="button" data-testid="open-native-showcase" @click="openShowcase">
-      {{ t("landing.nativeConsole") }}
     </button>
     <button
       ref="trigger"

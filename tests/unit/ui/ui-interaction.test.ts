@@ -161,7 +161,7 @@ describe("DropZone", () => {
   it("样片按钮发出样片名", async () => {
     const wrapper = mount(DropZone);
     const buttons = wrapper.findAll(".drop-zone__sample-list button");
-    const names: SampleName[] = ["promo"];
+    const names: SampleName[] = ["melodic"];
     for (let index = 0; index < buttons.length; index += 1) {
       await buttons[index]?.trigger("click");
       expect(wrapper.emitted("sample")?.[index]).toEqual([names[index]]);

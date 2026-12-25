@@ -4,8 +4,7 @@
  */
 import { computed, inject, ref, type Ref } from "vue";
 import { isSupportedFileName, MEDIA_ACCEPT } from "../../app/audio-decode";
-import { prewarmVideo } from "../../app/video-jobs";
-import { prefetchSampleAsset } from "../../app/sample-loader";
+import { prefetchSampleBundle } from "../../app/sample-loader";
 import { videoKey } from "../../app/video-session";
 import { sampleAssetPath, type SampleName } from "../../core/audio/samples";
 import type { ParamModule, ParamState } from "../../core/params/types";
@@ -78,17 +77,18 @@ const film = computed(() => (review.value ? video?.source.value : null));
 const showDetails = computed(() => (!focused.value && !review.value) || detailsOpen.value);
 const showTools = computed(() => (!focused.value && !review.value) || toolsOpen.value);
 
-const samples: readonly { name: SampleName; label: string }[] = [{ name: "promo", label: t("import.sample.promo") }];
+const samples: readonly { name: SampleName; label: string }[] = [
+  { name: "melodic", label: t("import.sample.melodic") },
+];
 
 /**
- * 样片意图预热：悬停/聚焦/触摸样片入口时并行拉取内核与样片文件。
+ * 悬停、聚焦或触摸样片入口时并行拉取原片、音频、探测信息与封面。
  *
  * @param name 样片名
  */
 function warmSample(name: SampleName): void {
   if (props.disabled) return;
-  prewarmVideo();
-  prefetchSampleAsset(sampleAssetPath(name));
+  prefetchSampleBundle(sampleAssetPath(name));
 }
 
 const navigation: readonly { view: AppView; label: string }[] = [
@@ -301,10 +301,14 @@ function loadPreset(): void {
             </dd>
           </div>
         </template>
+        <div v-if="props.audioInfo?.longAudio" class="sidebar__info-row">
+          <dt>{{ t("severity.info") }}</dt>
+          <dd role="status" data-testid="long-audio-hint">{{ t("import.longAudio") }}</dd>
+        </div>
         <template v-if="props.audioInfo && (showDetails || props.audioInfo.mode === 'streaming')">
           <div v-if="props.audioInfo.mode === 'streaming'" class="sidebar__info-row">
             <dt>{{ t("import.mode") }}</dt>
-            <dd data-testid="long-audio-hint">{{ t("import.longAudio") }}</dd>
+            <dd>{{ t("import.streaming") }}</dd>
           </div>
           <div v-if="props.audioInfo.capacityLabel" class="sidebar__info-row">
             <dt>{{ t("import.capacity") }}</dt>

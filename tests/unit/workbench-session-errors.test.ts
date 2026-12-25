@@ -137,7 +137,7 @@ describe("工作台会话错误路径", () => {
     const session = useWorkbenchSession();
     await session.handleFile(new File([], "a.wav"));
     expect(session.uiError.value?.code).toBe("DECODE_FAILED");
-    await session.handleSample("promo");
+    await session.handleSample("melodic");
     expect(session.uiError.value?.message).toBe("坏样片");
     await session.rediagnose();
     expect(session.uiError.value?.code).toBe("MEASURE_FAILED");

@@ -1,4 +1,4 @@
-import { sampleAssetPath, sampleDisplayName } from "../../core/audio/samples";
+import { sampleAudioAssetPath, sampleDisplayName } from "../../core/audio/samples";
 import { loadSampleAsset } from "../sample-loader";
 import { runVideoJob } from "../video-jobs";
 import type { WebGraph } from "./graph";
@@ -104,8 +104,14 @@ export class Input {
       // 不连接视频轨道，不创建屏幕预览、不保存图像。
       this.node = ctx.createMediaStreamSource(new MediaStream([track]));
     } else {
+      // 网页演示音源使用 Melodic Dubstep 的预提取音频（mp3），浏览器原生播放，无需 FFmpeg。
       const asset =
-        this.kind === "demo" ? await loadSampleAsset(sampleAssetPath("promo"), sampleDisplayName("promo")) : file;
+        this.kind === "demo"
+          ? await loadSampleAsset(
+              sampleAudioAssetPath("melodic"),
+              sampleDisplayName("melodic").replace(/\.mp4$/i, ".mp3"),
+            )
+          : file;
       if (!asset || this.cancelled) throw Error("INVALID_PARAM");
       this.name = asset.name;
       const media = new Audio();
@@ -148,7 +154,8 @@ export class Input {
         await load(new Blob([wav], { type: "audio/wav" }));
       }
       this.node = ctx.createMediaElementSource(media);
-      this.details = "本地文件 · 浏览器解码后的首个 PCM";
+      this.details =
+        this.kind === "demo" ? "模拟系统音源 · 浏览器本地播放与实时处理" : "本地文件 · 浏览器解码后的首个 PCM";
     }
     this.node.connect(this.gain);
   }

@@ -25,7 +25,7 @@ afterEach(() => {
 describe("useWorkbenchSession", () => {
   it("样片→参数→处理→Agent 适配→导出错误→重置", async () => {
     const session = useWorkbenchSession();
-    await session.handleSample("promo");
+    await session.handleSample("melodic");
     await nextTick();
     expect(session.state.value.stage).toBe("ready");
     expect(session.view.value).toBe("diagnosis");
@@ -63,7 +63,7 @@ describe("useWorkbenchSession", () => {
 
   it("内置预设应用、强度切换与撤销", async () => {
     const session = useWorkbenchSession();
-    await session.handleSample("promo");
+    await session.handleSample("melodic");
     await nextTick();
     await session.applyBuiltInPreset("general-enhance");
     await nextTick();
@@ -81,7 +81,7 @@ describe("useWorkbenchSession", () => {
   it("Preset 保存、加载、导出与删除", async () => {
     localStorage.clear();
     const session = useWorkbenchSession();
-    await session.handleSample("promo");
+    await session.handleSample("melodic");
     await nextTick();
     session.savePreset("会话预设", "测试");
     expect(session.presets.value.some((preset) => preset.name === "会话预设")).toBe(true);
@@ -96,7 +96,7 @@ describe("useWorkbenchSession", () => {
   it("工作区加载视频样片进入诊断，普通音频仍停留在工作区", async () => {
     const session = useWorkbenchSession();
     session.view.value = "workspace";
-    await session.handleSample("promo");
+    await session.handleSample("melodic");
     await nextTick();
     expect(session.view.value).toBe("diagnosis");
     session.resetSession();

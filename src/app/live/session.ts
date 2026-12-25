@@ -17,15 +17,8 @@ import { storage, listTakes, reopen, exportProject } from "../../workers/live/st
 import { WebGraph } from "./graph";
 import { Input, prepareSource, type SourceKind } from "./sources";
 import { liveText } from "../../ui/i18n/catalog/live";
+import { gestureChange, type Edit } from "./sessionHistory";
 
-interface Edit {
-  index: number;
-  before: Patch;
-  after: Patch;
-  frame: string;
-  source: string;
-  scene?: { before: Patch[]; after: Patch[] };
-}
 export class LiveSession implements AudioEngine {
   validateGraph = validateGraph;
   state: State = "idle";
@@ -358,11 +351,15 @@ export class LiveSession implements AudioEngine {
     return receipt;
   }
   async apply(patch: Patch, source = "手动", remember = true) {
+    return this.applyWithId(patch, `web-${++this.sequence}`, source, remember);
+  }
+  /** 使用调用方给定的请求标识提交一次参数事务，供网页体验版界面核对回执。 */
+  async applyWithId(patch: Patch, requestId: string, source = "手动", remember = true) {
     const index = this.selected,
       t = this.transactions[index];
     if (!t || !this.current) throw Error("DEVICE_LOST");
     const before = Object.fromEntries(Object.keys(patch).map((key) => [key, this.params[key]!]));
-    const command = t.command(patch, `web-${++this.sequence}`);
+    const command = t.command(patch, requestId);
     command.baseRevision = this.revision;
     const r = await this.applyTransaction(command);
     if (remember) {
@@ -381,20 +378,9 @@ export class LiveSession implements AudioEngine {
   }
   /** 整次拖动只记一步；仅记录真实变化过的键，撤销回到拖动起点。 */
   recordGesture(before: Patch, after: Patch, frame: string, source = "拖动") {
-    const keys = Object.keys(after);
-    if (!keys.length) return;
-    const b: Patch = {},
-      a: Patch = {};
-    let changed = false;
-    for (const key of keys) {
-      const start = before[key] ?? this.params[key]!,
-        end = after[key]!;
-      b[key] = start;
-      a[key] = end;
-      if (start !== end) changed = true;
-    }
-    if (!changed) return;
-    this.history = [...this.history.slice(-255), { index: this.selected, before: b, after: a, frame, source }];
+    const change = gestureChange(before, after, this.params);
+    if (!change) return;
+    this.history = [...this.history.slice(-255), { index: this.selected, ...change, frame, source }];
     this.redo = [];
     this.notify();
   }

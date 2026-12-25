@@ -189,7 +189,7 @@ const peaks = computed(() => {
           <path fill="#fe8edb" d="M17 11h6v3h-6z" />
         </svg>
         <span
-          >{{ t("agent.scene.sample") }}<small>{{ t("import.sample.promo") }}</small></span
+          >{{ t("agent.scene.sample") }}<small>{{ t("import.sample.melodic") }}</small></span
         ><PixelIcon name="play" />
       </button>
       <div class="cat-level__route">

@@ -447,7 +447,7 @@ onBeforeUnmount(() => {
           settingsOpen = true;
         "
         @import-audio="headerRef?.clickImport()"
-        @sample="handleSample('promo')"
+        @sample="handleSample('melodic')"
         @width="desk.setRightWidth"
         @commit="commitLayout"
         @reset="desk.resetRightWidth"

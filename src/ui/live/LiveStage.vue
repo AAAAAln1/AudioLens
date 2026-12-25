@@ -36,7 +36,7 @@ function follow(event: PointerEvent) {
       </svg>
       <b>LIVE</b>
     </div>
-    <button class="lv-link lv-top__back" data-testid="live-back" :disabled="locked" title="返回夜晚工作室" @click="$emit('back')">
+    <button class="lv-link lv-top__back" data-testid="live-back" :disabled="locked" :title="l.navigation.back" @click="$emit('back')">
       <PixelIcon name="back" />{{ l.studio }}<PixelIcon name="moon" class="lv-top__moon" />
     </button>
     <slot name="nav" />
@@ -51,7 +51,7 @@ function follow(event: PointerEvent) {
     <div class="lv-hero__inner">
       <div class="lv-hero__copy">
         <div class="lv-hero__stage">
-          <span><PixelIcon name="flag" /> 实时</span><i /> 日出天台
+          <span><PixelIcon name="flag" /> {{ l.navigation.live }}</span><i /> {{ l.navigation.rooftop }}
         </div>
         <h1 v-if="title && title !== l.title">{{ title }}</h1>
         <h1 v-else>

@@ -6,7 +6,8 @@ import { checkVideoSize, renderSize } from "../core/video/render";
 import { decodeAudioFile, type DecodedAudio } from "./audio-decode";
 import type { DownloadFn } from "./download";
 import type { createResultIdentity } from "./result-identity";
-import { runVideoJob } from "./video-jobs";
+import { runVideoJob, prewarmVideo } from "./video-jobs";
+import { demoAssetPath, isDemoFile, loadSampleBundle } from "./sample-loader";
 import { fileKind } from "./workspace/types";
 
 interface VideoSource {
@@ -60,6 +61,31 @@ export function createVideoSession(identity: ReturnType<typeof createResultIdent
     const controller = new AbortController();
     active = controller;
     try {
+      // 内置样片使用预生成的音频与探测信息，跳过 FFmpeg 内核下载与视频抽取。
+      const samplePath = isDemoFile(file) ? demoAssetPath(file) : undefined;
+      if (samplePath) {
+        try {
+          progress.value = "解码样片";
+          const bundle = await loadSampleBundle(samplePath);
+          if (bundle) {
+            const audioFile = new File([bundle.audio], "track.mp3", { type: "audio/mpeg" });
+            const decoded = await decodeAudioFile(audioFile);
+            if (controller.signal.aborted) {
+              decoded.source.dispose();
+              throw new AudioLensError("PROCESS_ABORTED", "已取消视频导入");
+            }
+            if (bundle.probe.hasVideo) {
+              const src: VideoSource = { file, probe: bundle.probe, samples: decoded.samplesPerChannel };
+              if (bundle.poster) src.poster = URL.createObjectURL(bundle.poster);
+              source.value = src;
+            }
+            return decoded;
+          }
+        } catch {
+          if (controller.signal.aborted) throw new AudioLensError("PROCESS_ABORTED", "已取消视频导入");
+          // 预生成资源不可用时回退到 FFmpeg 抽取。
+        }
+      }
       const { wav, probe, poster } = await runVideoJob(
         { type: "extract", id: ++sequence, bytes: file },
         controller.signal,
@@ -91,6 +117,8 @@ export function createVideoSession(identity: ReturnType<typeof createResultIdent
     if (!available.value || approval.value) return;
     error.value = "";
     complete.value = false;
+    // 导出确认期间提前加载 FFmpeg 内核，缩短确认后的等待。
+    prewarmVideo();
     approval.value = createMuxApprovalToken(
       String(identity.sessionId.value),
       String(identity.resultId.value),

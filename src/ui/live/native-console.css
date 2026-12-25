@@ -1,0 +1,65 @@
+.lv .lv-body--desk.lv-body--web-preview {
+  grid-template-rows: auto var(--banner-height) auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "top top top top top"
+    "hero hero hero split-agent agent"
+    "notice notice notice split-agent agent"
+    "status status status split-agent agent"
+    "rail split-rail center split-agent agent";
+}
+.web-preview-bar {
+  grid-area: notice;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 36px;
+  margin: 0;
+  padding: 5px 12px;
+  border: 1px solid #1c405d;
+  border-left: 3px solid var(--lv-sun);
+  background: linear-gradient(90deg, #12243af5, #081b2eef);
+  overflow-wrap: anywhere;
+}
+.web-preview-bar .lv-note {
+  flex: 1 1 320px;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #e6f2ff;
+}
+.web-preview-bar__transport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin-left: auto;
+  font-size: 12.5px;
+}
+.web-preview-bar__transport strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lv-sun);
+  white-space: nowrap;
+}
+.web-preview-bar__transport span {
+  color: #c3d8ec;
+  white-space: nowrap;
+}
+.web-preview-bar__transport output {
+  color: var(--lv-cyan);
+  font: 600 12px Consolas, monospace;
+  white-space: nowrap;
+}
+.web-preview-bar__transport button.lv-key {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.web-preview-bar > p:not(.lv-note) {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+}

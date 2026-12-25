@@ -25,7 +25,7 @@ import { t } from "../ui/i18n/zh-CN";
 import { toUiError } from "./ui-error";
 import { fileKind } from "./workspace/types";
 import { prewarmVideo } from "./video-jobs";
-import { prefetchSampleAsset } from "./sample-loader";
+import { prefetchSampleBundle } from "./sample-loader";
 
 /** 工作台会话 API。 */
 export interface WorkbenchSessionApi {
@@ -231,9 +231,8 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     return replaceAudio(file.name, () => pipeline.loadFile(file));
   };
   const handleSample = (name: SampleName) => {
-    // 样片是视频：点击即并行预热内核与样片文件，不必等替换确认或样片下载完成。
-    prewarmVideo();
-    prefetchSampleAsset(sampleAssetPath(name));
+    // 样片使用预生成的解码资源，点击即预取音频、探测信息、封面与原片，无需加载 FFmpeg 内核。
+    prefetchSampleBundle(sampleAssetPath(name));
     return replaceAudio(sampleDisplayName(name), () => pipeline.loadSample(name));
   };
   const handleDropError = (error: UiError): void => {

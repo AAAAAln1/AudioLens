@@ -4,6 +4,7 @@ import type { NativeSnapshot } from "../../app/live/nativeProtocol";
 import type { NativeDevice } from "../../app/live/nativeSources";
 import type { AuditionMode } from "../../app/live/systemEqualizer";
 import { shortDeviceId } from "../../core/live/diagnosticsAdapters";
+import { tuningControlsText as tc } from "../i18n/catalog/tuningControls";
 import { nativeText as n } from "../i18n/catalog/native";
 import { computerText as computer } from "../i18n/catalog/computerPlayback";
 
@@ -36,7 +37,7 @@ function name(id: string | null) {
 // 状态条面向普通听众：虚拟声卡只说已接通，其余路由名原样保留。
 function routeName(id: string | null) {
   const shown = name(id);
-  return /cable|vb-audio/i.test(shown) ? "已接通" : shown;
+  return /cable|vb-audio/i.test(shown) ? tc.connected : shown;
 }
 // 读数过期时清空表头，静音的实测零值与缺测分别显示。
 const meters = computed(() =>

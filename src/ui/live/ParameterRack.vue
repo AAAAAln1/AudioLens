@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from "vue";
 import type { equalizerGesture } from "../../app/live/equalizerGesture";
 import { controls, maxHz, type Parameter, type Patch } from "../../core/live/parameters";
+import { tuningControlsText as tc } from "../i18n/catalog/tuningControls";
 import PixelIcon from "../primitives/PixelIcon.vue";
 import { liveText as l } from "../i18n/catalog/live";
 const props = defineProps<{
@@ -19,7 +20,7 @@ const shown = (id: string) => draft.value?.id === id ? draft.value.value : props
 const locked = (id: string) => props.gesture?.held.value ? draft.value?.id !== id : props.disabled;
 const rows = computed(() => controls.filter((c) => props.ids.includes(c.id)));
 // 把内部叫法换成小白能懂的输出名；参数 id 不变。
-const label = (c: Parameter) => (c.id === "level" ? "总音量" : c.name);
+const label = (c: Parameter) => (c.id === "level" ? tc.masterVolume : c.name);
 const upperLimit = (c: Parameter) => (c.id.endsWith(".hz") ? maxHz(props.rate) : c.max);
 function position(c: Parameter, value = shown(c.id) ?? c.default) {
   const span = upperLimit(c) - c.min;
@@ -30,17 +31,17 @@ function position(c: Parameter, value = shown(c.id) ?? c.default) {
 function inactive(id: string) {
   if (!props.gesture || id.endsWith(".type")) return "";
   const p = props.values;
-  if (p.bypass && !["pan", "level", "send0", "send2"].includes(id)) return "原声旁路中";
-  if (/^g(10|31)\./.test(id) && p.eqOff) return "图示均衡已旁路";
+  if (p.bypass && !["pan", "level", "send0", "send2"].includes(id)) return tc.dryBypass;
+  if (/^g(10|31)\./.test(id) && p.eqOff) return tc.graphicBypass;
   if (/^p\d\./.test(id)) {
-    if (p.peOff) return "参数均衡已旁路";
-    if (!p[`${id.split('.')[0]}.on`]) return "该频段未开启";
+    if (p.peOff) return tc.parametricBypass;
+    if (!p[`${id.split('.')[0]}.on`]) return tc.bandOff;
   }
-  if (["threshold", "ratio", "attack", "release", "makeup"].includes(id) && !p.compOn) return "动态压缩未开启";
-  if (id === "hpf" && !p.hpfOn) return "高通未开启";
-  if (id === "gate" && !p.gateOn) return "噪声门未开启";
-  if (id === "ess" && !p.essOn) return "齿音抑制未开启";
-  if (id === "target" && !p.auto) return "音量更稳未开启";
+  if (["threshold", "ratio", "attack", "release", "makeup"].includes(id) && !p.compOn) return tc.compressorOff;
+  if (id === "hpf" && !p.hpfOn) return tc.highPassOff;
+  if (id === "gate" && !p.gateOn) return tc.gateOff;
+  if (id === "ess" && !p.essOn) return tc.deEsserOff;
+  if (id === "target" && !p.auto) return tc.autoOff;
   return "";
 }
 let owned = "";
@@ -89,6 +90,8 @@ onBeforeUnmount(cancel);
         v-if="c.min === 0 && c.max === 1"
         :disabled="disabled"
         :aria-pressed="!!values[c.id]"
+        :data-off="tc.off"
+        :data-on="tc.on"
         @click="$emit('edit', { [c.id]: Number(!values[c.id]) })"
       >
         {{ label(c) }}
@@ -146,7 +149,7 @@ onBeforeUnmount(cancel);
 }
 .lv-rack__row--active output { color: var(--lv-sun-ink); }
 .lv-rack__row small { color: var(--lv-muted); }
-.native__advanced .lv-rack__row button[aria-pressed]::after { content: '关'; margin-left: auto; }
-.native__advanced .lv-rack__row button[aria-pressed='true']::after { content: '开'; }
+.native__advanced .lv-rack__row button[aria-pressed]::after { content: attr(data-off); margin-left: auto; }
+.native__advanced .lv-rack__row button[aria-pressed='true']::after { content: attr(data-on); }
 .lv-rack__row input[type="range"] { touch-action: pan-y; }
 </style>

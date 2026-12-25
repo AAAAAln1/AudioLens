@@ -1,7 +1,6 @@
 node_modules/
 /docs/live/AudioLens_Live_产品与开发规范_v1.2.md
 /docs/live/AudioLens_产品与竞赛开发总规范_v2.0.md
-/public/samples/melodic-dubstep.mp4
 native/target/
 native/desktop/target/
 native/desktop/gen/

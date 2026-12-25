@@ -6,8 +6,8 @@ import { applyAndVerify, enterParameters, loadFixtureAndDiagnose, loadSampleAndD
 // T13 补充证据。result-identity 的默认保留输入和 ui-flow 的 852×480 断言仍独立计入原回归。
 const targetKey = "loudness.targetLufs";
 const preserveKey = "loudness.preserveInput";
-const sample = "/samples/audiolens-promo.mp4";
-const originalHash = "29361a2dcaace67459e039836b076fef552fb3a0a8f8c39bde37d20adadcb351";
+const sample = "/samples/melodic-dubstep.mp4";
+const originalHash = "8128e6d8bbc9465323632c2ddfe8919008f20313ece78502f362b46594667bbb";
 
 function sha256(data: Buffer) {
   return createHash("sha256").update(data).digest("hex");
@@ -134,7 +134,18 @@ function videoSize(mp4: Buffer) {
   throw Error("原片缺少视频轨");
 }
 
-test("T13 宣传片：原片视频轨、实际加载字节与诊断界面一致", async ({ page }, info) => {
+test("T13 宣传片原件仍可下载并作为本地视频导入诊断", async ({ page, request }) => {
+  const response = await request.get("/samples/audiolens-promo.mp4");
+  expect(response.status()).toBe(200);
+  const buffer = await response.body();
+  expect(sha256(buffer)).toBe("29361a2dcaace67459e039836b076fef552fb3a0a8f8c39bde37d20adadcb351");
+  await page.goto("/");
+  await page.setInputFiles("#audiolens-file-input", { name: "AudioLens 宣传片.mp4", mimeType: "video/mp4", buffer });
+  await expect(page.getByTestId("video-track")).toContainText(videoSize(buffer), { timeout: 60000 });
+  await expect(page.locator(".metric-table__table tbody tr")).toHaveCount(7);
+});
+
+test("T13 内置样片原片视频轨、实际加载字节与诊断界面一致", async ({ page }, info) => {
   const path = `public${sample}`;
   const original = await readFile(path);
   const before = sha256(original);
@@ -147,7 +158,7 @@ test("T13 宣传片：原片视频轨、实际加载字节与诊断界面一致"
   expect(response.status()).toBe(200);
   const loaded = sha256(await response.body());
   expect(loaded).toBe(before);
-  await expect(page.getByText("AudioLens 宣传片.mp4").first()).toBeVisible();
+  await expect(page.getByText("Melodic Dubstep.mp4").first()).toBeVisible();
   const track = page.getByTestId("video-track");
   await expect(track).toBeVisible();
   await expect(track).toContainText(size);
@@ -159,7 +170,7 @@ test("T13 宣传片：原片视频轨、实际加载字节与诊断界面一致"
   await expect(zone.locator("textarea")).toHaveValue("让声音更清晰一点");
   await expect(zone.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);
   const after = sha256(await readFile(path));
-  await info.attach("promo.json", {
+  await info.attach("melodic.json", {
     body: JSON.stringify({ size, before, loaded, after }),
     contentType: "application/json",
   });

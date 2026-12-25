@@ -58,6 +58,26 @@ function lr4HighPass(sampleRate: number, frequency: number): BiquadCoefficients[
   return [highPass(sampleRate, frequency, 0.7071), highPass(sampleRate, frequency, 0.7071)];
 }
 
+/** 保留有效分频点，将越界点均匀放在最后一个有效点与奈奎斯特频率之间。 */
+function dynamicsCrossovers(sampleRate: number, frequencies: readonly number[]): [number, number, number] {
+  const [first = 200, second = 2000, third = 8000] = frequencies;
+  if (!(0 < first && first < second && second < third && Number.isFinite(third))) {
+    throw new AudioLensError("DSP_UNSTABLE_FILTER", "动态分频点必须为有限正数且严格递增");
+  }
+  const nyquist = sampleRate / 2;
+  if (third < nyquist) {
+    return [first, second, third];
+  }
+  if (second < nyquist) {
+    return [first, second, (second + nyquist) / 2];
+  }
+  if (first < nyquist) {
+    const step = (nyquist - first) / 3;
+    return [first, first + step, first + 2 * step];
+  }
+  return [nyquist / 4, nyquist / 2, (3 * nyquist) / 4];
+}
+
 /**
  * 计算单个频段的滤波级联（按 band 索引）。
  *
@@ -66,10 +86,8 @@ function lr4HighPass(sampleRate: number, frequency: number): BiquadCoefficients[
  * @param bandIndex 频段索引（0–3）
  * @returns 级联系数
  */
-function bandFilters(sampleRate: number, settings: DynamicsSettings, bandIndex: number): BiquadCoefficients[] {
-  const first = settings.crossoverHz[0] ?? 200;
-  const second = settings.crossoverHz[1] ?? 2000;
-  const third = settings.crossoverHz[2] ?? 8000;
+export function bandFilters(sampleRate: number, settings: DynamicsSettings, bandIndex: number): BiquadCoefficients[] {
+  const [first, second, third] = dynamicsCrossovers(sampleRate, settings.crossoverHz);
   if (bandIndex === 0) {
     return lr4LowPass(sampleRate, first);
   }

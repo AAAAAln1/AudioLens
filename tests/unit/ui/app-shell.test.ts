@@ -11,7 +11,7 @@ import { installCanvasMock, waitFor } from "./canvas-mock";
 let mock: ReturnType<typeof installCanvasMock>;
 
 /** 样片按钮文案。 */
-const SAMPLE_LABEL = "AudioLens 宣传片";
+const SAMPLE_LABEL = "Melodic Dubstep";
 
 beforeEach(() => {
   mock = installCanvasMock();

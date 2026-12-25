@@ -50,7 +50,7 @@ test.beforeAll(() => {
 test("evidence: 生成 5 张 1280×720 证据截图", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openApp(page);
-  await expect(page.getByRole("button", { name: "AudioLens 宣传片", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Melodic Dubstep", exact: true }).first()).toBeVisible();
   await page.screenshot({ path: path.join(outputDir, names[0] ?? ""), animations: "disabled" });
 
   await page.setInputFiles("#audiolens-file-input", path.resolve("tests/fixtures/input/classroom.wav"));

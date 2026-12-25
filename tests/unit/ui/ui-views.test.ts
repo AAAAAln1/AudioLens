@@ -71,7 +71,7 @@ describe("ImportView", () => {
     expect(wrapper.find(".start-stage__target").exists()).toBe(false);
     await wrapper.get('[data-testid="showcase"]').trigger("click");
     await wrapper.get(".stage-scene__deck").trigger("click");
-    expect(wrapper.emitted("sample")).toEqual([["promo"], ["promo"]]);
+    expect(wrapper.emitted("sample")).toEqual([["melodic"], ["melodic"]]);
     await wrapper.setProps({ disabled: true });
     expect(wrapper.findAll(".start-stage button:disabled")).toHaveLength(3);
     expect(input.disabled).toBe(true);
@@ -81,7 +81,7 @@ describe("ImportView", () => {
   it("展示音视频导入入口、样片、隐私声明与支持格式", () => {
     const wrapper = mount(ImportView);
     expect(wrapper.text()).toContain("导入音频或视频");
-    expect(wrapper.text()).toContain("AudioLens 宣传片");
+    expect(wrapper.text()).toContain("Melodic Dubstep");
     expect(wrapper.text()).toContain("全部在本机处理，文件不会上传。");
     expect(wrapper.text()).toContain("WAV、MP3、M4A、MP4、MOV、MKV、WebM");
     expect(wrapper.find('[role="status"]').exists()).toBe(false);

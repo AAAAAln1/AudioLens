@@ -130,12 +130,12 @@ describe("F06 F07 T13 麦克风授权", () => {
     expect(h.session.mask).toBe(0);
   });
 
-  it("初始化、枚举和本地演示均不采集，演示使用宣传片", async () => {
+  it("初始化、枚举和本地演示均不采集，演示使用 Melodic Dubstep 音频", async () => {
     h.devices.enumerateDevices.mockResolvedValue([]);
     await h.session.listDevices();
     const opened = h.session.load("demo");
     await flush();
-    expect(sample).toHaveBeenCalledWith("samples/audiolens-promo.mp4", "AudioLens 宣传片.mp4");
+    expect(sample).toHaveBeenCalledWith("samples/melodic-dubstep.mp3", "Melodic Dubstep.mp3");
     expect(h.create).toHaveBeenCalledWith(movie);
     h.media.onloadeddata!();
     await opened;

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
-import NativeAdvanced, { deviceName, level, useNativeMeters } from "./NativeAdvanced.vue";
+import NativeAdvanced, { level } from "./NativeAdvanced.vue";
 import NativeAssistant from "./NativeAssistant.vue";
 import NativeRecording from "./NativeRecording.vue";
 import NativeMedia from "./NativeMedia.vue";
@@ -9,19 +8,11 @@ import { mediaText as m } from "../i18n/catalog/nativeMedia";
 import NativePresets from "./NativePresets.vue";
 import NativeTakePanel from "./NativeTakePanel.vue";
 import { nativeTakeText as t } from "../i18n/catalog/nativeTake";
-import { nativeClient } from "../../app/live/nativeClient";
-import { quickAvailable } from "../../app/live/nativeQuick";
-import { showcaseAvailable } from "../../app/live/showcase";
-import { sourceInventory, type NativeRoute } from "../../app/live/nativeSources";
-import { prepareAudition, type Audition, type AuditionMode } from "../../app/live/systemEqualizer";
 import SystemSources from "./SystemSources.vue";
 import ComputerPlayback from "./ComputerPlayback.vue";
 import SystemStatus from "./SystemStatus.vue";
 import SystemEqualizer from "./SystemEqualizer.vue";
-import { equalizerGesture } from "../../app/live/equalizerGesture";
-import { inspectPlayback, readPlayback } from "../../app/live/computerPlayback";
-import { writable } from "../../app/live/nativeProtocol";
-import { errors } from "../../core/live/protocol";
+import { nativeConsoleText as ui } from "../i18n/catalog/nativeControls";
 import { nativeText as n } from "../i18n/catalog/native";
 import { computerText as computer } from "../i18n/catalog/computerPlayback";
 import { liveText as l } from "../i18n/catalog/live";
@@ -29,304 +20,31 @@ import LiveStage from "./LiveStage.vue";
 import PixelIcon from "../primitives/PixelIcon.vue";
 import ParameterRack from "./ParameterRack.vue";
 import "./live.css";
+import { useNativeConsole } from "./useNativeConsole";
 
 defineProps<{ handoff?: (file: File) => Promise<void> }>();
 const emit = defineEmits<{ web: []; back: [] }>();
-const gui = quickAvailable();
-const showcase = showcaseAvailable();
-const { sources, loading, sourceError, loadSources, cancelSources } = sourceInventory();
-const native = ref(gui),
-  root = ref<HTMLElement>();
-const client = nativeClient();
-// 桌面本机快速调音：工作台五栏构图（日出横幅 + 预设栏 + 主调音 + 助手栏）。
-const RAIL = { key: "audiolens.live.railW", min: 176, max: 300, def: 220 };
-const AGENT = { key: "audiolens.live.agentW", min: 292, max: 520, def: 344 };
-function initialWidth(key: string, min: number, max: number, fallback: number) {
-  try {
-    const value = Number(localStorage.getItem(key));
-    return Number.isFinite(value) && value > 0 ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-const railW = ref(initialWidth(RAIL.key, RAIL.min, RAIL.max, RAIL.def));
-const agentW = ref(initialWidth(AGENT.key, AGENT.min, AGENT.max, AGENT.def));
-type DeskDrag = { kind: "rail" | "agent"; startX: number; startW: number };
-let deskDrag: DeskDrag | undefined;
-function saveDesk() {
-  try {
-    localStorage.setItem(RAIL.key, String(railW.value));
-    localStorage.setItem(AGENT.key, String(agentW.value));
-  } catch {
-    // 本地布局偏好写不进去时不影响本次使用。
-  }
-}
-function setDeskWidth(kind: "rail" | "agent", value: number) {
-  if (kind === "rail") railW.value = Math.min(RAIL.max, Math.max(RAIL.min, Math.round(value)));
-  else agentW.value = Math.min(AGENT.max, Math.max(AGENT.min, Math.round(value)));
-}
-function moveDeskDrag(event: PointerEvent) {
-  if (!deskDrag) return;
-  const delta = event.clientX - deskDrag.startX;
-  setDeskWidth(deskDrag.kind, deskDrag.kind === "rail" ? deskDrag.startW + delta : deskDrag.startW - delta);
-}
-function endDeskDrag() {
-  if (!deskDrag) return;
-  deskDrag = undefined;
-  window.removeEventListener("pointermove", moveDeskDrag);
-  window.removeEventListener("pointerup", endDeskDrag);
-  window.removeEventListener("pointercancel", endDeskDrag);
-  document.documentElement.classList.remove("lv-resizing");
-  saveDesk();
-}
-function beginDeskDrag(kind: "rail" | "agent", event: PointerEvent) {
-  if (event.pointerType === "mouse" && event.button !== 0) return;
-  event.preventDefault();
-  endDeskDrag();
-  deskDrag = { kind, startX: event.clientX, startW: kind === "rail" ? railW.value : agentW.value };
-  document.documentElement.classList.add("lv-resizing");
-  window.addEventListener("pointermove", moveDeskDrag);
-  window.addEventListener("pointerup", endDeskDrag);
-  window.addEventListener("pointercancel", endDeskDrag);
-}
-function resetDesk() {
-  railW.value = RAIL.def;
-  agentW.value = AGENT.def;
-  saveDesk();
-}
-function nudgeDesk(kind: "rail" | "agent", event: KeyboardEvent) {
-  if (event.key === "Home") {
-    event.preventDefault();
-    resetDesk();
-    return;
-  }
-  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-  event.preventDefault();
-  event.stopPropagation();
-  const step = (event.shiftKey ? 32 : 12) * (event.key === "ArrowRight" ? 1 : -1);
-  setDeskWidth(kind, (kind === "rail" ? railW.value : agentW.value) + (kind === "rail" ? step : -step));
-  saveDesk();
-}
-const { status, challenge, connected, pending, muting, error, devices, caps, snapshot: s } = client;
-const desk = computed(() => gui && !!s.value && s.value.mode === "loopback");
-const agentHidden = ref(false);
-const agentSession = ref(0);
-async function showAssistant(visible: boolean) {
-  agentHidden.value = !visible;
-  await nextTick();
-  const selector = visible ? "#live-agent-input" : "[aria-controls='stage-agent']";
-  root.value?.querySelector<HTMLElement>(selector)?.focus();
-}
-const { lastReceipt, appliedFrame, editable, authorize, stop, stopping, refresh, edit, emergency, close } = client;
-const { media, mediaPending, mediaError, record, recordPending, recordError } = client;
-const { clearing, apoError, clearApoMute } = client;
-const gesture = equalizerGesture({ snapshot: s, lastReceipt, pending, caps, stopping, muting, edit });
-const assistantPort = { snapshot: s, lastReceipt, pending, caps, stopping, muting, edit };
-const panel = ref<InstanceType<typeof NativeTakePanel>>();
-// 首屏主行动直接把焦点落到第一个可拖的推子上；屏幕阅读器与键盘用户也能立刻开始。
-function startTuning(event?: Event) {
-  event?.preventDefault();
-  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-  const slider = root.value?.querySelector<HTMLElement>('[data-testid="system-eq-bass"]');
-  const stage = root.value?.querySelector<HTMLElement>("#stage-tuning");
-  (slider ?? stage)?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
-  slider?.focus({ preventScroll: true });
-}
-const confirmed = ref(false);
-const importing = ref(false);
-const monitorSeen = ref(false);
-const mediaSeen = ref(false);
-const offline = computed(
-  () =>
-    (status.value === "idle" || status.value === "expired") &&
-    !connected.value &&
-    !s.value &&
-    !recordPending.value &&
-    !muting.value,
-);
-const recording = computed(
-  () => !!recordPending.value || (!!s.value && !["off", "recoverable"].includes(s.value.recording)),
-);
-const locked = computed(() => {
-  // 展示模式没有真实会话，不锁定返回与界面按钮。
-  if (showcase) return false;
-  return (
-    importing.value ||
-    recording.value ||
-    !!mediaPending.value ||
-    (gui ? !offline.value : (monitorSeen.value || mediaSeen.value) && !confirmed.value)
-  );
-});
-// 断开控制不会停止宿主。文件选择器尚未返回时同样保护工作室交接。
-watch(
-  mediaPending,
-  (action, previous) => {
-    if (action?.operation === "loadMedia") mediaSeen.value = true;
-    if (
-      previous?.operation === "loadMedia" &&
-      s.value?.playback?.state === "empty" &&
-      mediaError.value &&
-      mediaError.value !== "UNCONFIRMED"
-    )
-      mediaSeen.value = false;
-  },
-  { flush: "sync" },
-);
-watch(
-  recording,
-  (busy) => {
-    if (busy) monitorSeen.value = true;
-  },
-  { flush: "sync" },
-);
-watch(
-  offline,
-  () => {
-    panel.value?.reset?.();
-    confirmed.value = false;
-  },
-  { flush: "sync" },
-);
-const audition = shallowRef<Audition>();
-const stopBlocked = ref(false);
-const managed = computed(
-  () => s.value?.mode === "loopback" && s.value.takeover === true && s.value.state === "running",
-);
-const stopLabel = computed(() => {
-  if (stopping.value) return n.quick.stopping;
-  if (!managed.value) return n.quick.stop;
-  return s.value?.emergency ? computer.stopMuted : computer.return;
-});
-const verifyReturn = ref(false);
-const savedTake = ref("");
-function disconnect() {
-  cancelSources();
-  audition.value = undefined;
-  panel.value?.reset?.();
-  confirmed.value = false;
-  close();
-}
-async function start(route?: NativeRoute) {
-  if (importing.value || loading.value || !offline.value) return;
-  panel.value?.reset?.();
-  if (route && (route.kind !== "loopback" || !route.outputId || route.inputId !== audition.value?.inputId))
-    audition.value = undefined;
-  await authorize(route);
-  if (route?.kind === "loopback" && route.takeover && status.value !== "waiting") {
-    verifyReturn.value = !managed.value && !!error.value && error.value !== "PERMISSION_DENIED";
-    if (managed.value || verifyReturn.value) await loadSources();
-  }
-}
-async function stopAudio(mode?: AuditionMode) {
-  const saved = mode && s.value && prepareAudition(s.value, mode);
-  if (mode && (!saved || !editable.value || muting.value || recording.value)) return;
-  const current = s.value;
-  const automatic = managed.value;
-  if (automatic && (muting.value || (current?.emergency && !window.confirm(computer.releaseMute)))) return;
-  // 手动接线只检查 Windows 读回。自动接管必须先向原会话发停止请求，才能触发条件归还。
-  if (!automatic && current?.mode === "loopback") {
-    const plan = readPlayback();
-    if (plan) {
-      if (loading.value) return;
-      await loadSources();
-      if (s.value?.sessionId !== current.sessionId || s.value?.epoch !== current.epoch) return;
-      if (!inspectPlayback(sources.value, plan).restored) {
-        stopBlocked.value = true;
-        return;
-      }
-    }
-  }
-  stopBlocked.value = false;
-  const take =
-    s.value?.recording === "off" && !s.value?.recordingInfo?.failure ? s.value?.recordingInfo?.id : undefined;
-  if (!(await stop())) {
-    if (automatic) verifyReturn.value = true;
-    return;
-  }
-  if (automatic) verifyReturn.value = false;
-  savedTake.value = mode ? "" : (take ?? "");
-  audition.value = saved;
-  monitorSeen.value = mediaSeen.value = false;
-  confirmed.value = true;
-  root.value?.focus();
-  await loadSources();
-}
-const lost = computed(() => !!s.value && !["running", "ready"].includes(s.value.state));
-function leave() {
-  if (locked.value) return;
-  panel.value?.reset?.();
-  emit("back");
-}
-const { diagnostics, levels } = useNativeMeters(s);
-watch(
-  s,
-  (snapshot, previous) => {
-    if (!snapshot || snapshot.mode !== "loopback") stopBlocked.value = false;
-    if (previous?.takeover && snapshot?.state !== "running") verifyReturn.value = true;
-    if (!snapshot) return;
-    if (previous && snapshot.outputId !== previous.outputId) void loadSources();
-    if (snapshot.mode === "monitor" || snapshot.mode === "loopback") monitorSeen.value = true;
-    if (snapshot.mode === "playback") mediaSeen.value = true;
-    if (snapshot.playback?.state === "empty" && previous?.playback?.version !== snapshot.playback.version)
-      mediaSeen.value = false;
-  },
-  { flush: "sync", immediate: true },
-);
-const activeOutput = computed(() => {
-  const id = s.value?.outputId;
-  if (!id) return n.unknown;
-  return deviceName(
-    id,
-    sources.value.find((d) => d.id === id)?.label ||
-      devices.value.find((d) => d.kind === "audiooutput" && d.id === id)?.label,
-  );
-});
-// 这些参数已经在主舞台的五个推子里出现，进阶关卡不再重复一遍。
-const quick = computed(() =>
-  ["speech", "bass", "treble", "width", "auto", "bypass"].filter(
-    (id) => Object.hasOwn(s.value?.params ?? {}, id) && writable(caps.value[id]),
-  ),
-);
-const message = computed(() => {
-  const code = error.value || (offline.value && sourceError.value);
-  if (gui && code === "PERMISSION_DENIED" && offline.value) return n.quick.denied;
-  if (gui && code && code !== "NETWORK" && code !== "UNCONFIRMED") return errors[code];
-  return !code ? "" : code === "NETWORK" || code === "UNCONFIRMED" ? n[code] : `${code} · ${errors[code]}`;
-});
-function setupPlayback() {
-  const card = root.value?.querySelector<HTMLElement>(".computer");
-  if (!card) return;
-  const steps = card.querySelector<HTMLDetailsElement>(".computer__install details");
-  if (steps) steps.open = true;
-  card.scrollIntoView?.({ block: "start" });
-  const target = steps?.querySelector("summary") ?? card.querySelector<HTMLElement>("select:enabled, a");
-  (target ?? card.querySelector<HTMLButtonElement>("button:enabled"))?.focus({ preventScroll: true });
-}
-function choose(value: boolean) {
-  if (locked.value) return;
-  monitorSeen.value = false;
-  mediaSeen.value = false;
-  disconnect();
-  native.value = value;
-  root.value?.focus();
-}
-onMounted(() => {
-  root.value?.focus();
-  if (gui) void loadSources();
-  window.addEventListener("pagehide", disconnect);
-});
-onBeforeUnmount(() => {
-  endDeskDrag();
-  cancelSources();
-  window.removeEventListener("pagehide", disconnect);
-  close();
-});
+const {
+  root, panel, gui, webPreview, native, desk, railW, agentW, beginDeskDrag, resetDesk, nudgeDesk,
+  agentHidden, agentSession, showAssistant, assistantPort, startTuning, setupPlayback, choose, leave,
+  locked, offline, connected, lost, status, challenge, confirmed, importing, message, disconnect,
+  sources, loading, loadSources, activeOutput, devices, managed, stopBlocked, verifyReturn, savedTake,
+  authorize, start, stopAudio, stopLabel, stopping, close, refresh, emergency, emergencyLabel, muting,
+  web, webPlaying, webTime, webDuration, webSourceName, media, mediaPending, mediaError,
+  recording, record, recordPending, recordError, clearing, apoError, clearApoMute, audition,
+  s, caps, gesture, quick, diagnostics, levels, editable, edit, pending, appliedFrame, lastReceipt,
+} = useNativeConsole(emit);
 </script>
 <template>
   <main ref="root" class="lv" :class="{ 'lv--desk': desk }" tabindex="-1" data-testid="native-console" @keydown.stop>
     <div
       class="lv-body"
-      :class="{ 'lv-body--live': !!s, 'lv-body--desk': desk, 'lv-body--collapsed': desk && agentHidden }"
+      :class="{
+        'lv-body--live': !!s,
+        'lv-body--desk': desk,
+        'lv-body--collapsed': desk && agentHidden,
+        'lv-body--web-preview': webPreview,
+      }"
       :style="{ '--rail-w': railW + 'px', '--agent-w': agentW + 'px' }"
     >
       <LiveStage
@@ -336,20 +54,22 @@ onBeforeUnmount(() => {
         @back="leave"
       >
         <template #nav>
-          <nav v-if="s" class="lv-topnav" aria-label="舞台导航">
-            <a href="#stage-tuning" class="is-on"><b>01</b>主舞台</a>
-            <a href="#stage-pro"><b>02</b>进阶</a>
-            <a v-if="s.mode === 'loopback'" href="#stage-agent"><b>03</b>助手</a>
-            <a href="#stage-rec"><b>04</b>录音</a>
+          <nav v-if="s" class="lv-topnav" :aria-label="ui.navigation">
+            <a href="#stage-tuning" class="is-on"><b>01</b>{{ ui.stage }}</a>
+            <a href="#stage-pro"><b>02</b>{{ ui.advanced }}</a>
+            <a v-if="s.mode === 'loopback'" href="#stage-agent"><b>03</b>{{ ui.assistant }}</a>
+            <a href="#stage-rec"><b>04</b>{{ ui.recording }}</a>
           </nav>
           <button v-if="desk && agentHidden" aria-controls="stage-agent" @click="showAssistant(true)">
-            <PixelIcon name="headphones" />调音助手
+            <PixelIcon name="headphones" />{{ ui.assistantTitle }}
           </button>
           <span v-if="!gui" class="lv-platform">Windows</span>
           <button v-if="!gui && native" :disabled="locked" @click="choose(false)">{{ n.switch }}</button>
-          <button v-if="gui && status === 'authorized' && (!s || lost)" @click="disconnect">{{ n.disconnect }}</button>
+          <button v-if="gui && !webPreview && status === 'authorized' && (!s || lost)" @click="disconnect">
+            {{ n.disconnect }}
+          </button>
           <button
-            v-else-if="gui && s"
+            v-else-if="gui && !webPreview && s"
             data-testid="system-stop"
             :disabled="recording || !!mediaPending || stopping"
             @click="stopAudio()"
@@ -358,27 +78,24 @@ onBeforeUnmount(() => {
           </button>
           <strong v-if="s && s.recording !== 'off'" role="status">{{ n.record.states[s.recording] }}</strong>
           <button
-            v-if="status === 'authorized'"
+            v-if="status === 'authorized' && (!webPreview || !!s)"
             class="lv-danger"
             data-testid="native-emergency"
-            :disabled="muting || !!s?.emergency"
+            :disabled="muting || (!webPreview && !!s?.emergency)"
             :aria-pressed="!!s?.emergency"
             @click="
               panel?.stop();
               emergency();
             "
           >
-            <PixelIcon name="mute" />{{ s?.emergency ? n.muted : muting ? n.muting : l.panic }}
+            <PixelIcon name="mute" />{{ emergencyLabel }}
           </button>
         </template>
-        <p v-if="showcase" class="lv-note" role="status" data-testid="native-showcase-note">
-          本机版界面预览：当前为演示数据，无法接管系统声音；完整体验请在 Windows 本机运行 AudioLens.exe。
-        </p>
-        <p v-if="!s">{{ gui ? "用原来的耳机调电脑声音，或直接试听样片。" : native ? n.scope : n.choice }}</p>
+        <p v-if="!s">{{ gui ? ui.intro : native ? n.scope : n.choice }}</p>
         <template v-else>
-          <p class="lv-hero__promise">戴上原来的耳机，边听边调，随时切回原声。</p>
+          <p class="lv-hero__promise">{{ ui.promise }}</p>
           <div class="lv-launch lv-launch--ready">
-            <a class="lv-key lv-key--play" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />调一下试试</a>
+            <a class="lv-key lv-key--play" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />{{ ui.tryTuning }}</a>
           </div>
         </template>
         <div v-if="gui && offline" class="lv-launch">
@@ -388,10 +105,10 @@ onBeforeUnmount(() => {
             :disabled="locked || loading"
             @click="setupPlayback"
           >
-            <PixelIcon name="headphones" />设置电脑调音
+            <PixelIcon name="headphones" />{{ ui.setup }}
           </button>
           <button class="lv-key" data-testid="mode-web" :disabled="locked" @click="$emit('web')">
-            <PixelIcon name="play" />去网页试听
+            <PixelIcon name="play" />{{ ui.web }}
           </button>
         </div>
       </LiveStage>
@@ -400,12 +117,12 @@ onBeforeUnmount(() => {
           class="lv-split lv-split--rail"
           role="separator"
           aria-orientation="vertical"
-          aria-label="调整预设栏宽度"
+          :aria-label="ui.presetWidth"
           :aria-valuenow="railW"
           aria-valuemin="176"
           aria-valuemax="300"
           tabindex="0"
-          title="拖动调整预设栏宽度，双击复位"
+          :title="ui.presetResize"
           @pointerdown="beginDeskDrag('rail', $event)"
           @dblclick="resetDesk"
           @keydown="nudgeDesk('rail', $event)"
@@ -417,12 +134,12 @@ onBeforeUnmount(() => {
           class="lv-split lv-split--agent"
           role="separator"
           aria-orientation="vertical"
-          aria-label="调整调音助手宽度"
+          :aria-label="ui.assistantWidth"
           :aria-valuenow="agentW"
           aria-valuemin="292"
           aria-valuemax="520"
           tabindex="0"
-          title="拖动调整调音助手宽度，双击复位"
+          :title="ui.assistantResize"
           @pointerdown="beginDeskDrag('agent', $event)"
           @dblclick="resetDesk"
           @keydown="nudgeDesk('agent', $event)"
@@ -439,7 +156,43 @@ onBeforeUnmount(() => {
         </button>
       </section>
       <template v-else>
-        <template v-if="gui">
+        <template v-if="webPreview">
+          <section class="lv-panel web-preview-bar" data-testid="web-preview-bar" :aria-label="l.webPreviewSource">
+            <p class="lv-note" role="status" data-testid="native-showcase-note">{{ l.webPreviewNote }}</p>
+            <div v-if="s" class="web-preview-bar__transport" data-testid="web-source">
+              <strong><PixelIcon name="note" />{{ l.webPreviewSource }}</strong>
+              <span>{{ webSourceName }}</span>
+              <button
+                class="lv-key"
+                data-testid="web-source-toggle"
+                :aria-label="webPlaying ? l.pause : l.play"
+                @click="web?.toggle()"
+              >
+                <PixelIcon :name="webPlaying ? 'pause' : 'play'" />{{ webPlaying ? l.pause : l.play }}
+              </button>
+              <output data-testid="web-source-time">{{ webTime.toFixed(1) }} / {{ webDuration.toFixed(1) }} s</output>
+            </div>
+            <p v-else-if="!message" role="status">{{ l.webPreviewLoading }}</p>
+            <template v-else>
+              <p role="alert">{{ message }}</p>
+              <button class="lv-key" data-testid="web-preview-retry" @click="authorize()">{{ l.webPreviewRetry }}</button>
+            </template>
+            <p v-if="s && message" role="alert">{{ message }}</p>
+            <p v-if="s?.emergency" role="status">{{ l.webPreviewMuted }}</p>
+          </section>
+          <SystemStatus
+            v-if="s"
+            :snapshot="s"
+            :sources="sources"
+            :levels="levels"
+            :busy="!editable || muting"
+            @audition="stopAudio"
+          />
+          <p v-if="s && !s.playback && !s.outputSuppressed" class="lv-sr" data-testid="native-active-output">
+            {{ n.activeOutput }} · {{ activeOutput }}
+          </p>
+        </template>
+        <template v-else-if="gui">
           <p v-if="verifyReturn" class="lv-note" role="alert" data-testid="computer-recovery">
             {{ computer.recovery }} <a href="ms-settings:sound">{{ computer.settings }}</a>
           </p>
@@ -573,7 +326,7 @@ onBeforeUnmount(() => {
             <header class="lv-stage__head">
               <span class="lv-stage__no" aria-hidden="true">01</span>
               <div class="lv-stage__title">
-                <h2>主舞台 <small>拖一下，听变化</small></h2>
+                <h2>{{ ui.stage }} <small>{{ ui.drag }}</small></h2>
               </div>
               <span class="lv-stage__stamp" :class="{ 'is-live': s.state === 'running' && !s.emergency }">
                 {{ s.emergency ? n.muted : s.state === "running" ? n.states.running : n.states[s.state] }}
@@ -678,7 +431,7 @@ onBeforeUnmount(() => {
               :key="agentSession"
               :panel="desk"
               :port="assistantPort"
-              :output="s.outputSuppressed ? '仅分析，未输出' : ''"
+              :output="s.outputSuppressed ? ui.suppressed : ''"
               :levels="levels"
               @reset="agentSession++"
               @collapse="showAssistant(false)"
@@ -707,11 +460,12 @@ onBeforeUnmount(() => {
       </template>
       <footer v-if="gui" class="lv-footer">
         <p>
-          <strong>黑猫在日出天台值班</strong>
-          <span>随时切回原声。</span>
+          <strong>{{ ui.footer }}</strong>
+          <span>{{ ui.original }}</span>
         </p>
-        <a class="lv-key lv-key--play lv-footer__go" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />调一下试试</a>
+        <a class="lv-key lv-key--play lv-footer__go" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />{{ ui.tryTuning }}</a>
       </footer>
     </div>
   </main>
 </template>
+<style scoped src="./native-console.css"></style>

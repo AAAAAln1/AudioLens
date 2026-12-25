@@ -124,7 +124,7 @@ describe("控制台骨架", () => {
     expect(wrapper.find(".console__transport").exists()).toBe(false);
     expect(wrapper.find(".workbench__mobile-nav").exists()).toBe(false);
 
-    const sample = wrapper.findAll("button").find((entry) => entry.text().trim() === "AudioLens 宣传片");
+    const sample = wrapper.findAll("button").find((entry) => entry.text().trim() === "Melodic Dubstep");
     await sample?.trigger("click");
     await waitFor(() => wrapper.text().includes("诊断结果"), 20000);
 

@@ -18,6 +18,7 @@ import {
   type PresetBook,
 } from "../../core/live/nativePresetBook";
 import { liveText as l } from "../i18n/catalog/live";
+import { nativePresetsText as ui } from "../i18n/catalog/nativeControls";
 import { nativeText as n } from "../i18n/catalog/native";
 import "./web-tuning.css";
 
@@ -61,7 +62,7 @@ function report(error: unknown) {
   failure.value =
     error instanceof Error && /[\u4e00-\u9fff]/.test(error.message)
       ? error.message
-      : "音效数据无效或本地存储不可用，未覆盖原数据";
+      : ui.invalid;
 }
 function load() {
   book.value = store = undefined;
@@ -91,7 +92,7 @@ watch(
 );
 function update(change: (data: PresetBook) => void, notice = "") {
   try {
-    if (!store) throw Error("本地音效库不可用，请重新加载");
+    if (!store) throw Error(ui.unavailable);
     book.value = store.update(change);
     failure.value = "";
     message.value = notice;
@@ -132,7 +133,7 @@ watch(
       if (next.revision !== request.revision + 1 || !matches(next.params, request.values) ||
           next.params.bypass !== request.values.bypass) {
         active.value = current.value?.key ?? "custom";
-        failure.value = "快照与提交不一致，未覆盖草稿";
+        failure.value = ui.mismatch;
         return;
       }
       active.value = request.key;
@@ -147,7 +148,7 @@ watch(
       if (active.value === "flat:1") active.value = "custom";
       const previous = book.value?.drafts[active.value];
       if (previous && !matches(previous, before.params)) {
-        failure.value = "当前音效已有其他草稿，请先另存或恢复";
+        failure.value = ui.conflict;
         return;
       }
       remember(active.value, true);
@@ -207,7 +208,7 @@ function save(kind: "save" | "copy" | "import") {
       const source = kind === "import" ? importSound(json.value) : kind === "copy" ? item.value : undefined;
       id = addSound(data, name.value.trim() || source?.name || "", source?.values ?? props.snapshot.params);
       if (kind === "save") data.last = id;
-    }, "已保存到当前输出设备")
+    }, ui.saved)
   ) {
     picked.value = id;
     name.value = "";
@@ -216,14 +217,14 @@ function save(kind: "save" | "copy" | "import") {
 }
 function toggleDeleted() {
   const selectedItem = item.value;
-  if (!selectedItem || (!selectedItem.deleted && !window.confirm(`确认删除「${selectedItem.name}」？`))) return;
+  if (!selectedItem || (!selectedItem.deleted && !window.confirm(ui.confirmDelete(selectedItem.name)))) return;
   if (
     update(
       (data) => {
         data.saved.find((entry) => entry.id === selectedItem.id)!.deleted = !selectedItem.deleted;
         if (data.last === selectedItem.id) data.last = "";
       },
-      selectedItem.deleted ? "已恢复音效" : "已删除，可在列表中恢复",
+      selectedItem.deleted ? ui.restored : ui.deleted,
     )
   ) {
     if (active.value === selectedItem.id) active.value = current.value?.key ?? "custom";
@@ -241,7 +242,7 @@ function toggleDeleted() {
     </p>
     <p v-if="snapshot.mode === 'silence'">{{ n.silentGraph }}</p>
     <details>
-      <summary>更多音效与强度</summary>
+      <summary>{{ ui.more }}</summary>
       <div class="lv-line">
         <label
           >{{ l.preset }}
@@ -294,16 +295,16 @@ function toggleDeleted() {
         {{ l.levels[i] }}
       </button>
     </div>
-    <p v-if="failure" role="alert">{{ failure }} <button @click="load">重新加载</button></p>
+    <p v-if="failure" role="alert">{{ failure }} <button @click="load">{{ ui.reload }}</button></p>
     <p v-else-if="message" role="status">{{ message }}</p>
     <details v-if="book">
-      <summary>我的音效 · 此设备</summary>
+      <summary>{{ ui.library }}</summary>
       <button
         v-if="book.last && (book.drafts[book.last] || base(book.last))"
         :disabled="locked"
         @click="submit(book.last, book.drafts[book.last] ?? sound(base(book.last)!))"
       >
-        上次使用 · {{ label(book.last) }}
+        {{ ui.last }} · {{ label(book.last) }}
       </button>
       <div class="lv-line">
         <button
@@ -313,29 +314,29 @@ function toggleDeleted() {
           :disabled="locked"
           @click="submit(key, values)"
         >
-          恢复草稿 · {{ label(key) }}
+          {{ ui.draft }} · {{ label(key) }}
         </button>
       </div>
       <div class="lv-line">
-        <input v-model="name" maxlength="48" aria-label="音效名称" placeholder="音效名称" />
-        <button :disabled="locked" @click="save('save')">另存为我的音效</button>
+        <input v-model="name" maxlength="48" :aria-label="ui.name" :placeholder="ui.name" />
+        <button :disabled="locked" @click="save('save')">{{ ui.saveAs }}</button>
       </div>
       <div v-if="book.saved.length" class="lv-line">
-        <select v-model="picked" aria-label="我的音效">
+        <select v-model="picked" :aria-label="ui.mine">
           <option v-for="entry in book.saved" :key="entry.id" :value="entry.id">
-            {{ entry.name }}{{ entry.deleted ? "（已删除）" : "" }}
+            {{ entry.name }}{{ entry.deleted ? ui.deletedSuffix : "" }}
           </option>
         </select>
         <template v-if="item && !item.deleted">
-          <button :disabled="locked" @click="submit(item.id, item.values)">应用音效</button>
-          <button @click="update((data) => renameSound(data, picked, name), '已重命名')">重命名</button>
-          <button @click="save('copy')">复制</button>
-          <button @click="json = exportSound(item)">导出到文本框</button>
+          <button :disabled="locked" @click="submit(item.id, item.values)">{{ ui.apply }}</button>
+          <button @click="update((data) => renameSound(data, picked, name), ui.renamed)">{{ ui.rename }}</button>
+          <button @click="save('copy')">{{ ui.copy }}</button>
+          <button @click="json = exportSound(item)">{{ ui.export }}</button>
         </template>
-        <button v-if="item" @click="toggleDeleted">{{ item.deleted ? "恢复已删除音效" : "删除" }}</button>
+        <button v-if="item" @click="toggleDeleted">{{ item.deleted ? ui.restore : ui.delete }}</button>
       </div>
-      <textarea v-model="json" aria-label="音效 JSON" maxlength="32768" placeholder="复制导出内容或粘贴音效 JSON" />
-      <button @click="save('import')">导入到当前设备</button>
+      <textarea v-model="json" :aria-label="ui.json" maxlength="32768" :placeholder="ui.placeholder" />
+      <button @click="save('import')">{{ ui.import }}</button>
     </details>
   </section>
 </template>

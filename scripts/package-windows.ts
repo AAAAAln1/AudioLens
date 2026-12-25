@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { build } from "vite";
-import { inventory } from "./portable-files";
+import { digest, inventory } from "./portable-files";
 
 if (process.platform !== "win32" || process.arch !== "x64" || process.versions.node !== "22.19.0") {
   throw new Error("请用官方 Windows x64 Node.js 22.19.0 生成便携包");
@@ -11,7 +11,7 @@ if (process.platform !== "win32" || process.arch !== "x64" || process.versions.n
 const source = resolve("dist-product");
 const files = inventory(source);
 const output = resolve(process.argv[2] || "../AudioLens-发行版/AudioLens-Windows-x64.zip");
-if (existsSync(output)) throw new Error(`已存在同名文件，请指定新路径 ${output}`);
+if (existsSync(output) || existsSync(`${output}.sha256`)) throw new Error(`已存在同名文件，请指定新路径 ${output}`);
 const temp = mkdtempSync(join(tmpdir(), "audiolens-package-"));
 const folder = join(temp, "AudioLens");
 const runtime = join(folder, "runtime");
@@ -71,9 +71,13 @@ exit /b 1
 4. 切换 A 原声和 B 处理后试听。点“导出增强版 MP4”，核对文件名，再点“生成并下载 MP4”。
 5. 导出完成后会自动打开 result 文件夹并选中新文件；结果也保存在解压文件夹的 result 文件夹中。原文件不会被改写。使用结束后关闭启动窗口即可。
 
-想先听听效果？点“体验样片”，等 AudioLens 宣传片 视频诊断完成。
+想先听听效果？点“体验样片”，等 Melodic Dubstep 视频诊断完成。
 打开“调音助手”，选“离线模板”，点“更清晰”再点“发送”。处理完成后，点“对比试听”，边听边切换 A 和 B。
 完整样片在 runtime\\app\\samples 文件夹内，启动时会检查它是否完好。
+
+校验下载文件时，在压缩包所在目录打开 PowerShell，运行 Get-FileHash -Algorithm SHA256 "${basename(output)}"。
+请将结果与发布页的 SHA-256 对照。ZIP 未签名，哈希仅校验文件完整性。
+可用 Get-AuthenticodeSignature .\\runtime\\node.exe 检查内置 Node.js 的签名，正常状态为 Valid。
 
 请保留 runtime 文件夹。已内置 FFmpeg 和运行环境，无需安装软件、配置路径或联网下载组件。
 音视频在本机处理。主动启用在线调音模型时需要网络。多轨只保留首条画面与处理后的首条音轨。
@@ -92,6 +96,7 @@ exit /b 1
     ],
     { env: { ...process.env, AL_INPUT: folder, AL_OUTPUT: output } },
   );
+  writeFileSync(`${output}.sha256`, `${digest(readFileSync(output))}  ${basename(output)}\n`, { flag: "wx" });
   process.stdout.write(`${output}\n`);
 } finally {
   rmSync(temp, { recursive: true, force: true });

@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { preset } from "../../core/live/parameters";
 import { presetGoal, webPresetOrder } from "../../core/live/webListening";
+import { tuningControlsText as tc } from "../i18n/catalog/tuningControls";
 import { liveText as l } from "../i18n/catalog/live";
 import PixelIcon from "../primitives/PixelIcon.vue";
 import type { useLive } from "./live-actions";
@@ -87,7 +88,7 @@ function choose(id: string, amount: number) {
       >
         {{ s.params.bypass ? w.resume : w.compare }}
       </button>
-      <div class="tone__history" role="group" aria-label="编辑历史">
+      <div class="tone__history" role="group" :aria-label="tc.history">
         <button class="lv-link" :disabled="busy || !s.history.length" @click="movePreset()">{{ l.undo }}</button>
         <button class="lv-link" :disabled="busy || !s.redo.length" @click="movePreset(true)">{{ l.redo }}</button>
       </div>

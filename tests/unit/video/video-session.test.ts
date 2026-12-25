@@ -10,7 +10,7 @@ import { buildProbe } from "../../../src/core/video/probe";
 
 const { decode, job } = vi.hoisted(() => ({ decode: vi.fn(), job: vi.fn() }));
 vi.mock("../../../src/app/audio-decode", () => ({ decodeAudioFile: decode }));
-vi.mock("../../../src/app/video-jobs", () => ({ runVideoJob: job }));
+vi.mock("../../../src/app/video-jobs", () => ({ runVideoJob: job, prewarmVideo: vi.fn() }));
 
 const file = new File(["video"], "旅行.mov");
 const probe = buildProbe({

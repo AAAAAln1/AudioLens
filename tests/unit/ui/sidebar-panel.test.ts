@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { describe, expect, it } from "vitest";
+import { ref } from "vue";
+import { decodeAudioFile } from "../../../src/app/audio-decode";
+import { encodeWav } from "../../../src/core/audio/wav";
 import SidebarPanel from "../../../src/ui/layout/SidebarPanel.vue";
 import type { PresetMeta } from "../../../src/app/usePreset";
 
@@ -51,7 +54,7 @@ describe("SidebarPanel", () => {
   it("样片、导航、主题与重置按钮触发对应事件", async () => {
     const wrapper = mount(SidebarPanel, { props: { view: "diagnosis" } });
     await wrapper.findAll(".sidebar__samples button")[0]?.trigger("click");
-    expect(wrapper.emitted("sample")?.[0]).toEqual(["promo"]);
+    expect(wrapper.emitted("sample")?.[0]).toEqual(["melodic"]);
     const navButtons = wrapper.findAll(".sidebar__nav-item");
     await navButtons[2]?.trigger("click");
     expect(wrapper.emitted("navigate")?.[0]).toEqual(["parameter"]);
@@ -93,17 +96,40 @@ describe("SidebarPanel", () => {
         },
       },
     });
-    expect(wrapper.get('[data-testid="long-audio-hint"]').text().length).toBeGreaterThan(0);
+    expect(wrapper.get('[data-testid="long-audio-hint"]').text()).toContain("长音频");
     expect(wrapper.get('[data-testid="capacity-label"]').text()).toContain("1:00:00");
     expect(wrapper.get('[data-testid="capacity-label"]').text()).toContain("流式分块");
     wrapper.unmount();
   });
 
-  it("整段驻留模式不显示长音频模式行", () => {
+  it.each([300, 360])("详情收起时按时长提示整段载入的 %i 秒 WAV", async (seconds) => {
+    const sampleRate = 8000;
+    const bytes = encodeWav([new Float32Array(seconds * sampleRate)], { sampleRate, bitDepth: 16 });
+    const file = new File([bytes], "voice.wav");
+    const audioInfo = await decodeAudioFile(file);
+    expect(audioInfo.mode).toBe("memory");
+    expect(audioInfo.longAudio).toBe(seconds > 300);
+    const wrapper = mount(SidebarPanel, {
+      props: { view: "diagnosis", fileName: file.name, audioInfo },
+      global: { provide: { focusedDiagnosis: ref(true) } },
+    });
+    const hint = wrapper.find('[data-testid="long-audio-hint"]');
+    if (seconds > 300) {
+      expect(hint.exists()).toBe(true);
+      expect(hint.isVisible()).toBe(true);
+      expect(hint.text()).toContain("长音频");
+      expect(hint.text()).not.toContain("流式");
+    } else {
+      expect(hint.exists()).toBe(false);
+    }
+    wrapper.unmount();
+  });
+
+  it.each(["memory", "streaming"] as const)("短音频在 %s 模式下不显示长音频提醒", (mode) => {
     const wrapper = mount(SidebarPanel, {
       props: {
         view: "import",
-        audioInfo: { sampleRate: 48000, channels: 2, samplesPerChannel: 48000, mode: "memory" },
+        audioInfo: { sampleRate: 48000, channels: 2, samplesPerChannel: 48000, mode, longAudio: false },
       },
     });
     expect(wrapper.find('[data-testid="long-audio-hint"]').exists()).toBe(false);

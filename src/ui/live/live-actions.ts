@@ -9,7 +9,7 @@ import { effectPatch, removeEffectPatch, type EffectId, type EffectLevel } from 
 import { isWebPreset, presetDifference, presetGoal } from "../../core/live/webListening";
 import { soundForRate } from "../../core/live/webSoundBook";
 import { WebGesture, type CurveGesture } from "../../app/live/webGesture";
-import { triggerBrowserDownload } from "../../app/download";
+import { useLiveHandoff } from "./live-handoff";
 import type { AgentApprovalRequest } from "../../app/agent-approval";
 import type { Take } from "../../core/live/segments";
 import { liveText as l } from "../i18n/catalog/live";
@@ -112,8 +112,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
       if (transition) bases[change.index] = { ...(forward ? transition.afterBase : transition.beforeBase) };
     });
   }
-  const takes = shallowRef<Take[]>([]),
-    track = ref(5);
+  const takes = shallowRef<Take[]>([]);
   const reading = computed(() =>
     session.current && session.reading?.selected === session.selected && now.value - session.lastRead < 500
       ? session.reading
@@ -124,7 +123,6 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     const m = session.current?.media;
     return m ? { duration: m.duration, time: m.currentTime, loop: m.loop, paused: m.paused } : null;
   });
-  const tap = computed(() => session.saved?.tracks.find((t) => t.tap === track.value));
   function message(e: unknown) {
     const code = errorName(e);
     return errors[code as keyof typeof errors] ?? code;
@@ -325,43 +323,10 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
       if (found.damaged.length) error.value = `${l.recoverable} · ${found.damaged.length}`;
     });
   }
-  const volumes = shallowRef<File[]>([]),
-    volume = ref(0);
-  let generation = 0;
-  function invalidateSelection() {
-    generation++;
-    volumes.value = [];
-    volume.value = 0;
-  }
-  watch([track, () => session.saved, () => session.dir, visible], invalidateSelection);
-  function fileAction(studio = false, rendered?: File) {
-    return act(async () => {
-      if (!studio) {
-        for (const file of await session.files(track.value)) triggerBrowserDownload(file, file.name);
-        return;
-      }
-      if (session.recording !== "off") throw Error(l.stopFirst);
-      const request = generation;
-      try {
-        let file = rendered;
-        if (!file) {
-          const files = volumes.value.length ? volumes.value : await session.files(track.value);
-          if (request !== generation) return;
-          if (files.length > 1 && !volumes.value.length) {
-            volumes.value = files;
-            return;
-          }
-          file = files[volume.value];
-        }
-        if (!file) throw Error("INCOMPLETE_SESSION");
-        if (!window.confirm(`${l.handoff}\n${file.name}`)) return;
-        await session.close();
-        if (request === generation) await back(file);
-      } catch (e) {
-        throw Error(`${l.handoffFailed} ${message(e)}`);
-      }
-    });
-  }
+  const { track, volumes, volume, invalidateSelection, fileAction, leave } = useLiveHandoff(
+    session, visible, back, act, message,
+  );
+  const tap = computed(() => session.saved?.tracks.find((t) => t.tap === track.value));
   const selectDirectory = (
     window as Window & { showDirectoryPicker?: (opts: { mode: string }) => Promise<FileSystemDirectoryHandle> }
   ).showDirectoryPicker;
@@ -375,15 +340,6 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
         session.saved = null;
         takes.value = [];
       }
-    });
-  }
-  function leave() {
-    return act(async () => {
-      if (!["off", "recoverable"].includes(session.recording)) throw Error(l.stopFirst);
-      if (session.mask && !window.confirm(l.leave)) return;
-      const request = generation;
-      await session.close();
-      if (request === generation) await back();
     });
   }
   async function deviceLost() {

@@ -1489,6 +1489,8 @@
 .lv .lv-body--web > .lv-signal-strip output {
   color: var(--lv-cyan);
 }
+/* 状态条与控制台之间的告警也要位于天台插画上方。 */
+.lv .lv-body--web > .lv-note,
 .lv .lv-body--web > .lv-console-grid {
   position: relative;
   z-index: 4;

@@ -129,7 +129,7 @@ test("首屏尺寸、减少动态效果、工作台及工作区往返", async ({
   await expect(page.locator(".stage-title__slice")).toHaveCSS("animation-iteration-count", "1");
   await page.getByTestId("open-studio").click();
   await expect(page.getByRole("heading", { name: "导入音频或视频", level: 2 })).toBeVisible();
-  await expect(page.getByTestId("showcase").getByRole("button", { name: "AudioLens 宣传片" })).toBeVisible();
+  await expect(page.getByTestId("showcase").getByRole("button", { name: "Melodic Dubstep" })).toBeVisible();
   await page.getByRole("button", { name: "返回首页" }).click();
   await page.getByRole("button", { name: "批量工作区" }).click();
   await expect(page.getByTestId("workspace-root")).toBeVisible();

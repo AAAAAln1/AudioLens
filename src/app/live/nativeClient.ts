@@ -4,8 +4,9 @@ import { errors, type Device, type Receipt } from "../../core/live/protocol";
 import { nativeAvailable } from "./nativeGate";
 import { quickAvailable } from "./nativeQuick";
 import { api, nativeHttp } from "./nativeHttp";
-import { matchesRoute, validRoute, type NativeRoute } from "./nativeSources";
-import { showcaseAvailable, showcaseCaps, showcaseDevices, showcaseSnapshot } from "./showcase";
+import { canEditRoute, matchesRoute, updateTakeoverRoute, validRoute, type NativeRoute } from "./nativeSources";
+import { webPreviewAvailable } from "./webPreview";
+import { webPreviewClient, type WebPreviewControls } from "./webPreviewClient";
 import { canSendMedia, mediaCommand, validMediaReceipt, type MediaAction } from "./nativeMedia";
 import {
   apoMuteCleared,
@@ -34,7 +35,7 @@ const reason = (e: unknown) =>
   e instanceof Error && Object.hasOwn(errors, e.message) ? (e.message as keyof typeof errors) : "NETWORK";
 
 export function nativeClient() {
-  if (showcaseAvailable()) return showcaseClient();
+  if (webPreviewAvailable()) return webPreviewClient();
   const status = ref<"idle" | "waiting" | "authorized" | "expired">("idle");
   const challenge = ref(""),
     connected = ref(false),
@@ -53,16 +54,7 @@ export function nativeClient() {
   const stopping = ref(false);
   const clearing = ref(false);
   const apoError = ref<typeof error.value>("");
-  const editable = computed(
-    () =>
-      !!snapshot.value &&
-      ["ready", "running"].includes(snapshot.value.state) &&
-      !pending.value &&
-      !stopping.value &&
-      !snapshot.value.emergency &&
-      (snapshot.value.mode !== "apo" ||
-        (snapshot.value.apo?.attached === true && snapshot.value.apo.emergencyLatched === false)),
-  );
+  const editable = computed(() => canEditRoute(snapshot.value, pending.value, stopping.value));
   // 令牌不进入 Vue 状态。每轮审批有独立的生命周期，旧请求不得回写新会话。
   const http = nativeHttp(expire);
   const { active, request } = http;
@@ -116,18 +108,7 @@ export function nativeClient() {
   function accept(s: NativeSnapshot) {
     if (!validSnapshot(s, sessionId)) throw Error("INVALID_PARAM");
     if (quickAvailable() && !matchesRoute(s, route)) {
-      if (
-        route?.kind !== "loopback" ||
-        route.takeover !== true ||
-        s.mode !== "loopback" ||
-        s.takeover !== true ||
-        s.inputId !== route.inputId ||
-        s.micId !== route.micId ||
-        s.micGainDb !== route.micGainDb ||
-        s.outputSuppressed !== false
-      )
-        throw Error("REVISION_CONFLICT");
-      route = { ...route, outputId: s.outputId };
+      route = updateTakeoverRoute(s, route);
       inventory = true;
       again = true;
     }
@@ -508,154 +489,6 @@ export function nativeClient() {
     apoError,
     clearApoMute,
     close,
-  };
-}
-
-/**
- * 公开部署站点的本机版界面演示客户端：只维护本地演示快照，不连接本机宿主。
- * 参数调整在页面内做视觉回显，不会产生任何真实声音或系统设备操作。
- */
-function showcaseClient() {
-  const status = ref<"idle" | "waiting" | "authorized" | "expired">("authorized");
-  const challenge = ref("");
-  const connected = ref(true);
-  const pending = ref("");
-  const muting = ref(false);
-  const error = ref<keyof typeof errors | "NETWORK" | "UNCONFIRMED" | "">("");
-  const devices = shallowRef<Device[]>(showcaseDevices());
-  const caps = shallowRef<Capabilities>(showcaseCaps());
-  const lastReceipt = shallowRef<Receipt>();
-  const snapshot = shallowRef<NativeSnapshot>();
-  const appliedFrame = ref("");
-  const recordPending = shallowRef<{ operation: RecordingOperation; challenge: string }>();
-  const recordError = ref<typeof error.value>("");
-  const mediaPending = shallowRef<MediaAction>();
-  const mediaError = ref<typeof error.value>("");
-  const stopping = ref(false);
-  const clearing = ref(false);
-  const apoError = ref<typeof error.value>("");
-  const editable = computed(
-    () =>
-      !!snapshot.value &&
-      ["ready", "running"].includes(snapshot.value.state) &&
-      !pending.value &&
-      !stopping.value &&
-      !snapshot.value.emergency,
-  );
-  let editSeq = 0;
-  let sequence = 0;
-  let timer: number | undefined;
-  function install(next: NativeSnapshot) {
-    validSnapshot(next, next.sessionId);
-    snapshot.value = next;
-  }
-  function start() {
-    const demo = showcaseSnapshot();
-    sequence = demo.sequence;
-    install(demo);
-    devices.value = showcaseDevices();
-    caps.value = showcaseCaps();
-    status.value = "authorized";
-    error.value = "";
-    if (timer === undefined) {
-      // 本机宿主会持续推送快照；展示模式用轻量节拍维持电平与运行状态显示。
-      timer = window.setInterval(() => {
-        const s = snapshot.value;
-        if (!s || s.state !== "running") return;
-        sequence += 1;
-        install({ ...s, sequence, frame: String(BigInt(s.frame) + 480n) });
-      }, 400);
-    }
-  }
-  start();
-  async function authorize(_selected?: NativeRoute) {
-    void _selected;
-    start();
-  }
-  async function stop() {
-    snapshot.value = undefined;
-    status.value = "idle";
-    return true;
-  }
-  async function refresh(_all = false) {
-    void _all;
-    // 展示数据固定，无需刷新。
-  }
-  async function edit(patch: Patch) {
-    const s = snapshot.value;
-    if (!s || !editable.value) return;
-    const id = `showcase-${++editSeq}`;
-    pending.value = id;
-    const revision = s.revision + 1;
-    lastReceipt.value = {
-      status: "applied",
-      requestId: id,
-      epoch: s.epoch,
-      revision,
-      appliedFrame: s.frame,
-      effectiveValues: { ...patch },
-    };
-    install({ ...s, revision, sequence: ++sequence, params: { ...s.params, ...patch } });
-    // 等待手势与预设的侦听器读取回执后再清除在途标记。
-    await Promise.resolve();
-    if (pending.value === id) pending.value = "";
-  }
-  async function media(_action: MediaAction) {
-    void _action;
-  }
-  async function record(_operation: RecordingOperation) {
-    void _operation;
-  }
-  async function emergency() {
-    const s = snapshot.value;
-    if (!s || s.emergency) return;
-    install({ ...s, emergency: true, sequence: ++sequence });
-  }
-  async function clearApoMute(_confirm: boolean) {
-    void _confirm;
-    return false;
-  }
-  function close(_disconnect = true) {
-    void _disconnect;
-    if (timer !== undefined) {
-      window.clearInterval(timer);
-      timer = undefined;
-    }
-    status.value = "idle";
-    snapshot.value = undefined;
-    pending.value = "";
-    lastReceipt.value = undefined;
-    devices.value = [];
-    caps.value = {};
-  }
-  return {
-    status,
-    challenge,
-    connected,
-    pending,
-    muting,
-    error,
-    devices,
-    caps,
-    snapshot,
-    lastReceipt,
-    appliedFrame,
-    editable,
-    media,
-    mediaPending,
-    mediaError,
-    record,
-    recordPending,
-    recordError,
-    authorize,
-    stop,
-    stopping,
-    refresh,
-    edit,
-    emergency,
-    clearing,
-    apoError,
-    clearApoMute,
-    close,
+    web: undefined as WebPreviewControls | undefined,
   };
 }

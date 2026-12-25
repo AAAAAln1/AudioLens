@@ -58,7 +58,7 @@ defineEmits<{ choose: []; demo: []; warm: [] }>();
         @touchstart="$emit('warm')"
         @click="$emit('demo')"
       >
-        <span class="stage-scene__label">{{ t("import.sample.promo") }}</span>
+        <span class="stage-scene__label">{{ t("import.sample.melodic") }}</span>
         <span class="stage-scene__meter" aria-hidden="true"><i v-for="bar in 13" :key="bar" /></span>
       </button>
       <PixelIcon class="stage-scene__note stage-scene__note--left" name="note" />

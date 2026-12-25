@@ -1,20 +1,21 @@
 import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
-import { createApprovalRequest, createApprovalToken, isApprovalActive } from "../agent-approval";
 import { dictionary, type Patch } from "../../core/live/parameters";
+import { cleanPhrase, diagnoseNative, liveTargetLabel, parseNativeIntent } from "../../core/live/assistantRules";
+import { goals } from "./modelGateway";
 import {
-  cleanPhrase,
-  diagnoseNative,
-  liveTargetLabel,
-  parseNativeIntent,
-  type NativeIntent,
-} from "../../core/live/assistantRules";
-import { shortDeviceId } from "../../core/live/diagnosticsAdapters";
-import { previewModel, type LiveModelPreview } from "./model";
-import { goals, hasGateway, listModels, modelTimeout, suggest, type ModelChoice } from "./modelGateway";
+  assistantDrafts,
+  formatChange,
+  formatPatch,
+  samePatch,
+  sameTarget,
+  type Change,
+} from "./nativeAssistantDrafts";
+import { assistantOnline } from "./nativeAssistantOnline";
+import { assistantSave } from "./nativeAssistantSave";
 import type { nativeClient } from "./nativeClient";
-import { saveSoundAs, validatePresetName } from "./nativePresetSave";
-import { transaction, type NativeSnapshot } from "./nativeProtocol";
-import { control } from "./systemEqualizer";
+import type { NativeSnapshot } from "./nativeProtocol";
+
+export { formatChange, formatPatch };
 
 export type AssistantPort = Pick<
   ReturnType<typeof nativeClient>,
@@ -25,78 +26,11 @@ export interface NativeAssistantOptions {
   storage?: Pick<Storage, "getItem" | "setItem">;
   transport?: typeof fetch;
 }
-type Change = { before: Patch; after: Patch; origin: Patch };
 type Action = "preview" | "restore" | "undo" | "redo";
 type Flight = { id: string; action: Action; sent: Patch };
-type SaveProposal = {
-  name: string;
-  outputId: string;
-  channelId: string;
-  sessionId: string;
-  epoch: number;
-  revision: number;
-  device: string;
-};
 type Transcript = { role: "user" | "assistant"; text: string };
 const conflict = "设备、参数或控制状态已变化，原建议和撤销记录已失效。请重新确认当前声音。";
 const timeout = 60000;
-
-function sameTarget(a: NativeSnapshot, b: NativeSnapshot) {
-  return (
-    a.sessionId === b.sessionId &&
-    a.epoch === b.epoch &&
-    a.channelId === b.channelId &&
-    a.mode === b.mode &&
-    a.inputId === b.inputId &&
-    a.outputId === b.outputId &&
-    a.micId === b.micId &&
-    a.micGainDb === b.micGainDb &&
-    a.outputSuppressed === b.outputSuppressed &&
-    a.rate === b.rate
-  );
-}
-
-function sameSaveTarget(a: SaveProposal, b: NativeSnapshot) {
-  return (
-    a.outputId === b.outputId &&
-    a.channelId === b.channelId &&
-    a.sessionId === b.sessionId &&
-    a.epoch === b.epoch &&
-    a.revision === b.revision
-  );
-}
-
-function samePatch(a: Patch, b: Patch) {
-  const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && a[key] === b[key]);
-}
-
-function roundStep(value: number, step: number) {
-  const scale = 1 / step;
-  return Number((Math.round(value * scale) / scale).toFixed(3));
-}
-
-function valueText(id: string, value: number) {
-  const unit = dictionary.get(id)?.unit ?? "";
-  return unit === "%" ? `${value}%` : `${value}${unit ? ` ${unit}` : ""}`;
-}
-
-function nameOf(id: string) {
-  return dictionary.get(id)?.name ?? id;
-}
-
-export function formatPatch(patch: Patch) {
-  return Object.entries(patch)
-    .map(([id, value]) => `${nameOf(id)} ${valueText(id, value)}`)
-    .join(" · ");
-}
-
-export function formatChange(before: Patch, after: Patch) {
-  return Object.keys(after)
-    .filter((id) => before[id] !== after[id])
-    .map((id) => `${nameOf(id)} ${before[id] ?? 0} → ${valueText(id, after[id]!)}`)
-    .join(" · ");
-}
 
 export function nativeAssistant(
   port: AssistantPort,
@@ -106,14 +40,6 @@ export function nativeAssistant(
   const { snapshot, caps, pending, lastReceipt, muting, stopping } = port;
   const draft = shallowRef<Change>();
   const preview = shallowRef<Change>();
-  const pendingSave = shallowRef<SaveProposal>();
-  const online = shallowRef<LiveModelPreview>();
-  const onlineChoices = shallowRef<ModelChoice[]>([]);
-  const onlineModel = ref("");
-  const onlineNotice = ref("");
-  const onlineLoading = ref(false);
-  const onlineSending = ref(false);
-  const gatewayReady = ref(hasGateway());
   const transcript = ref<Transcript[]>([]);
   const history: Change[] = [];
   const future: Change[] = [];
@@ -125,21 +51,30 @@ export function nativeAssistant(
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let previewTimer: ReturnType<typeof setTimeout> | undefined;
   let flightTimer: ReturnType<typeof setTimeout> | undefined;
-  let onlineBase: NativeSnapshot | undefined;
-  let onlineAbort: AbortController | undefined;
-  let modelsAbort: AbortController | undefined;
-  const transport: typeof fetch = options.transport ?? ((url, init) => fetch(url, init));
 
-  function storage() {
-    const selected = options.storage ?? (typeof localStorage === "undefined" ? undefined : localStorage);
-    if (!selected) throw Error("本地音效库不可用，未保存。");
-    return selected;
-  }
-  function deviceName(s = snapshot.value) {
-    const supplied = options.output?.().trim();
-    if (supplied) return supplied;
-    return s?.outputId ? `设备 ${shortDeviceId(s.outputId)}` : "当前输出设备";
-  }
+  const { valid, pick, toneDraft, historyDraft, onlineDraft } = assistantDrafts(caps, history);
+  const { pendingSave, deviceName, expireSave, proposeSave, confirmSave, cancelSave } = assistantSave(
+    port,
+    options,
+    say,
+  );
+  const { abortOnline, clearOnline, reconcileOnline, disposeOnline, previewOnline, api } = assistantOnline({
+    snapshot,
+    levels,
+    question,
+    options,
+    blocked,
+    say,
+    onlineDraft,
+    unavailable: () => waiting.value || !!preview.value || !!pendingSave.value || !!draft.value,
+    setDraft(s, change) {
+      base = s;
+      draft.value = change;
+      armDraftExpiry();
+    },
+  });
+  const { onlineSending } = api;
+
   function say(text: string, record = true) {
     note.value = text;
     if (record && text) transcript.value = [...transcript.value.slice(-19), { role: "assistant", text }];
@@ -149,12 +84,6 @@ export function nativeAssistant(
     clearTimeout(previewTimer);
     clearTimeout(flightTimer);
     expiry = previewTimer = flightTimer = undefined;
-  }
-  function abortOnline() {
-    const active = onlineAbort;
-    onlineAbort = undefined;
-    active?.abort();
-    onlineSending.value = false;
   }
   function blocked(s = snapshot.value): string {
     if (!s || s.mode !== "loopback" || !s.inputId || s.state !== "running" || stopping.value)
@@ -174,51 +103,17 @@ export function nativeAssistant(
   function invalidate() {
     clearTimers();
     abortOnline();
-    base = flight = draft.value = preview.value = pendingSave.value = online.value = undefined;
-    onlineBase = undefined;
+    clearOnline();
+    base = flight = draft.value = preview.value = pendingSave.value = undefined;
     waiting.value = false;
     history.length = future.length = 0;
     say(conflict);
   }
-  function sameOnlineBase(a: NativeSnapshot, b: NativeSnapshot) {
-    return sameTarget(a, b) && a.revision === b.revision;
-  }
-  function valid(s: NativeSnapshot, patch: Patch) {
-    try {
-      if (!patch || !Object.keys(patch).length) return false;
-      transaction(s, caps.value, patch, "assistant");
-      return true;
-    } catch {
-      return false;
-    }
-  }
-  function pick(s: NativeSnapshot, keys: string[]) {
-    const patch: Patch = {};
-    for (const key of keys) patch[key] = s.params[key]!;
-    return patch;
-  }
   // 请求被快照越过、回执丢失或外部写入时，绝不自动补写或回滚。
   function reconcile() {
-    let saveExpired = false;
-    const saving = pendingSave.value;
     const current = snapshot.value;
-    if (
-      saving &&
-      (!current || !sameSaveTarget(saving, current) || current.emergency || muting.value || stopping.value)
-    ) {
-      pendingSave.value = undefined;
-      saveExpired = true;
-    }
-    if (onlineAbort) {
-      if (!current || !onlineBase || !sameOnlineBase(onlineBase, current) || blocked(current)) {
-        abortOnline();
-        onlineNotice.value = "状态已变化，在线建议已丢弃，未应用任何改动。";
-      }
-    }
-    if (online.value && (!current || !onlineBase || !sameOnlineBase(onlineBase, current) || blocked(current))) {
-      online.value = undefined;
-      onlineBase = undefined;
-    }
+    const saveExpired = expireSave(current);
+    reconcileOnline(current);
     if (!base) {
       if (saveExpired) say("当前声音或设备已变化，另存建议已失效，请重新描述。");
       return;
@@ -293,8 +188,7 @@ export function nativeAssistant(
   watch([snapshot, caps, pending, lastReceipt, muting, stopping], reconcile);
   onScopeDispose(() => {
     clearTimers();
-    abortOnline();
-    modelsAbort?.abort();
+    disposeOnline();
   });
 
   function armExpiry() {
@@ -305,8 +199,8 @@ export function nativeAssistant(
       waiting.value = false;
       base = undefined;
       clearTimer("preview");
-      draft.value = preview.value = pendingSave.value = online.value = undefined;
-      onlineBase = undefined;
+      clearOnline();
+      draft.value = preview.value = pendingSave.value = undefined;
       history.length = future.length = 0;
       say("等待本机确认超时，建议已过期，请重新描述听感。");
     }, timeout);
@@ -371,288 +265,6 @@ export function nativeAssistant(
     if (action === "redo" && future.length) return send("redo", { ...future.at(-1)!.after });
   }
 
-  function toneDraft(intent: Extract<NativeIntent, { kind: "tone" }>, s: NativeSnapshot, peak?: number) {
-    const keys: ("speech" | "width")[] = [];
-    if (intent.speech) keys.push("speech");
-    if (intent.width) keys.push("width");
-    if (!keys.length) return "未识别调整目标，请描述人声或空间感。";
-    const high = peak !== undefined && peak > Math.pow(10, -6 / 20);
-    const before: Patch = {};
-    const after: Patch = {};
-    const origin: Patch = {};
-    const last = history.at(-1);
-    for (const key of keys) {
-      const ctrl = control(s, caps.value, key);
-      if (!ctrl.editable) return `当前设备不支持调节${key === "speech" ? "人声" : "空间宽度"}。`;
-      const current = s.params[key]!;
-      const direction = key === "speech" ? intent.speech! : intent.width!;
-      const raw = key === "speech" ? current + (direction > 0 ? (high ? 2 : 4) : -4) : current + direction * 10;
-      const target = roundStep(Math.min(ctrl.max, Math.max(ctrl.min, raw)), ctrl.step);
-      if (target === current) return "当前范围或步进内没有可用的调整。";
-      before[key] = current;
-      after[key] = target;
-      if (last && Object.hasOwn(last.after, key) && last.after[key] === current && Object.hasOwn(last.origin, key)) {
-        const previousDelta = last.after[key]! - last.origin[key]!;
-        const nextDelta = target - current;
-        origin[key] =
-          previousDelta !== 0 && Math.sign(previousDelta) === Math.sign(nextDelta) ? last.origin[key]! : current;
-      } else origin[key] = current;
-    }
-    if (intent.speech && intent.speech > 0 && peak !== undefined && peak >= 1)
-      return "输入已达满幅，请先降低音源音量。";
-    if (!valid(s, after)) return "当前范围或步进内没有可用的调整。";
-    return { before, after, origin } satisfies Change;
-  }
-  function historyDraft(kind: "half" | "more", s: NativeSnapshot, peak?: number) {
-    const last = history.at(-1);
-    if (!last) return kind === "half" ? "没有可减半的已保留调整。" : "没有可继续加强的已保留调整。";
-    const keys = Object.keys(last.after).filter(
-      (key) => last.after[key] !== last.origin[key] || last.before[key] !== last.after[key],
-    );
-    if (!keys.length) return "上次调整没有可调幅度。";
-    const before: Patch = {};
-    const after: Patch = {};
-    const origin: Patch = {};
-    for (const key of keys) {
-      if (s.params[key] !== last.after[key]) return "上次调整已失效，请重新描述听感。";
-      const ctrl = control(s, caps.value, key);
-      if (!ctrl.editable) return `当前设备不支持调节${key === "speech" ? "人声" : "空间宽度"}。`;
-      const current = last.after[key]!;
-      const originValue = last.origin[key] ?? last.before[key]!;
-      const raw = kind === "half" ? current + (current - originValue) * -0.5 : current + (current - originValue);
-      const target = roundStep(Math.min(ctrl.max, Math.max(ctrl.min, raw)), ctrl.step);
-      if (target === current) continue;
-      before[key] = current;
-      after[key] = target;
-      origin[key] = originValue;
-    }
-    if (!Object.keys(after).length)
-      return kind === "half" ? "已经回到上次调整前的状态，无需再减半。" : "当前范围或步进内没有可用的调整。";
-    if (kind === "more") {
-      const increases = Object.entries(after)
-        .filter(([id, value]) => dictionary.get(id)?.unit === "dB" && value > before[id]!)
-        .map(([id, value]) => value - before[id]!);
-      if (increases.length && peak !== undefined && peak >= 1) return "输入已达满幅，请先降低音源音量。";
-    }
-    if (!valid(s, after)) return "当前范围或步进内没有可用的调整。";
-    return { before, after, origin } satisfies Change;
-  }
-  function proposeSave(name: string) {
-    const s = snapshot.value;
-    if (!s || !s.outputId) {
-      say("当前没有可用的输出设备，无法另存。");
-      return;
-    }
-    const device = deviceName(s);
-    try {
-      const checked = validatePresetName(storage(), s, name);
-      pendingSave.value = {
-        name: checked.name,
-        outputId: s.outputId,
-        channelId: s.channelId,
-        sessionId: s.sessionId,
-        epoch: s.epoch,
-        revision: s.revision,
-        device,
-      };
-      say(`将另存为「${checked.name}」 · 适用设备：${device}。确认后保存，不覆盖内置版或同名副本。`);
-    } catch (error) {
-      pendingSave.value = undefined;
-      say(
-        error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : "本地音效库不可用，未保存。",
-      );
-    }
-  }
-  function confirmSave() {
-    const proposal = pendingSave.value;
-    const s = snapshot.value;
-    if (!proposal) return;
-    pendingSave.value = undefined;
-    if (!s || !sameSaveTarget(proposal, s) || s.emergency || muting.value || stopping.value) {
-      say("当前声音或设备已变化，另存建议已失效，请重新确认。");
-      return;
-    }
-    try {
-      const saved = saveSoundAs(storage(), s, proposal.name);
-      say(`已另存为「${saved.name}」 · 适用设备：${proposal.device}。未覆盖内置版或已有音效。`);
-    } catch (error) {
-      say(
-        error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : "本地音效库不可用，未保存。",
-      );
-    }
-  }
-  function cancelSave() {
-    if (!pendingSave.value) return;
-    pendingSave.value = undefined;
-    say("已取消另存。");
-  }
-  async function loadOnlineModels() {
-    gatewayReady.value = hasGateway();
-    if (!gatewayReady.value) {
-      onlineNotice.value = "未配置本机在线模型，仅可使用离线规则和待确认预览，不会发起网络请求。";
-      return;
-    }
-    if (onlineLoading.value) return;
-    modelsAbort?.abort();
-    const active = new AbortController();
-    modelsAbort = active;
-    onlineLoading.value = true;
-    const timer = setTimeout(() => active.abort(), 10000);
-    try {
-      const list = await listModels(active.signal, transport);
-      if (modelsAbort !== active) return;
-      onlineChoices.value = list;
-      if (!list.length) {
-        onlineModel.value = "";
-        onlineNotice.value = "未找到可选模型，请先在工作室配置。未发送任何内容。";
-      } else {
-        if (!list.some((item) => item.id === onlineModel.value)) onlineModel.value = list[0]!.id;
-        onlineNotice.value = `已读取 ${list.length} 个本机模型；外发前仍需逐次预览并确认。`;
-      }
-    } catch {
-      if (modelsAbort === active) onlineNotice.value = "读取本机模型列表失败，未发送任何内容。";
-    } finally {
-      clearTimeout(timer);
-      if (modelsAbort === active) {
-        modelsAbort = undefined;
-        onlineLoading.value = false;
-      }
-    }
-  }
-  function onlineDraft(result: { param: string; delta: number }, s: NativeSnapshot): Change | string {
-    const ctrl = control(s, caps.value, result.param);
-    if (!ctrl.editable) return `当前设备不支持调节${nameOf(result.param)}。`;
-    const current = s.params[result.param]!;
-    const target = roundStep(Math.min(ctrl.max, Math.max(ctrl.min, current + result.delta)), ctrl.step);
-    if (target === current) return "当前范围或步进内没有可用的调整。";
-    const before: Patch = { [result.param]: current };
-    const after: Patch = { [result.param]: target };
-    const origin: Patch = { [result.param]: current };
-    const last = history.at(-1);
-    if (
-      last &&
-      Object.hasOwn(last.after, result.param) &&
-      last.after[result.param] === current &&
-      Object.hasOwn(last.origin, result.param)
-    ) {
-      const previousDelta = last.after[result.param]! - last.origin[result.param]!;
-      const nextDelta = target - current;
-      if (previousDelta !== 0 && Math.sign(previousDelta) === Math.sign(nextDelta))
-        origin[result.param] = last.origin[result.param]!;
-    }
-    if (!valid(s, after)) return "当前范围或步进内没有可用的调整。";
-    return { before, after, origin } satisfies Change;
-  }
-  async function sendOnline() {
-    gatewayReady.value = hasGateway();
-    if (onlineSending.value || waiting.value || preview.value || pendingSave.value || draft.value) return;
-    if (!gatewayReady.value) {
-      onlineNotice.value = "未配置本机在线模型，未发送任何请求。";
-      return;
-    }
-    const shown = online.value;
-    const s = snapshot.value;
-    const modelId = onlineModel.value;
-    if (!shown || !s || !modelId || !onlineChoices.value.some((item) => item.id === modelId)) {
-      onlineNotice.value = "请先生成待确认预览并选择本机在线模型。";
-      return;
-    }
-    const baseSnapshot = onlineBase;
-    if (!baseSnapshot || !sameOnlineBase(baseSnapshot, s) || blocked(s)) {
-      onlineNotice.value = "当前声音或设备已变化，请重新生成待确认预览。";
-      return;
-    }
-    const now = Date.now();
-    const args = Object.freeze({
-      goal: shown.goal,
-      model: modelId,
-      fields: shown.fields,
-      session: s.sessionId,
-      epoch: s.epoch,
-      revision: s.revision,
-      outputId: s.outputId,
-      channelId: s.channelId,
-    });
-    const request = Object.freeze(
-      createApprovalRequest(
-        "live.model",
-        args,
-        `本机在线模型 · 拟发送 text = ${shown.fields.text} · rmsDb = ${shown.fields.rmsDb} dBFS`,
-        now,
-        createApprovalToken(),
-      ),
-    );
-    if (!isApprovalActive(request, now)) return;
-    const active = new AbortController();
-    onlineAbort = active;
-    onlineSending.value = true;
-    onlineNotice.value = "已批准本次外发，正在等待本机在线模型…";
-    const begin = performance.now();
-    const wall = now;
-    const timer = setTimeout(() => active.abort(), modelTimeout);
-    try {
-      const result = await suggest(modelId, shown.goal, shown.fields.rmsDb, active.signal, transport);
-      if (onlineAbort !== active) return;
-      if (active.signal.aborted || performance.now() - begin >= modelTimeout || Date.now() - wall >= modelTimeout)
-        throw Error("MODEL_TIMEOUT");
-      const latest = snapshot.value;
-      if (!latest || !sameOnlineBase(baseSnapshot, latest) || blocked(latest)) {
-        onlineNotice.value = "状态已变化，在线建议已丢弃，未应用任何改动。";
-        return;
-      }
-      const change = onlineDraft(result, latest);
-      if (typeof change === "string") {
-        onlineNotice.value = change;
-        say(change);
-        return;
-      }
-      base = latest;
-      draft.value = change;
-      armDraftExpiry();
-      onlineNotice.value = `在线建议（${modelId}）已生成，尚未应用。`;
-      say(`在线建议 · ${formatChange(change.before, change.after)}。点击“试听”对比后再决定保留。`);
-    } catch {
-      if (onlineAbort === active) onlineNotice.value = "在线建议请求失败或超时，已丢弃，音乐和手动调节不受影响。";
-    } finally {
-      clearTimeout(timer);
-      if (onlineAbort === active) {
-        onlineAbort = undefined;
-        onlineSending.value = false;
-      }
-    }
-  }
-  function cancelOnline() {
-    if (!onlineAbort) return;
-    abortOnline();
-    onlineNotice.value = "已取消在线请求，未应用任何改动。";
-  }
-  function previewOnline(text?: string) {
-    const phrase = (text ?? question.value ?? "").trim();
-    const s = snapshot.value;
-    gatewayReady.value = hasGateway();
-    if (onlineAbort) abortOnline();
-    if (!s) {
-      online.value = undefined;
-      onlineBase = undefined;
-      say("尚未连接电脑声音，无法生成在线建议预览。");
-      return;
-    }
-    try {
-      const result = previewModel(phrase, s, levels() ?? s.levels ?? null);
-      online.value = result;
-      onlineBase = s;
-      onlineNotice.value = "";
-      say(`${result.summary} ${result.notice}`);
-    } catch (error) {
-      online.value = undefined;
-      onlineBase = undefined;
-      const code = error instanceof Error ? error.message : "";
-      if (code === "INVALID_PARAM") say(`在线建议只预告固定短句：${goals.map(([phrase]) => phrase).join("、")}。`);
-      else if (code === "NO_SIGNAL") say("无最新输入读数，无法生成在线建议预览。请先播放有声内容。");
-      else say("无法生成在线建议预览；离线规则和手动调节不受影响。");
-    }
-  }
-
   function ask(text: string) {
     if (busy.value) return;
     const prior = base;
@@ -660,9 +272,8 @@ export function nativeAssistant(
     if (prior && !base) return;
     question.value = text;
     transcript.value = [...transcript.value.slice(-19), { role: "user", text: text.slice(0, 250) }];
-    if (onlineAbort) abortOnline();
-    online.value = undefined;
-    onlineBase = undefined;
+    abortOnline();
+    clearOnline();
     if (text.length > 250) {
       clearTimers();
       draft.value = undefined;
@@ -819,16 +430,7 @@ export function nativeAssistant(
     targetLabel,
     transcript,
     pendingSave,
-    online,
-    onlineChoices,
-    onlineModel,
-    onlineNotice,
-    onlineLoading,
-    onlineSending,
-    gatewayReady,
-    loadOnlineModels,
-    sendOnline,
-    cancelOnline,
+    ...api,
     confirmSave,
     cancelSave,
     previewOnline,

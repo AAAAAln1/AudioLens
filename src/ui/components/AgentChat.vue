@@ -26,6 +26,7 @@ import { useAgent } from "../../app/useAgent";
 import { AGENT_CONFIG, agentTelemetry } from "../../app/agent-config";
 import { LAYOUT_LIMITS } from "../../app/layout";
 import { t } from "../i18n/zh-CN";
+import { liveText } from "../i18n/catalog/live";
 import AppButton from "../primitives/AppButton.vue";
 import IconButton from "../primitives/IconButton.vue";
 import StatusPill from "../primitives/StatusPill.vue";
@@ -67,7 +68,7 @@ const props = withDefaults(
     offlineDisabled?: boolean;
     offlineBadge?: string;
   }>(),
-  { agentInputHeight: LAYOUT_LIMITS.agentInput.default, offlineBadge: "离线 · 本地规则" },
+  { agentInputHeight: LAYOUT_LIMITS.agentInput.default, offlineBadge: liveText.conversation.offline },
 );
 const emit = defineEmits<{
   "agent-input-height": [height: number];

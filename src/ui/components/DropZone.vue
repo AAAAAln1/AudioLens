@@ -4,8 +4,7 @@
  */
 import { ref } from "vue";
 import { isSupportedFileName, MEDIA_ACCEPT } from "../../app/audio-decode";
-import { prewarmVideo } from "../../app/video-jobs";
-import { prefetchSampleAsset } from "../../app/sample-loader";
+import { prefetchSampleBundle } from "../../app/sample-loader";
 import { sampleAssetPath, type SampleName } from "../../core/audio/samples";
 import { t } from "../i18n/zh-CN";
 import type { UiError } from "../types";
@@ -32,7 +31,9 @@ const inputId = "audiolens-file-input";
 const dragging = ref(false);
 const input = ref<HTMLInputElement | null>(null);
 
-const samples: readonly { name: SampleName; label: string }[] = [{ name: "promo", label: t("import.sample.promo") }];
+const samples: readonly { name: SampleName; label: string }[] = [
+  { name: "melodic", label: t("import.sample.melodic") },
+];
 
 /**
  * 校验并发出文件。
@@ -133,8 +134,7 @@ function chooseSample(name: SampleName): void {
  */
 function warmSample(name: SampleName): void {
   if (props.disabled) return;
-  prewarmVideo();
-  prefetchSampleAsset(sampleAssetPath(name));
+  prefetchSampleBundle(sampleAssetPath(name));
 }
 </script>
 
@@ -163,8 +163,8 @@ function warmSample(name: SampleName): void {
       :disabled="props.disabled"
       :dragging="dragging"
       @choose="chooseFile"
-      @demo="chooseSample('promo')"
-      @warm="warmSample('promo')"
+      @demo="chooseSample('melodic')"
+      @warm="warmSample('melodic')"
     />
     <template v-else>
       <div class="drop-zone__main">
