@@ -127,6 +127,7 @@ describe("控制台骨架", () => {
     const sample = wrapper.findAll("button").find((entry) => entry.text().trim() === "Melodic Dubstep");
     await sample?.trigger("click");
     await waitFor(() => wrapper.text().includes("诊断结果"), 20000);
+    await waitFor(() => wrapper.find(".audio-workbench").exists() && wrapper.find(".sidebar").exists(), 10000);
 
     // 导入后：显示坞与传输条出现（工作区视图除外），显示区 / Agent 输入区分隔条齐备。
     expect(wrapper.find(".audio-workbench").exists()).toBe(true);

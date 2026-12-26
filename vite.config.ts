@@ -33,9 +33,10 @@ export default defineConfig(({ mode }) => {
     build: {
       target: "es2022",
       sourcemap: false,
-      cssCodeSplit: false,
+      cssCodeSplit: true,
       outDir: isProduct ? "dist-product" : "dist",
-      assetsInlineLimit: (name, content) => !name.endsWith(".wasm") && content.length < 104857600,
+      // 场景图在脚本和样式中共用同一缓存资源，避免重复嵌入。
+      assetsInlineLimit: (name, content) => !name.endsWith(".wasm") && content.length < 4096,
       rollupOptions: {
         output: {
           manualChunks: (id) => {

@@ -50,29 +50,27 @@ export function averagePowerSpectrum(channels: readonly (Float32Array | Float64A
   const bins = fftSize / 2 + 1;
   const result = new Float64Array(bins);
   let frameCount = 0;
-  const frame = new Float64Array(fftSize);
   const real = new Float64Array(fftSize);
   const imag = new Float64Array(fftSize);
   for (let start = 0; start < paddedLength; start += hopSize) {
-    frame.fill(0);
-    for (let i = 0; i < fftSize; i += 1) {
-      const paddedIndex = start + i;
-      if (paddedIndex < padLeft) {
-        continue;
-      }
-      const sourceIndex = paddedIndex - padLeft;
-      if (sourceIndex >= mono.length) {
-        continue;
-      }
-      frame[i] = (mono[sourceIndex] ?? 0) * (window[i] ?? 0);
+    frameCount += 1;
+    const offset = start - padLeft;
+    // 纯补零尾帧只参与归一化，功率贡献为零。
+    if (offset >= mono.length) continue;
+    const first = Math.max(0, Math.ceil(-offset));
+    const end = Math.min(fftSize, Math.ceil(mono.length - offset));
+    // 直接在实部加窗，仅清除上一帧变换后落在补零区的值。
+    if (first > 0) real.fill(0, 0, first);
+    if (end < fftSize) real.fill(0, end);
+    for (let i = first; i < end; i += 1) {
+      real[i] = (mono[offset + i] ?? 0) * window[i]!;
     }
-    fftRealInto(frame, real, imag);
+    fftRealInto(real, real, imag);
     for (let k = 0; k < bins; k += 1) {
       const re = real[k] ?? 0;
       const im = imag[k] ?? 0;
       result[k] = (result[k] ?? 0) + re * re + im * im;
     }
-    frameCount += 1;
   }
   if (frameCount === 0) {
     return result;

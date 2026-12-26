@@ -80,7 +80,6 @@
 }
 @keyframes reveal-view {
   from {
-    opacity: 0.65;
     transform: translateY(5px);
   }
 }

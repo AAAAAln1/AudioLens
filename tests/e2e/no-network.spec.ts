@@ -8,7 +8,17 @@ test("no-network: 全流程零外部请求", async ({ page, baseURL }) => {
   if (!baseURL) throw new Error("缺少本机测试地址");
   const origin = new URL(baseURL).origin;
   const externalRequests: string[] = [];
-  await page.route("**/*", (route) => {
+  const videoRequests: string[] = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (/\/ffmpeg(?:-core|\.worker)-/.test(path)) videoRequests.push(path);
+  });
+  // 在连接建立前拦截，覆盖同一上下文的所有页面和工作线程。
+  await page.context().routeWebSocket("**/*", (socket) => {
+    externalRequests.push(new URL(socket.url()).origin);
+    return socket.close();
+  });
+  await page.context().route("**/*", (route) => {
     const url = route.request().url();
     if (new URL(url).origin !== origin) {
       externalRequests.push(url);
@@ -55,7 +65,9 @@ test("no-network: 全流程零外部请求", async ({ page, baseURL }) => {
   await page.getByRole("radio", { name: "强", exact: true }).click();
   await page.getByRole("button", { name: "一键增强", exact: true }).click();
   await expect(page.getByRole("heading", { name: "处理前后对比", level: 2 })).toBeVisible();
-  await expect(page.getByRole("button", { name: "下载 WAV", exact: true }).first()).toBeVisible();
+  const download = page.getByRole("button", { name: "下载 WAV", exact: true }).first();
+  await expect(download).toBeVisible();
+  await expect(download).toBeEnabled();
 
   const audit = await page.evaluate(() => {
     const value = (window as unknown as { __networkAudit?: { fetch: string[]; xhr: string[]; websocket: string[] } })
@@ -67,4 +79,5 @@ test("no-network: 全流程零外部请求", async ({ page, baseURL }) => {
   expect(audit.xhr).toEqual([]);
   expect(audit.websocket).toEqual([]);
   expect(externalRequests).toEqual([]);
+  expect(videoRequests).toEqual([]);
 });

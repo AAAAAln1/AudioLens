@@ -6,14 +6,9 @@
  */
 import { AudioLensError, toAudioLensError } from "../core/errors";
 import type { AudioSource } from "../core/audio/AudioSource";
-import { measure } from "../core/measure/index";
-import { measureAudioSource } from "../core/measure/streaming";
 import type { MeasurementResult } from "../core/measure/types";
 import type { ParamState } from "../core/params/types";
-import { process } from "../core/process/chain";
 import type { ProcessChain } from "../core/process/chain-profile";
-import { buildProductChainOptions } from "../core/process/product-options";
-import { processProduct } from "../core/process/product-chain";
 import type { ProcessResult } from "../core/process/types";
 import type { MeasureRequest, MeasureResponse } from "../workers/measure.worker";
 import type { ProcessWorkerRequest, ProcessWorkerResponse } from "../workers/process.worker";
@@ -186,6 +181,7 @@ export async function measureSource(
   onChunk?: (channels: Float32Array[]) => void,
 ): Promise<MeasurementResult> {
   try {
+    const { measureAudioSource } = await import("../core/measure/streaming");
     return await measureAudioSource(source, chunkSamples, onProgress, onChunk);
   } catch (error) {
     throw toAudioLensError(error, "DECODE_FAILED");
@@ -203,6 +199,7 @@ export async function measureSource(
 export async function measureAudio(samples: readonly Float32Array[], sampleRate: number): Promise<MeasurementResult> {
   const worker = await createMeasureWorker();
   if (!worker) {
+    const { measure } = await import("../core/measure/index");
     return measure(samples, sampleRate);
   }
   const requestId = nextRequestId("measure");
@@ -260,7 +257,12 @@ export async function processAudio(
   if (options.signal?.aborted) throw new AudioLensError("PROCESS_ABORTED", "处理已中止");
   const worker = options.session?.take() ?? (await createProcessWorker());
   if (!worker) {
+    // 正常使用 Worker 时，主线程不再重复下载整条音频处理链。
     if (chain === "product") {
+      const [{ processProduct }, { buildProductChainOptions }] = await Promise.all([
+        import("../core/process/product-chain"),
+        import("../core/process/product-options"),
+      ]);
       return processProduct(
         samples,
         sampleRate,
@@ -272,6 +274,7 @@ export async function processAudio(
         }),
       );
     }
+    const { process } = await import("../core/process/chain");
     return process(samples, sampleRate, params, options.signal, options.onProgress, {
       ...(options.metricsBefore ? { metricsBefore: options.metricsBefore } : {}),
     });

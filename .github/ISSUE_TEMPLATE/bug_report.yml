@@ -1,0 +1,58 @@
+name: 缺陷报告
+description: 报告一个可以复现的 AudioLens 问题
+title: "[缺陷] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请先脱敏：不要贴 API Key、完整录音或带个人路径的日志。
+        说明是**网页版**、**Windows 本机版**还是**网页实时调音台**，并尽量给出可重复的步骤。
+  - type: dropdown
+    id: surface
+    attributes:
+      label: 使用环境
+      options:
+        - 网页版（Studio 工作台）
+        - Windows 本机版（桌面/便携）
+        - 网页实时调音台
+        - 浏览器扩展或其他
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本或提交
+      description: 界面上的版本号，或 `git rev-parse --short HEAD`
+      placeholder: 例如 0.2.1 / a1034f3
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: "1. 导入…… 2. 点击…… 3. 观察到……"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果与报错
+      description: 如有截图、录音或控制台报错请附上（请先去掉密钥和个人信息）
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器与系统
+      placeholder: 例如 Edge 159 / Windows 11，Chrome 131
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充信息
+      description: 是否稳定复现、是否只在某个音频/设备上出现等

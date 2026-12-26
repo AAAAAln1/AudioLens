@@ -49,6 +49,9 @@ async function request(body: Record<string, unknown>, signal?: AbortSignal): Pro
   try {
     const response = await fetch("/api/agent/models", {
       method: "POST",
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json" },
       redirect: "error",
       body: JSON.stringify(body),

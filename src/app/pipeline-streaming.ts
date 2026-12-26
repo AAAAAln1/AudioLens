@@ -6,7 +6,7 @@ import { WavStreamingSource } from "../core/audio/streaming-source";
 import type { MeasurementResult } from "../core/measure/types";
 import type { ParamState } from "../core/params/types";
 import type { ProcessProgress } from "./audio-jobs";
-import { processSourceToWav, type StreamProcessResult } from "./streaming-jobs";
+import type { StreamProcessResult } from "./streaming-jobs";
 import { processStreamingInWorker } from "./streaming-worker";
 
 /** 流式渲染选项。 */
@@ -62,6 +62,7 @@ export async function renderStreaming(
           dispose: () => undefined,
         }
       : source;
+  const { processSourceToWav } = await import("./streaming-jobs");
   return processSourceToWav(limited, sampleRate, params, {
     ...(options.signal ? { signal: options.signal } : {}),
     ...(options.chunkSamples !== undefined ? { chunkSamples: options.chunkSamples } : {}),

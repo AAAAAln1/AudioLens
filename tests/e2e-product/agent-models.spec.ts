@@ -204,6 +204,14 @@ test("自定义模型切换与刷新保留独立密钥，无音频只读，样�
       await expect(key).toHaveValue("");
       await key.fill(model.key);
       if (model === alpha) {
+        await page.locator(".model-editor__eye").click();
+        await expect(key).toHaveAttribute("type", "text");
+        await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+        await expect(key).toHaveAttribute("type", "password");
+        await expect(key).toHaveValue(model.key);
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pagehide")));
+        await expect(key).toHaveValue("");
+        await key.fill(model.key);
         await page.getByTestId("model-discover").click();
         await expect(page.getByTestId("model-id").locator("option")).toHaveCount(3);
         await page.getByTestId("model-id").selectOption(model.id);

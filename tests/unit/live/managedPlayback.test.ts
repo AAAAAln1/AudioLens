@@ -3,10 +3,14 @@
 import { mount, flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import NativeConsole from "../../../src/ui/live/NativeConsole.vue";
-import { defaults } from "../../../src/core/live/parameters";
+import { controls, defaults, preset, type Patch } from "../../../src/core/live/parameters";
+import { bookKey } from "../../../src/core/live/nativePresetBook";
+import { errors } from "../../../src/core/live/protocol";
+import { tuningKey } from "../../../src/app/live/nativeTuning";
 import { validRoute, matchesRoute, validSystem, type NativeRoute } from "../../../src/app/live/nativeSources";
 import type { NativeSnapshot } from "../../../src/app/live/nativeProtocol";
 import { computerText as t } from "../../../src/ui/i18n/catalog/computerPlayback";
+import { systemEqualizerText } from "../../../src/ui/i18n/catalog/systemEqualizer";
 
 const cable = "a".repeat(64),
   phones = "b".repeat(64);
@@ -69,6 +73,7 @@ afterEach(() => {
   dispose?.();
   dispose = undefined;
   tags.forEach((tag) => tag.remove());
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -80,10 +85,14 @@ async function panel(
     snapshot?: NativeSnapshot;
     failedStop?: boolean;
     noCable?: boolean;
+    effective?: Patch;
+    unsupported?: boolean;
   } = {},
 ) {
   const authorize = vi.fn(),
     stop = vi.fn();
+  const commands = vi.fn();
+  let state = options.snapshot ?? initial;
   let reads = 0;
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const path = new URL(url).pathname.replace("/api/live/v1", "");
@@ -112,12 +121,27 @@ async function panel(
       return options.declined ? response({ reasonCode: "PERMISSION_DENIED" }, 403) : response(session);
     }
     if (path === "/devices") return response([]);
-    if (path === "/sessions/trial") return response(options.snapshot ?? initial);
+    if (path === "/sessions/trial") return response(state);
+    if (path === "/capabilities" && options.unsupported) return response({});
+    if (path === "/capabilities") return response(Object.fromEntries(controls.map(({ id, min, max }) => [
+      id, { supported: true, backend: "native", authorization: "granted", range: [min, max], reasonCode: null },
+    ])));
+    if (path === "/commands") {
+      const request = JSON.parse(String(init.body));
+      commands(request);
+      const values: Patch = {};
+      for (const edit of request.args.edits) values[edit.param] = edit.value;
+      const effectiveValues = options.effective ?? values;
+      state = { ...state, params: { ...state.params, ...effectiveValues }, revision: state.revision + 1,
+        sequence: state.sequence + 1 };
+      return response({ status: "applied", requestId: request.requestId, epoch: state.epoch,
+        revision: state.revision, effectiveValues, appliedFrame: state.frame });
+    }
     if (path === "/stop") {
       stop(JSON.parse(String(init.body)));
       return options.failedStop ? response({ reasonCode: "INCOMPLETE_SESSION" }, 409) : response({ state: "idle" });
     }
-    if (["/capabilities", "/disconnect"].includes(path)) return response({});
+    if (path === "/disconnect") return response({});
     throw Error(path);
   });
   const ui = mount(NativeConsole, { attachTo: document.body });
@@ -130,7 +154,8 @@ async function panel(
     await item(id).trigger("click");
     await flushPromises();
   };
-  return { ui, authorize, stop, click, item, has };
+  await flushPromises();
+  return { ui, authorize, stop, click, item, has, commands };
 }
 
 it("进入实时调音台后自动选择当前耳机与 CABLE Input，无需点击即发起接管", async () => {
@@ -200,6 +225,110 @@ it("紧急静音下拒绝解除不会发出停止请求", async () => {
   expect(confirm).toHaveBeenCalledWith(t.releaseMute);
   expect(stop).not.toHaveBeenCalled();
 });
+const tuning = tuningKey(phones, "main");
+const strip = { level: 0, pan: 0, mute: 0 };
+const pop = { ...preset("pop", 1), ...strip };
+const saved = () => JSON.parse(localStorage.getItem(tuning)!);
+
+it("手调只保存宿主实际值，重开后按当前修订恢复一次，轮询不覆盖或写草稿", async () => {
+  const first = await panel({ effective: { bass: 2.5 } });
+  expect(saved()).toBeNull();
+  await first.item("system-eq-bass").setValue("3");
+  await flushPromises();
+  expect(saved()).toEqual({ ...preset("flat", 1), ...strip, bass: 2.5 });
+  dispose?.();
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  const second = await panel();
+  expect(second.commands).toHaveBeenCalledWith(expect.objectContaining({
+    sessionId: "trial", epoch: 12, baseRevision: 0, operation: "applyTransaction",
+    args: { edits: [{ channelId: "main", param: "bass", value: 2.5 }] },
+  }));
+  await vi.advanceTimersByTimeAsync(500);
+  expect(second.commands).toHaveBeenCalledOnce();
+  expect((second.item("system-eq-bass").element as HTMLInputElement).value).toBe("2.5");
+  expect(writes).not.toHaveBeenCalled();
+});
+
+it("内置选择、旁路和回到原声均保留实际配置，恢复不改写旧草稿", async () => {
+  const first = await panel();
+  await first.click("native-preset-quick-pop");
+  expect(saved()).toMatchObject({ bass: 0.8, bypass: 0 });
+  await first.click("system-eq-bypass");
+  expect(saved()).toMatchObject({ bass: 0.8, bypass: 1 });
+  const book = localStorage.getItem(bookKey(phones, "main"));
+  dispose?.();
+  const second = await panel();
+  expect(second.commands).toHaveBeenCalledOnce();
+  expect(second.commands.mock.calls[0]![0].args.edits).toContainEqual({ channelId: "main", param: "bypass", value: 1 });
+  expect(localStorage.getItem(bookKey(phones, "main"))).toBe(book);
+  await second.click("native-preset-quick-flat");
+  expect(saved()).toEqual({ ...preset("flat", 1), ...strip });
+  dispose?.();
+  expect((await panel()).commands).not.toHaveBeenCalled();
+});
+
+it("其他输出和通道不串用，默认值不创建恢复记录", async () => {
+  for (const key of [tuningKey(cable, "main"), tuningKey(phones, "other")]) {
+    localStorage.setItem(key, JSON.stringify(pop));
+  }
+  expect((await panel()).commands).not.toHaveBeenCalled();
+  expect(saved()).toBeNull();
+});
+
+it.each([{ declined: true }, { snapshot: { ...initial, emergency: true } }])("拒绝授权或紧急静音不恢复 %#", async (options) => {
+  const raw = JSON.stringify(pop);
+  localStorage.setItem(tuning, raw);
+  expect((await panel(options)).commands).not.toHaveBeenCalled();
+  expect(localStorage.getItem(tuning)).toBe(raw);
+});
+
+it("恢复推子和左右声像，不主动解除当前静音", async () => {
+  localStorage.setItem(tuning, JSON.stringify({ ...pop, level: -5, pan: 0.35 }));
+  const { commands } = await panel({ snapshot: { ...initial, params: { ...initial.params, mute: 1 } } });
+  const edits = commands.mock.calls[0]![0].args.edits;
+  expect(edits).toContainEqual({ channelId: "main", param: "level", value: -5 });
+  expect(edits).toContainEqual({ channelId: "main", param: "pan", value: 0.35 });
+  expect(edits).not.toContainEqual(expect.objectContaining({ param: "mute" }));
+});
+
+it.each([{ send0: 50 }, { pan: 5 }])("非法或越界配置不提交，用户可见错误 %#", async (extra) => {
+  localStorage.setItem(tuning, JSON.stringify({ ...pop, ...extra }));
+  const { commands, ui } = await panel();
+  expect(commands).not.toHaveBeenCalled();
+  expect(ui.text()).toContain("无法读取上次调音");
+});
+
+it("设备不支持恢复时整笔拒绝且不重复提交", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  const raw = JSON.stringify(pop);
+  localStorage.setItem(tuning, raw);
+  const reads = vi.spyOn(Storage.prototype, "getItem");
+  const { commands, ui } = await panel({ unsupported: true });
+  await vi.advanceTimersByTimeAsync(500);
+  expect(reads.mock.calls.filter(([key]) => key === tuning)).toHaveLength(1);
+  expect(commands).not.toHaveBeenCalled();
+  expect(ui.text()).toContain(errors.UNSUPPORTED);
+  expect(localStorage.getItem(tuning)).toBe(raw);
+});
+
+it("本机写入失败时显示错误，调音台仍展示宿主回读", async () => {
+  const { ui, click, item } = await panel();
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw Error("quota"); });
+  await click("system-eq-bypass");
+  expect(ui.text()).toContain("无法保存到本机");
+  expect(item("system-eq-audible").text()).toContain(systemEqualizerText.dryPath);
+  expect(saved()).toBeNull();
+});
+
+it("恢复值不符时提示且不覆盖原始配置", async () => {
+  const raw = JSON.stringify(pop);
+  localStorage.setItem(tuning, raw);
+  const { ui } = await panel({ effective: { bass: 0.5 } });
+  expect(ui.text()).toContain("未完整恢复");
+  expect(localStorage.getItem(tuning)).toBe(raw);
+});
+
 it("不能混用手动与接管回执，禁止带麦、静默及伪接管请求", () => {
   const plain: NativeSnapshot = { ...initial };
   delete plain.takeover;

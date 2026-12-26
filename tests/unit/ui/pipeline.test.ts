@@ -439,6 +439,32 @@ describe("usePreset", () => {
     expect(() => preset.save("", "x")).toThrowError(AudioLensError);
   });
 
+  it("重开后识别与对象属性同名的预设，旧记录异常不影响其他预设", () => {
+    const storage = new MemoryStorage();
+    const key = "audiolens.presets.v1";
+    storage.setItem(key, JSON.stringify({ 旧记录: null, 待恢复: { name: 7 } }));
+    const open = () => usePreset({ storage, getState: createDefaultState, setState: vi.fn(), getFileName: () => null });
+    const first = open();
+    expect(() => first.remove("constructor")).toThrowError(AudioLensError);
+    first.save("__proto__", "耳机");
+    const second = open();
+    expect(second.list()).toEqual([{ name: "__proto__", note: "耳机", createdBy: "user" }]);
+    second.load("__proto__");
+    second.remove("__proto__");
+    expect(JSON.parse(storage.getItem(key)!)).toEqual({ 旧记录: null, 待恢复: { name: 7 } });
+  });
+
+  it("存储空间不足时保留旧版本，读写异常提供可操作提示", () => {
+    const storage = new MemoryStorage();
+    const preset = usePreset({ storage, getState: createDefaultState, setState: vi.fn(), getFileName: () => null });
+    preset.save("我的音色", "原始版本");
+    storage.setItem = () => { throw Error("quota"); };
+    expect(() => preset.save("我的音色", "改动")).toThrow("剩余空间");
+    expect(preset.list()[0]?.note).toBe("原始版本");
+    storage.getItem = () => { throw Error("denied"); };
+    expect(() => preset.list()).toThrow("存储权限");
+  });
+
   it("导出当前参数并生成 JSON", async () => {
     const downloads: { blob: Blob; fileName: string }[] = [];
     const preset = usePreset({

@@ -3,7 +3,7 @@ import { useModuleFocus } from "./ui/params/module-focus";
 import { provideDiagnosticBand } from "./ui/display/diagnostic-band";
 import { useConsoleGrid } from "./app/useConsoleGrid";
 import { studioHandoff } from "./app/live/studioHandoff";
-import { nextTick, computed, onBeforeUnmount, onMounted, ref, provide } from "vue";
+import { nextTick, computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, provide } from "vue";
 import { BUILT_IN_PRESETS } from "./core/params/builtin-presets";
 import type { ParamModule } from "./core/params/types";
 import type { AgentChatHandle, AgentPatchRow } from "./app/agent-zone-types";
@@ -17,19 +17,15 @@ import { useWorkbenchSession } from "./app/useWorkbenchSession";
 import { t } from "./ui/i18n/zh-CN";
 import ErrorBanner from "./ui/components/ErrorBanner.vue";
 import AgentPatchBar from "./ui/components/AgentPatchBar.vue";
-import AudioWorkbench from "./ui/components/AudioWorkbench.vue";
-import SettingsDialog from "./ui/components/SettingsDialog.vue";
 import SessionDialog from "./ui/components/SessionDialog.vue";
 import VideoDialog from "./ui/components/VideoDialog.vue";
 import VideoReviewHeader from "./ui/components/VideoReviewHeader.vue";
 import { videoKey } from "./app/video-session";
 import GlossaryList from "./ui/guide/GlossaryList.vue";
-import GuideTour from "./ui/guide/GuideTour.vue";
-import ModuleExplainer from "./ui/guide/ModuleExplainer.vue";
+import SidebarRail from "./ui/layout/SidebarRail.vue";
 import StepHint from "./ui/guide/StepHint.vue";
 import ContextBar from "./ui/layout/ContextBar.vue";
 import AgentZoneColumn from "./ui/layout/AgentZoneColumn.vue";
-import SidebarRail from "./ui/layout/SidebarRail.vue";
 import { steps } from "./ui/layout/steps";
 import MobileNav from "./ui/layout/MobileNav.vue";
 import ShortcutsDialog from "./ui/layout/ShortcutsDialog.vue";
@@ -37,6 +33,10 @@ import TransportDock from "./ui/layout/TransportDock.vue";
 import ViewHost from "./ui/layout/ViewHost.vue";
 import WorkbenchHeader from "./ui/layout/WorkbenchHeader.vue";
 
+const GuideTour = defineAsyncComponent(() => import("./ui/guide/GuideTour.vue"));
+const ModuleExplainer = defineAsyncComponent(() => import("./ui/guide/ModuleExplainer.vue"));
+const AudioWorkbench = defineAsyncComponent(() => import("./ui/components/AudioWorkbench.vue"));
+const SettingsDialog = defineAsyncComponent(() => import("./ui/components/SettingsDialog.vue"));
 const workbench = useWorkbenchSession();
 defineExpose(studioHandoff(workbench));
 const {
@@ -96,7 +96,6 @@ provide(videoKey, pipeline.video);
 
 const desk = useWorkbenchLayout();
 const { layout, resolved, viewportWidth, commitLayout, onResize } = desk;
-
 provideDiagnosticBand(() => (view.value === "diagnosis" ? state.value.diagnosis : null));
 provide("audioLensIdentity", pipeline.identity);
 provide("guideContext", {
@@ -479,14 +478,15 @@ onBeforeUnmount(() => {
     <SessionDialog :request="confirmation.pending.value" @answer="confirmation.settle" />
     <VideoDialog :video="pipeline.video" />
     <SettingsDialog
-      :open="settingsOpen"
+      v-if="settingsOpen"
+      open
       :start="settingsStart"
       :theme="theme"
       @close="settingsOpen = false"
       @toggle-theme="toggleTheme"
     />
     <ShortcutsDialog :open="shortcutsOpen" :rows="shortcutRows" @close="shortcutsOpen = false" />
-    <GuideTour :open="tourOpen" @finish="finishTour" @skip="skipTour" />
+    <GuideTour v-if="tourOpen" open @finish="finishTour" @skip="skipTour" />
     <GlossaryList :open="glossaryOpen" @close="closeGlossary" />
     <ModuleExplainer
       v-if="explainerModule"

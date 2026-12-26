@@ -2,6 +2,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch 
 import { deviceName, useNativeMeters } from "./NativeAdvanced.vue";
 import type NativeTakePanel from "./NativeTakePanel.vue";
 import { nativeClient } from "../../app/live/nativeClient";
+import { useNativeTuning } from "../../app/live/nativeTuning";
 import { quickAvailable } from "../../app/live/nativeQuick";
 import { webPreviewAvailable } from "../../app/live/webPreview";
 import { sourceInventory, type NativeRoute } from "../../app/live/nativeSources";
@@ -22,6 +23,8 @@ export function useNativeConsole(emit: (event: "back") => void) {
   const native = ref(gui),
     root = ref<HTMLElement>();
   const client = nativeClient();
+  const tuning = gui && !webPreview ? useNativeTuning(client) : undefined;
+  const restored = computed(() => tuning?.restored.value ?? 0);
   const web = client.web;
   const webPlaying = computed(() => web?.playing.value ?? false);
   const webTime = computed(() => web?.time.value ?? 0);
@@ -278,7 +281,7 @@ export function useNativeConsole(emit: (event: "back") => void) {
   );
   const message = computed(() => {
     const code = error.value || (offline.value && sourceError.value);
-    if (!code) return "";
+    if (!code) return tuning?.warning.value ?? "";
     if (webPreview) return Object.hasOwn(errors, code) ? errors[code as keyof typeof errors] : code;
     if (gui && code === "PERMISSION_DENIED" && offline.value) return n.quick.denied;
     if (gui && code !== "NETWORK" && code !== "UNCONFIRMED") return errors[code];
@@ -355,6 +358,7 @@ export function useNativeConsole(emit: (event: "back") => void) {
     confirmed,
     importing,
     message,
+    restored,
     disconnect,
     sources,
     loading,

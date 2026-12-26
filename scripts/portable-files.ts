@@ -27,11 +27,12 @@ const types: Record<string, string> = {
   js: "text/javascript; charset=utf-8",
   css: "text/css; charset=utf-8",
   wasm: "application/wasm",
+  png: "image/png",
 };
 
 export function assetType(name: string) {
   if (publicFiles.has(name)) return publicFiles.get(name);
-  const extension = /^assets\/[\w.-]+\.(js|css|wasm)$/.exec(name)?.[1];
+  const extension = /^assets\/[\w.-]+\.(js|css|wasm|png)$/.exec(name)?.[1];
   return extension ? types[extension] : undefined;
 }
 
@@ -40,17 +41,16 @@ export function digest(data: Buffer | string) {
 }
 
 export function validateAssets(names: string[]) {
-  for (const prefix of [
-    "index",
-    "vendor-vue",
-    "ffmpeg.worker",
-    "process.worker",
-    "measure.worker",
-    "visual.worker",
-    "style",
-    "ffmpeg-core",
-  ]) {
-    const ext = prefix === "style" ? "css" : prefix === "ffmpeg-core" ? "wasm" : "js";
+  for (const [prefix, ext] of [
+    ["index", "js"],
+    ["vendor-vue", "js"],
+    ["ffmpeg.worker", "js"],
+    ["process.worker", "js"],
+    ["measure.worker", "js"],
+    ["visual.worker", "js"],
+    ["index", "css"],
+    ["ffmpeg-core", "wasm"],
+  ] as const) {
     const matching = names.filter(
       (name) => name.startsWith(`assets/${prefix}-`) && name.endsWith(`.${ext}`) && assetType(name),
     );

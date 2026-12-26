@@ -27,7 +27,7 @@ const emit = defineEmits<{ web: []; back: [] }>();
 const {
   root, panel, gui, webPreview, native, desk, railW, agentW, beginDeskDrag, resetDesk, nudgeDesk,
   agentHidden, agentSession, showAssistant, assistantPort, startTuning, setupPlayback, choose, leave,
-  locked, offline, connected, lost, status, challenge, confirmed, importing, message, disconnect,
+  locked, offline, connected, lost, status, challenge, confirmed, importing, message, restored, disconnect,
   sources, loading, loadSources, activeOutput, devices, managed, stopBlocked, verifyReturn, savedTake,
   authorize, start, stopAudio, stopLabel, stopping, close, refresh, emergency, emergencyLabel, muting,
   web, webPlaying, webTime, webDuration, webSourceName, media, mediaPending, mediaError,
@@ -392,6 +392,7 @@ const {
               </div>
               <aside class="lv-arena__side">
                 <NativePresets
+                  :key="restored"
                   :snapshot="s"
                   :caps="caps"
                   :disabled="!editable"

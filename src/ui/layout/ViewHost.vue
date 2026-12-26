@@ -18,11 +18,14 @@ import type { VerifyReport } from "../../core/verify/types";
 import { t } from "../i18n/zh-CN";
 import type { AppView, ProgressInfo, UiError } from "../types";
 import AppButton from "../primitives/AppButton.vue";
-import DiagnosisView from "../views/DiagnosisView.vue";
+import { defineAsyncComponent, watch } from "vue";
 import ImportView from "../views/ImportView.vue";
-import ParameterView from "../views/ParameterView.vue";
-import VerifyView from "../views/VerifyView.vue";
-import WorkspaceView from "../views/WorkspaceView.vue";
+
+const loadDiagnosis = () => import("../views/DiagnosisView.vue");
+const DiagnosisView = defineAsyncComponent(loadDiagnosis);
+const ParameterView = defineAsyncComponent(() => import("../views/ParameterView.vue"));
+const VerifyView = defineAsyncComponent(() => import("../views/VerifyView.vue"));
+const WorkspaceView = defineAsyncComponent(() => import("../views/WorkspaceView.vue"));
 
 /** 音频信息。 */
 interface AudioInfo {
@@ -149,6 +152,10 @@ const emit = defineEmits<{
 
 /** 验证视图前置条件：必须有处理结果与验证报告。 */
 const host = useViewPosition(props);
+// 用户开始解码后就加载诊断界面，避免测量完成后再等一次网络往返。
+watch(() => props.decoding, (decoding) => {
+  if (decoding) void loadDiagnosis().catch(() => undefined);
+});
 const canVerify = (): boolean => props.processResult !== null && props.verifyReport !== null;
 </script>
 

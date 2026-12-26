@@ -77,6 +77,7 @@ describe("App 三栏工作台", () => {
     expect(document.documentElement.dataset.theme).toBe("dark");
 
     await wrapper.get('[aria-label="设置"]').trigger("click");
+    await waitFor(() => wrapper.find('[role="dialog"]').exists(), 10000);
     expect(wrapper.get('[role="dialog"]').exists()).toBe(true);
     expect(wrapper.get('[role="dialog"] .model-list__offline').text()).toBe("当前离线，仅在本机调音");
     expect(wrapper.text()).not.toContain("API Key");
@@ -94,11 +95,11 @@ describe("App 三栏工作台", () => {
     await menuItem(wrapper, "视图", "恢复默认布局");
 
     await button(wrapper, "进入参数")?.trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.find('[data-testid="preset-gallery"]').exists(), 10000);
     expect(wrapper.text()).toContain("增强强度");
     expect(wrapper.find("#intent-input-text").exists()).toBe(false);
     await button(wrapper, t("step.verify"))?.trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.text().includes("还没有处理结果"), 10000);
     expect(wrapper.text()).toContain("还没有处理结果");
 
     await wrapper.get(".console__view .al-button--primary").trigger("click");
@@ -112,7 +113,7 @@ describe("App 三栏工作台", () => {
     await wrapper.get('[data-testid="preset-undo"]').trigger("click");
     expect(wrapper.text()).toContain("已撤销内置预设");
     await button(wrapper, "工作区")?.trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.find('[data-testid="workspace-root"]').exists(), 10000);
     expect(wrapper.get('[data-testid="workspace-root"]').text()).toContain(t("workspace.videoHint"));
     await button(wrapper, "导入")?.trigger("click");
     await flushPromises();

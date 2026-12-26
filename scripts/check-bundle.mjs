@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { stripNonNetworkUrls } from "./lib/non-network-urls.mjs";
 
 const target = path.resolve(process.argv[2] ?? "dist");
@@ -51,6 +52,31 @@ if (!fs.existsSync(target)) {
 }
 
 const hits = [];
+// 统计 Vite 入口、模块预加载和样式的总量，避免仅改分块名就能通过预算。
+const html = path.join(target, "index.html");
+if (fs.existsSync(html)) {
+  const tags = fs.readFileSync(html, "utf8").matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)=["'](?:\.\/|\/)?(assets\/[\w.-]+\.(?:css|js))["']/gi);
+  const initial = new Set(Array.from(tags, (match) => match[1]));
+  const limits = { js: [600000, 220000], css: [350000, 65000] };
+  for (const [ext, [maxBytes, maxGzip]] of Object.entries(limits)) {
+    let bytes = 0;
+    let compressed = 0;
+    for (const asset of initial) {
+      if (!asset.endsWith(`.${ext}`)) continue;
+      const file = path.join(target, asset);
+      if (!fs.existsSync(file)) {
+        hits.push(`缺少首屏资源 ${asset}`);
+        continue;
+      }
+      const data = fs.readFileSync(file);
+      bytes += data.length;
+      compressed += gzipSync(data).length;
+      if (ext === "js" && data.length > 500000) hits.push(`${asset} 超过 500000 字节`);
+    }
+    process.stdout.write(`[bundle] 首屏 ${ext} ${bytes}/${maxBytes} B，gzip ${compressed}/${maxGzip} B\n`);
+    if (!bytes || bytes > maxBytes || compressed > maxGzip) hits.push(`首屏 ${ext} 缺失或超出预算`);
+  }
+}
 // 仅允许两个精确相对路径以固定摘要替代文本扫描，不从工作区动态计算基准。
 const pendingLicenses = new Map([
   ["THIRD_PARTY_NOTICES.md", "4f95275b60f8a966acf97822a65b5c5eabe8b4600d621499605899e278c9ce8d"],

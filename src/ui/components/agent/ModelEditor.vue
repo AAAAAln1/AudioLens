@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { catalog, discoverModels, saveModel } from "../../../app/agent-models";
 import {
   allowsEffort,
@@ -59,9 +59,24 @@ const pending = ref("");
 const error = ref("");
 watch([pending, error], () => emit("status", error.value ? "error" : pending.value ? "loading" : "idle"));
 const controller = new AbortController();
-onBeforeUnmount(() => {
-  controller.abort();
+function hideKey() {
+  revealKey.value = false;
+}
+function clearKey() {
+  hideKey();
   if (keyInput.value) keyInput.value.value = "";
+}
+onMounted(() => {
+  window.addEventListener("blur", hideKey);
+  document.addEventListener("visibilitychange", hideKey);
+  window.addEventListener("pagehide", clearKey);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener("blur", hideKey);
+  document.removeEventListener("visibilitychange", hideKey);
+  window.removeEventListener("pagehide", clearKey);
+  controller.abort();
+  clearKey();
 });
 const provider = computed({
   get: () => Object.keys(catalog.presets).find((key) => catalog.presets[key] === draft.value.url) ?? "",

@@ -1,6 +1,6 @@
 {
   "name": "audiolens",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "声镜 · 实时调音台与音频工作室",
@@ -99,7 +99,8 @@
     "agent:check": "tsx scripts/check-agent.ts",
     "agent:codecs": "tsx scripts/check-agent-codecs.ts",
     "agent:bench": "tsx scripts/bench-agent.ts",
-    "agent:typecheck": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --resolveJsonModule --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --types node,vite/client scripts/agent-gateway.ts scripts/serve-agent.ts scripts/check-agent.ts scripts/check-agent-codecs.ts scripts/bench-agent.ts tests/unit/agent/agent-local.test.ts tests/unit/agent/agent-gateway-server.test.ts tests/unit/agent/model-catalog.test.ts tests/unit/agent/skill-flow.test.ts tests/unit/agent/skills.test.ts tests/e2e-product/agent-flow.spec.ts tests/e2e-product/agent-settings.spec.ts tests/e2e-product/agent-models.spec.ts tests/e2e-product/model-picker.spec.ts",
+    "agent:smoke": "node --import tsx scripts/agent-live-smoke.ts",
+    "agent:typecheck": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --resolveJsonModule --strict --noUncheckedIndexedAccess --exactOptionalPropertyTypes --skipLibCheck --types node,vite/client scripts/agent-live-smoke.ts tests/unit/agent/live-smoke.test.ts scripts/agent-gateway.ts scripts/serve-agent.ts scripts/check-agent.ts scripts/check-agent-codecs.ts scripts/bench-agent.ts tests/unit/agent/agent-local.test.ts tests/unit/agent/agent-gateway-server.test.ts tests/unit/agent/model-catalog.test.ts tests/unit/agent/skill-flow.test.ts tests/unit/agent/skills.test.ts tests/e2e-product/agent-flow.spec.ts tests/e2e-product/agent-settings.spec.ts tests/e2e-product/agent-models.spec.ts tests/e2e-product/model-picker.spec.ts",
     "preset:eval": "tsx scripts/eval-presets.ts"
   }
 }

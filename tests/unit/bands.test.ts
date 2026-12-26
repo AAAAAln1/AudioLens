@@ -5,6 +5,7 @@ import { decodeWav, type WavData } from "../../src/core/audio/wav";
 import {
   BAND_COUNT,
   BAND_EDGES_HZ,
+  averagePowerSpectrum,
   bandDeviationDb,
   bandEnergyDb,
   findHfCutoff,
@@ -13,8 +14,36 @@ import {
   referenceRangeMeanDb,
   toMono,
 } from "../../src/core/dsp/bands";
+import { fftReal, sqrtHann } from "../../src/core/dsp/fft";
 
 const SAMPLE_RATE = 48000;
+
+describe("平均功率谱", () => {
+  it.each([[2, 7], [64, 0], [64, 1], [64, 16], [64, 64], [64, 159], [4096, 8193]])(
+    "FFT %i、长度 %i 与逐帧独立补零的结果逐位一致",
+    (size, length) => {
+      const input = Float32Array.from({ length }, (_, i) => Math.cos(i * 0.17) - 0.2);
+      const original = input.slice();
+      const window = sqrtHann(size);
+      const hop = size / 4;
+      const expected = new Float64Array(size / 2 + 1);
+      let count = 0;
+      // 参考实现为每帧分配独立缓冲，包含末尾全零帧。
+      for (let start = hop - size; start < length + size; start += hop) {
+        const frame = window.map((weight, i) => (input[start + i] ?? 0) * weight);
+        const { real, imag } = fftReal(frame);
+        for (let k = 0; k < expected.length; k += 1) {
+          expected[k] = expected[k]! + real[k]! * real[k]! + imag[k]! * imag[k]!;
+        }
+        count += 1;
+      }
+      const scale = 1 / (count * window.reduce((sum, value) => sum + value * value, 0));
+      const actual = averagePowerSpectrum([input], size);
+      expect(new Uint8Array(actual.buffer)).toEqual(new Uint8Array(expected.map((p) => p * scale).buffer));
+      expect(input).toEqual(original);
+    },
+  );
+});
 
 /** 读取夹具。 */
 function loadFixture(name: string): WavData {

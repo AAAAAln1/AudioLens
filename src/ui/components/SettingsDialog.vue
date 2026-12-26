@@ -3,7 +3,7 @@
  * 设置对话框：模型管理、运行参数与主题。
  * 结构、层级与焦点行为与 Dialog 原语一致（原语使用 Teleport，宿主测试按子树查找，故就地渲染）。
  */
-import { computed, inject, nextTick, ref, watch } from "vue";
+import { computed, inject, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import AgentSettings from "./agent/AgentSettings.vue";
 import { localAgent } from "../../app/agent-config";
 import { catalog, refreshModels } from "../../app/agent-models";
@@ -30,6 +30,7 @@ const live = inject("liveAssistant", false);
 const dialogRef = ref<HTMLElement | null>(null);
 const closeButton = ref<HTMLButtonElement | null>(null);
 let previousFocus: HTMLElement | null = null;
+onBeforeUnmount(() => previousFocus?.focus());
 const view = ref("");
 const signal = ref("idle");
 const editing = computed(() => view.value === "add" || isCustomModel(view.value));

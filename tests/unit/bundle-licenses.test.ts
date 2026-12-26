@@ -37,6 +37,25 @@ describe("第三方许可材料", () => {
     );
   });
 
+  it("首屏预算累计模块预加载，去重链接并排除按需脚本", () => {
+    const assets = path.join(target, "assets");
+    fs.mkdirSync(assets);
+    fs.writeFileSync(path.join(assets, "entry.js"), "a".repeat(490000));
+    fs.writeFileSync(path.join(assets, "lazy.js"), "b".repeat(120000));
+    fs.writeFileSync(path.join(assets, "main.css"), "body{}");
+    const entry = '<script src="./assets/entry.js"></script><link href="./assets/main.css">';
+    const html = path.join(target, "index.html");
+    fs.writeFileSync(html, `${entry}<link rel="modulepreload" href="./assets/entry.js">`);
+    expect(scan().status).toBe(0);
+    fs.appendFileSync(html, '<link rel="modulepreload" href="./assets/lazy.js">');
+    expect(scan().stderr).toContain("首屏 js 缺失或超出预算");
+    fs.writeFileSync(path.join(assets, "entry.js"), "a".repeat(500001));
+    fs.writeFileSync(path.join(assets, "main.css"), "a".repeat(350001));
+    const { stderr } = scan();
+    expect(stderr).toContain("entry.js 超过 500000");
+    expect(stderr).toContain("首屏 css 缺失或超出预算");
+  });
+
   it("接受两份原件", () => {
     const result = scan();
     expect(result.status, result.stderr).toBe(0);

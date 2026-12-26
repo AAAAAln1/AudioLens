@@ -1,0 +1,39 @@
+name: Agent real smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      endpoint:
+        description: OpenAI-compatible chat completions URL
+        required: true
+        default: https://pdhlzy.art/v1/chat/completions
+        type: string
+      model:
+        description: Model ID used by the optional smoke
+        required: true
+        default: deepseek-v4.1-flash
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  agent-smoke:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - run: npm ci --no-audit --no-fund
+      - name: Optional real-model smoke
+        # 在 Settings → Secrets and variables → Actions 配置 AGENT_SMOKE_API_KEY。
+        # 未配置时脚本打印 SKIP 并成功退出，不会发起外部请求。
+        env:
+          AGENT_SMOKE_URL: ${{ inputs.endpoint }}
+          AGENT_SMOKE_MODEL: ${{ inputs.model }}
+          AGENT_SMOKE_API_KEY: ${{ secrets.AGENT_SMOKE_API_KEY }}
+        run: npm run agent:smoke

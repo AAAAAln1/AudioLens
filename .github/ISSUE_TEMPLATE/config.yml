@@ -1,0 +1,5 @@
+contact_links:
+  - name: 使用说明与测试方法
+    url: https://github.com/AAAAAln1/AudioLens/blob/main/CONTRIBUTING.md
+    about: 提交前请先看贡献指南与常用检查命令
+blank_issues_enabled: false

@@ -1,0 +1,28 @@
+name: AudioLens CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    # 使用镜像自带的 Edge 和项目预览命令所需的 npm.cmd。
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.19.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run test:unit -- --maxWorkers=2 --minWorkers=1
+      - run: npm run build
+      - name: Check initial bundle budget
+        run: node scripts/check-bundle.mjs dist
+      - run: npx --no-install playwright install chromium
+      - name: Offline smoke (Chromium and Edge)
+        run: npx --no-install playwright test --config playwright.smoke.config.ts

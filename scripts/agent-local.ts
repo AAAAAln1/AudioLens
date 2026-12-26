@@ -20,8 +20,13 @@ function dpapi(action: "Protect" | "Unprotect", input: Buffer): Promise<Buffer> 
     Add-Type -AssemblyName System.Security
     $data = [Convert]::FromBase64String([Console]::In.ReadToEnd())
     $scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
-    $result = [Security.Cryptography.ProtectedData]::${action}($data, $null, $scope)
-    [Console]::Out.Write([Convert]::ToBase64String($result))`;
+    try {
+      $result = [Security.Cryptography.ProtectedData]::${action}($data, $null, $scope)
+      [Console]::Out.Write([Convert]::ToBase64String($result))
+    } finally {
+      [Array]::Clear($data, 0, $data.Length)
+      if ($null -ne $result) { [Array]::Clear($result, 0, $result.Length) }
+    }`;
   return new Promise((resolve, reject) => {
     const child = execFile(
       executable,
@@ -51,10 +56,18 @@ export function windowsKeyStore(directory: string): ModelStore {
         if (error.code !== "ENOENT") throw error;
         return undefined;
       });
-      return data && (await dpapi("Unprotect", data)).toString("utf8");
+      if (!data) return undefined;
+      const plain = await dpapi("Unprotect", data);
+      try {
+        return plain.toString("utf8");
+      } finally {
+        plain.fill(0);
+      }
     },
     async save(key: string) {
-      const data = await dpapi("Protect", Buffer.from(key));
+      // 无论加密是否成功，都及时清理可覆写的临时明文缓冲区。
+      const plain = Buffer.from(key);
+      const data = await dpapi("Protect", plain).finally(() => plain.fill(0));
       await mkdir(directory, { recursive: true });
       const temp = `${file}.${randomUUID()}.tmp`;
       try {

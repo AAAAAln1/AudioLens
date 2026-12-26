@@ -4,7 +4,7 @@ import { assetType, validateAssets, validateReferences } from "../../scripts/por
 const files = ["index", "vendor-vue", "ffmpeg.worker", "measure.worker", "visual.worker", "process.worker"].map(
   (name) => `assets/${name}-abcd.js`,
 );
-files.push("assets/style-abcd.css", "assets/ffmpeg-core-abcd.wasm");
+files.push("assets/index-abcd.css", "assets/ffmpeg-core-abcd.wasm");
 
 describe("便携版离线组件", () => {
   it("仅提供清单内的内置视频", () => {
@@ -17,6 +17,8 @@ describe("便携版离线组件", () => {
     ["samples/melodic-dubstep.probe.json", "application/json"],
     ["samples/melodic-dubstep.poster.jpg", "image/jpeg"],
     ["native-console.html", "text/html"],
+    ["assets/midnight-B9JU-RHM.png", "image/png"],
+    ["assets/NativeConsole-test.css", "text/css"],
     ["showcase/06-live-console.png", "image/png"],
     ["showcase/07-live-advanced.png", "image/png"],
     ["showcase/08-live-noise.png", "image/png"],

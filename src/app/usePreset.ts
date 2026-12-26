@@ -88,10 +88,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * @throws AudioLensError 存储内容非法
  */
 function readStore(storage: PresetStorage): Record<string, PresetV1> {
-  const raw = storage.getItem(PRESET_STORAGE_KEY);
-  if (!raw) {
-    return {};
+  let raw: string | null;
+  try {
+    raw = storage.getItem(PRESET_STORAGE_KEY);
+  } catch {
+    throw new AudioLensError("PRESET_INVALID", "无法读取本机预设，请检查浏览器存储权限");
   }
+  if (raw === null) return Object.create(null);
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -101,14 +104,8 @@ function readStore(storage: PresetStorage): Record<string, PresetV1> {
   if (!isRecord(parsed)) {
     throw new AudioLensError("PRESET_INVALID", "本地 Preset 存储必须为对象");
   }
-  const result: Record<string, PresetV1> = {};
-  for (const [key, value] of Object.entries(parsed)) {
-    if (!isRecord(value)) {
-      continue;
-    }
-    result[key] = value as unknown as PresetV1;
-  }
-  return result;
+  // 名称是用户输入。保留无法识别的旧记录，保存其他预设时不丢弃它们。
+  return Object.assign(Object.create(null), parsed);
 }
 
 /**
@@ -118,7 +115,11 @@ function readStore(storage: PresetStorage): Record<string, PresetV1> {
  * @param store 映射
  */
 function writeStore(storage: PresetStorage, store: Record<string, PresetV1>): void {
-  storage.setItem(PRESET_STORAGE_KEY, JSON.stringify(store));
+  try {
+    storage.setItem(PRESET_STORAGE_KEY, JSON.stringify(store));
+  } catch {
+    throw new AudioLensError("PRESET_INVALID", "本机预设未写入，请检查存储权限和剩余空间，可先导出参数备份");
+  }
 }
 
 /**
@@ -143,10 +144,12 @@ function sanitizeSources(state: ParamState): ParamState {
  * @throws AudioLensError 当前环境不支持
  */
 function defaultStorage(): PresetStorage {
-  if (typeof localStorage === "undefined") {
-    throw new AudioLensError("PRESET_INVALID", "当前环境不支持本地存储");
+  try {
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch {
+    throw new AudioLensError("PRESET_INVALID", "浏览器未允许本地存储，请检查存储权限");
   }
-  return localStorage;
+  throw new AudioLensError("PRESET_INVALID", "当前环境不支持本地存储");
 }
 
 /**
@@ -205,8 +208,13 @@ export function usePreset(options: UsePresetOptions): UsePresetReturn {
 
   const list = (): PresetMeta[] => {
     const store = readStore(requireStorage());
-    return Object.values(store)
-      .map((preset): PresetMeta => ({ name: preset.name, note: preset.note, createdBy: preset.createdBy }))
+    // 列表只读元数据，加载时再对完整参数执行 fromPreset 校验。
+    return Object.entries(store)
+      .filter(([name, preset]) =>
+        preset?.schemaVersion === 1 && preset.name === name && typeof preset.note === "string" &&
+        ["default", "user", "model"].includes(preset.createdBy) && isRecord(preset.params),
+      )
+      .map(([, preset]): PresetMeta => ({ name: preset.name, note: preset.note, createdBy: preset.createdBy }))
       .sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
   };
 

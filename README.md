@@ -104,7 +104,7 @@ npm run preview:product
 
 ### 测试与贡献
 
-欢迎通过 Issue 反馈问题或提交 Pull Request。涉及声音路径时，请说明使用的是网页还是 Windows 本机版，并附上复现步骤。
+欢迎通过 Issue 反馈问题或提交 Pull Request。涉及声音路径时，请说明使用的是网页还是 Windows 本机版，并附上复现步骤。提交前请看[贡献指南](CONTRIBUTING.md)（含 Issue / PR 模板说明）。日常测试以离线模板和模拟上游为主，真实在线模型烟测为可选补充。
 
 ```bash
 npm run typecheck
