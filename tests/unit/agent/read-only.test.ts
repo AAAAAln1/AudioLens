@@ -75,8 +75,10 @@ describe("无音频只读咨询", () => {
     expect(body.model).toBe(model);
     expect(body.messages).toEqual([
       { role: "system", content: expect.stringMatching(/未导入音频.*中文.*只读/) },
-      { role: "user", content: "帮我降噪" },
+      // 上游可能丢弃 system 消息，只读咨询的约束同时复述在用户消息里。
+      { role: "user", content: expect.stringContaining("帮我降噪") },
     ]);
+    expect(body.messages[1].content).toContain('只返回 JSON 对象 {"reply":"中文回答"}');
     expect(agent.session.value.messages.map((m) => m.text)).toEqual(["帮我降噪", "先了解底噪。"]);
     expect(agent.mode.value).toBe("online");
     expectNoActions();

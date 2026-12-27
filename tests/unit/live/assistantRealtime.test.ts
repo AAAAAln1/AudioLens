@@ -250,8 +250,11 @@ describe("已配置本机在线模型", () => {
     expect(url).toBe("/api/agent");
     expect(init).toMatchObject({ credentials: "omit", mode: "same-origin", redirect: "error" });
     const body = String(init!.body);
-    const payload = JSON.parse(JSON.parse(body).messages[1].content);
+    const userContent = JSON.parse(body).messages[1].content as string;
+    // 首行是只含 text 与 rmsDb 的 JSON；提示约束附在其后（上游可能丢弃 system 消息）。
+    const payload = JSON.parse(userContent.split("\n")[0]!);
     expect(payload).toEqual({ text: "提高输入增益", rmsDb: -16 });
+    expect(userContent).toContain("只输出一个 JSON 对象");
     expect(body).not.toContain("耳机");
     expect(body).not.toContain(output);
     expect(body).not.toContain(input);

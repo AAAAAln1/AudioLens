@@ -132,6 +132,9 @@ export function buildUserPrompt(request: TranslationRequest): string {
     schema,
     "输出 JSON 形状（仅允许 params、reasons、confidence）：",
     outputShape,
+    // 部分上游中转会丢弃 system 消息（2026-12-28 实测），把系统约束同步写进用户消息。
+    "系统约束：",
+    SYSTEM_PROMPT,
     "禁止事项：",
     "1. 禁止输出音频、PCM、频谱原始数组、文件路径或二进制数据。",
     "2. 禁止发明 Schema 之外的参数键。",

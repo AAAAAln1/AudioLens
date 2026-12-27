@@ -61,31 +61,31 @@ async function startUpstream() {
         return;
       }
       // 故意向无音频咨询返回可执行计划，验证应用只采纳文字回复。
-      const result =
-        messages[1]?.content === question
-          ? {
-              reply: advice,
-              goal: {
-                type: "loudness",
-                target: { lufs: -14, truePeakDbtp: -1 },
-                tolerance: { lufs: 0.3, truePeakDbtp: 0.1 },
-                constraints: ["no_clipping", "no_nan"],
-                measurable: true,
-              },
-              plan: {
-                mode: "direct",
-                steps: [
-                  {
-                    stepId: "adjust",
-                    tool: "apply_params",
-                    args: { params: { "loudness.targetLufs": -14 } },
-                    reason: "调整响度",
-                    requiresApproval: false,
-                  },
-                ],
-              },
-            }
-          : { reply: suggestion };
+      // 用户消息首行是原问题，其后可能跟随复述的提示约束（上游可能丢弃 system 消息）。
+      const result = String(messages[1]?.content ?? "").startsWith(question)
+        ? {
+            reply: advice,
+            goal: {
+              type: "loudness",
+              target: { lufs: -14, truePeakDbtp: -1 },
+              tolerance: { lufs: 0.3, truePeakDbtp: 0.1 },
+              constraints: ["no_clipping", "no_nan"],
+              measurable: true,
+            },
+            plan: {
+              mode: "direct",
+              steps: [
+                {
+                  stepId: "adjust",
+                  tool: "apply_params",
+                  args: { params: { "loudness.targetLufs": -14 } },
+                  reason: "调整响度",
+                  requiresApproval: false,
+                },
+              ],
+            },
+          }
+        : { reply: suggestion };
       const message = { role: "assistant", content: JSON.stringify(result) };
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ model, choices: [{ index: 0, message, finish_reason: "stop" }] }));
@@ -236,7 +236,8 @@ test("自定义模型切换与刷新保留独立密钥，无音频只读，样�
     await expectPrivateStorage(page);
     expect(await send(question, alpha)).toEqual([
       { role: "system", content: expect.stringMatching(/未导入音频.*只读/) },
-      { role: "user", content: question },
+      // 用户消息以原问题开头，后面跟随复述的提示约束（上游可能丢弃 system 消息）。
+      { role: "user", content: expect.stringContaining(question) },
     ]);
     await expect(zone).toContainText(advice);
     expect(calls.at(-1)?.effort).toBe("medium");
@@ -406,7 +407,7 @@ test("390×844 添加模型：401 不保存，仅保存不访问上游，切换�
       leaked: false,
       messages: [
         { role: "system", content: expect.stringMatching(/未导入音频.*只读/) },
-        { role: "user", content: question },
+        { role: "user", content: expect.stringContaining(question) },
       ],
     });
     await expect(page.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);

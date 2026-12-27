@@ -129,7 +129,10 @@ it("仅授权 N 快照与网关同时存在才展示，挂载和预览不会自�
   const body = JSON.parse(String(init!.body));
   expect(body.model).toBe(id);
   expect(body.messages).toHaveLength(2);
-  expect(JSON.parse(body.messages[1].content)).toEqual({ text: goals[0][0], rmsDb: -16 });
+  const userContent = body.messages[1].content as string;
+  // 首行是只含 text 与 rmsDb 的 JSON；提示约束附在其后（上游可能丢弃 system 消息）。
+  expect(JSON.parse(userContent.split("\n")[0]!)).toEqual({ text: goals[0][0], rmsDb: -16 });
+  expect(userContent).toContain("只输出一个 JSON 对象");
   expect(String(init!.body)).not.toMatch(/private|aaaaaaa|bbbbbbb|900719|levels|params|test.invalid/);
   expect(panel.text()).toContain("-2 → -1 dB");
   expect(host.edit).not.toHaveBeenCalled();

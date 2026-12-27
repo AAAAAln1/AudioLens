@@ -176,25 +176,25 @@ export function buildAgentMessages(
   maxToolCalls = AGENT_DEFAULTS.maxToolCalls,
 ): GatewayMessage[] {
   if (turn?.skill) {
-    // 专项动作的数值和权限由宿主掌握，模型仅补充针对这次测量的听辨建议。
+    const guidance = [
+      '你是 AudioLens 混音顾问。只返回 JSON 对象 {"reply":"一句中文听辨建议"}。',
+      "禁止输出计划、工具调用或声称已经执行。依据给定测量，不虚构频谱、听感或段落位置。",
+      turn.skill.instruction,
+    ].join("\n");
     return [
-      {
-        role: "system",
-        content: [
-          '你是 AudioLens 混音顾问。只返回 JSON 对象 {"reply":"一句中文听辨建议"}。',
-          "禁止输出计划、工具调用或声称已经执行。依据给定测量，不虚构频谱、听感或段落位置。",
-          turn.skill.instruction,
-        ].join("\n"),
-      },
+      { role: "system", content: guidance },
       {
         role: "user",
-        content: JSON.stringify({ request: userText, decision: turn.message, metrics: context.metrics }),
+        // 部分上游中转会丢弃 system 消息（2026-12-28 实测），把同一份约束复述到用户消息里。
+        content: `${JSON.stringify({ request: userText, decision: turn.message, metrics: context.metrics })}\n\n${guidance}`,
       },
     ];
   }
+  const system = buildSystemPrompt(maxToolCalls);
   return [
-    { role: "system", content: buildSystemPrompt(maxToolCalls) },
-    { role: "user", content: buildUserPrompt(context, userText, validParamKeys) },
+    { role: "system", content: system },
+    // 部分上游中转会丢弃 system 消息（2026-12-28 实测），把同一份约束复述到用户消息里。
+    { role: "user", content: `${buildUserPrompt(context, userText, validParamKeys)}\n\n${system}` },
   ];
 }
 

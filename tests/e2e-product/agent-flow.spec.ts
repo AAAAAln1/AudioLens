@@ -172,7 +172,12 @@ online("agent: 问候和技能列表不消耗模型请求，模拟在线建议�
   expect(req.postData()).not.toMatch(/oc_sk_|\.wav|samplesPerChannel|Float32Array|audio\/|fileName/);
   const payload = req.postDataJSON();
   expect(payload.model).toBe(model);
-  expect(Object.keys(JSON.parse(payload.messages[1].content)).sort()).toEqual(["decision", "metrics", "request"]);
+  // 首行是结构化 payload；提示约束附在其后（上游可能丢弃 system 消息）。
+  expect(Object.keys(JSON.parse(String(payload.messages[1].content).split("\n")[0]!)).sort()).toEqual([
+    "decision",
+    "metrics",
+    "request",
+  ]);
   await expect(zone).toHaveAttribute("data-mode", "online");
   await expect(zone).toContainText("听辨建议 · 等响试听底鼓的起音和延音。");
   expect(calls).toBe(1);

@@ -79,7 +79,14 @@ async function requestSuggestion(model: string, text: string, rmsDb: number, sig
     },
     [
       { role: "system", content: instruction },
-      { role: "user", content: JSON.stringify({ text: goal[0], rmsDb }) },
+      {
+        role: "user",
+        // 部分上游中转会丢弃 system 消息（2026-12-28 实测），把同一份约束复述到用户消息里。
+        content: [
+          JSON.stringify({ text: goal[0], rmsDb }),
+          '只输出一个 JSON 对象，不要解释、不要提问、不要 Markdown 或代码块，也不要输出这个 JSON 以外的任何文字。格式：{"param":"参数名","deltaDb":数值}。参数名：输入增益用 input.gainDb，人声用 speech，低音用 bass，高频用 treble。deltaDb 为非零的 0.1 整数倍、绝对值不超过 3，符号与目标方向一致。',
+        ].join("\n"),
+      },
     ],
     { signal, fetchImpl: (url, options) => transport(url, { ...options, ...localOptions }) },
   );

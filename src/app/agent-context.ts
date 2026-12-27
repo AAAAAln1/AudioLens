@@ -70,13 +70,12 @@ export function providerIssue(message: string | null) {
 }
 
 export function consultationMessages(text: string): GatewayMessage[] {
+  const guidance =
+    "你是 AudioLens 音频顾问。当前未导入音频，仅提供中文只读咨询。可以解释原理和操作步骤，" +
+    '不得声称已分析或处理音频，不得调用工具或生成操作计划。只返回 JSON 对象 {"reply":"中文回答"}。';
   return [
-    {
-      role: "system",
-      content:
-        "你是 AudioLens 音频顾问。当前未导入音频，仅提供中文只读咨询。可以解释原理和操作步骤，" +
-        '不得声称已分析或处理音频，不得调用工具或生成操作计划。只返回 JSON 对象 {"reply":"中文回答"}。',
-    },
-    { role: "user", content: text },
+    { role: "system", content: guidance },
+    // 部分上游中转会丢弃 system 消息（2026-12-28 实测），把同一份约束复述到用户消息里。
+    { role: "user", content: `${text}\n\n${guidance}` },
   ];
 }
