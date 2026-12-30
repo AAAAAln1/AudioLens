@@ -2,6 +2,16 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { isCustomModel, type ModelCatalog } from "../../src/core/llm/models";
 import { loadFixtureAndDiagnose } from "../e2e/helpers";
+import { startStream, verifyGateway, type Upstream } from "./agent-stream";
+import {
+  audition,
+  commitPreview,
+  evidence,
+  expectEdmExecution,
+  expectNoExecution,
+  observeIsolation,
+  undoOnce,
+} from "./agent-audition";
 
 const EDM_REQUEST = "增强电音底鼓";
 
@@ -21,28 +31,7 @@ async function send(page: Page, text: string): Promise<void> {
   await page.getByRole("button", { name: "发送", exact: true }).click();
 }
 
-function transactions(page: Page) {
-  return page.locator('[data-testid^="agent-transaction-"]');
-}
-
-async function expectNoExecution(page: Page): Promise<void> {
-  await expect(transactions(page)).toHaveCount(0);
-  await expect(page.getByTestId("process-chain")).toHaveCount(0);
-}
-
-async function expectEdmExecution(page: Page): Promise<void> {
-  const transaction = transactions(page);
-  await expect(transaction).toHaveCount(1, { timeout: 120000 });
-  await expect(transaction).toBeVisible();
-  await expect(transaction).toContainText("transient.attackDb");
-  await expect(transaction).toContainText("sub20to90Db", { timeout: 60000 });
-  await expect(transaction).toContainText("crestDb");
-  await expect(page.getByRole("heading", { name: "处理前后对比", level: 2 })).toBeVisible({ timeout: 60000 });
-  await expect(page.getByTestId("process-chain")).toContainText("19");
-  await expect(page.getByTestId("agent-pending")).toHaveCount(0);
-}
-
-test("agent: 可逆参数直接执行、事务、评估与撤销", async ({ page }) => {
+test("agent: 可逆参数试听、显式提交、事务、评估与撤销", async ({ page }) => {
   const consoleErrors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") {
@@ -50,27 +39,28 @@ test("agent: 可逆参数直接执行、事务、评估与撤销", async ({ page
     }
   });
   await openAgent(page);
+  const check = await observeIsolation(page);
   await send(page, "让声音更清晰一点，别太刺耳");
-  await expect(page.locator('[data-testid^="agent-transaction-"]').first()).toBeVisible({ timeout: 120000 });
+  await commitPreview(page, check, false);
   await expect(page.getByText("处理前后对比").first()).toBeVisible({ timeout: 60000 });
   await expect(page.getByTestId("process-chain")).toContainText("19");
-  const undo = page.getByRole("button", { name: "撤销本次修改" }).first();
-  await expect(undo).toBeVisible();
-  await undo.click();
-  await expect(page.getByText("已撤销本次修改").first()).toBeVisible();
+  await undoOnce(page);
   expect(consoleErrors).toEqual([]);
 });
 
 test("agent: 执行前确认模式拒绝后无副作用", async ({ page }) => {
   await openAgent(page);
   await page.getByRole("switch", { name: "执行前确认" }).click();
+  const check = await observeIsolation(page);
   await send(page, "让声音更清楚一点");
-  await expect(page.getByTestId("agent-pending")).toBeVisible({ timeout: 30000 });
-  // 补丁建议条也提供「拒绝」，这里点待确认卡内的按钮（同一处理函数）。
-  await page.getByTestId("agent-pending-reject").click();
-  await expect(page.getByText("已拒绝本次参数调整").first()).toBeVisible();
-  await expect(page.getByTestId("agent-pending")).toHaveCount(0);
-  await expectNoExecution(page);
+  const round = await audition(page, check);
+  await expect(round.getByTestId("agent-candidate-details")).toHaveJSProperty("open", true);
+  await round.getByTestId("agent-reject-none").click();
+  const rejected = page.getByText(/本轮挑战不再作为最终方案/);
+  await expect(rejected).toBeVisible();
+  await expect(page.getByTestId("agent-apply-whole")).toHaveCount(0);
+  await evidence(page, rejected, "rejected", await check());
+  await check();
 });
 
 test("agent: 技能只读分析提供测量依据，不生成提案或事务", async ({ page }) => {
@@ -86,29 +76,25 @@ test("agent: 技能只读分析提供测量依据，不生成提案或事务", a
 
 test("agent: 技能按本轮要求等待确认，批准后执行一次", async ({ page }) => {
   await openAgent(page);
+  const check = await observeIsolation(page);
   await send(page, `${EDM_REQUEST}，先问我确认`);
-  const pending = page.getByTestId("agent-pending");
-  await expect(pending).toBeVisible({ timeout: 30000 });
-  await expect(pending).toContainText(EDM_REQUEST);
-  await expect(pending.getByRole("listitem").first()).toBeVisible();
-  await expectNoExecution(page);
-  await page.getByTestId("agent-pending-apply").click();
+  await expect(page.locator('[data-role="user"]')).toContainText(EDM_REQUEST);
+  await commitPreview(page, check);
   await expectEdmExecution(page);
 });
 
-test("agent: 技能直接执行并复测，撤销后该事务不可重复撤销", async ({ page }) => {
+test("agent: 技能自动准备试听，提交后复测且事务不可重复撤销", async ({ page }) => {
   await openAgent(page);
+  const check = await observeIsolation(page);
   await send(page, EDM_REQUEST);
+  await commitPreview(page, check);
   await expectEdmExecution(page);
-  const undo = transactions(page).getByRole("button", { name: "撤销本次修改" });
-  await undo.click();
-  await expect(page.getByText("已撤销本次修改").first()).toBeVisible();
-  await expect(transactions(page)).toHaveCount(1);
-  await expect(undo).toHaveCount(0);
+  await undoOnce(page);
 });
 
-const online = test.extend<{ model: string }>({
-  model: async ({ page, baseURL }, use) => {
+const online = test.extend<{ model: string; upstream: Upstream | null }>({
+  upstream: null,
+  model: async ({ page, baseURL, upstream }, use) => {
     if (!baseURL) throw new Error("需要产品测试的 baseURL");
     const headers = { Origin: new URL(baseURL).origin };
     async function catalog(data: Record<string, unknown>) {
@@ -124,7 +110,7 @@ const online = test.extend<{ model: string }>({
     const draft = {
       modelId,
       name: modelId,
-      url: "http://127.0.0.1:1/v1",
+      url: upstream?.url ?? "http://127.0.0.1:1/v1",
       fullUrl: false,
       jsonMode: false,
       effort: "off",
@@ -146,6 +132,38 @@ const online = test.extend<{ model: string }>({
       expect(remaining.some(({ id }) => id === profile.id)).toBe(false);
     }
   },
+});
+
+for (const scenario of ["studio", "live", "ignored", "fallback"] as const) {
+  const controlled = online.extend<Record<never, never>>({
+    upstream: async ({}, use) => {
+      const server = await startStream(scenario);
+      try {
+        await use(server);
+      } finally {
+        await server.close();
+      }
+    },
+  });
+  controlled(`A01: 本机上游经真实产品网关到浏览器 ${scenario}`, async ({ page, model, upstream }) => {
+    await verifyGateway(page, model, upstream!);
+  });
+}
+
+test("A01: 离线试听不发送模型请求或伪造流式正文", async ({ page }) => {
+  await openAgent(page);
+  let requests = 0;
+  page.on("request", (req) => {
+    if (new URL(req.url()).pathname === "/api/agent") requests++;
+  });
+  const check = await observeIsolation(page);
+  await send(page, EDM_REQUEST);
+  const round = await audition(page, check);
+  await expect(page.locator(".agent-zone")).toHaveAttribute("data-mode", "offline");
+  await expect(page.locator('[data-stage="answering"]')).toHaveCount(0);
+  await evidence(page, round.locator(".agent-round__head"), "offline", { requests });
+  expect(requests).toBe(0);
+  await check();
 });
 
 online("agent: 问候和技能列表不消耗模型请求，模拟在线建议只发送文字与测量摘要", async ({ page, model }) => {
@@ -173,21 +191,54 @@ online("agent: 问候和技能列表不消耗模型请求，模拟在线建议�
   const payload = req.postDataJSON();
   expect(payload.model).toBe(model);
   // 首行是结构化 payload；提示约束附在其后（上游可能丢弃 system 消息）。
-  expect(Object.keys(JSON.parse(String(payload.messages[1].content).split("\n")[0]!)).sort()).toEqual([
-    "decision",
-    "metrics",
+  const facts = JSON.parse(String(payload.messages[1].content).split("\n")[0]!);
+  expect(Object.keys(facts).sort()).toEqual([
+    "currentState",
+    "previousReply",
+    "remaining",
     "request",
+    "toolResults",
+    "userAdditions",
   ]);
+  expect(facts.request).toBe("如何增强电音底鼓？");
+  expect(facts.currentState).toMatchObject({ hasAudio: true, metrics: expect.any(Object), appliedToWhole: false });
+  expect(Object.keys(facts.currentState.metrics).length).toBeGreaterThan(0);
   await expect(zone).toHaveAttribute("data-mode", "online");
-  await expect(zone).toContainText("听辨建议 · 等响试听底鼓的起音和延音。");
+  await expect(zone.locator('[data-role="agent"]').last()).toContainText("等响试听底鼓的起音和延音。");
   expect(calls).toBe(1);
   await expectNoExecution(page);
+});
+
+online("agent: 高通未知参数修正后展示两版试听且不残留告警", async ({ page, model }) => {
+  const check = await observeIsolation(page);
+  const requests: string[] = [];
+  await page.route("/api/agent", (route) => {
+    const body = route.request().postDataJSON();
+    requests.push(body.model);
+    const retry = requests.length > 1;
+    const variants = [
+      { params: { "filter.highPassHz": 50 } },
+      { params: { "filter.highPassHz": 110, ...(retry ? {} : { "filter.highPassEnabled": true }) } },
+    ];
+    const plan = { mode: "tools", steps: [{ tool: "render_preview", args: { present: true, variants } }] };
+    return route.fulfill({
+      json: { choices: [{ message: { role: "assistant", content: JSON.stringify({ plan }) } }] },
+    });
+  });
+  await send(page, "你换我选中的这段来试试");
+  const round = page.locator('.agent-round[data-active="true"]');
+  await expect(round.getByTestId("agent-select-2")).toBeEnabled({ timeout: 30000 });
+  await expect(round.getByTestId("agent-select-1")).toBeEnabled();
+  await expect(page.locator(".agent-zone__error")).toHaveCount(0);
+  expect(requests).toEqual([model, model]);
+  await check();
 });
 
 online("agent: 模型返回 503 后降级并继续执行本地技能", async ({ page, model }) => {
   await page.route("/api/agent", (route) => route.fulfill({ status: 503, json: { error: "unavailable" } }));
   const zone = page.locator('[data-tour="agent-zone"]');
   await expect(zone).toHaveAttribute("data-mode", "configured");
+  const check = await observeIsolation(page);
   const failure = page.waitForResponse("/api/agent");
   await send(page, EDM_REQUEST);
   const response = await failure;
@@ -195,9 +246,8 @@ online("agent: 模型返回 503 后降级并继续执行本地技能", async ({ 
   expect(response.request().postDataJSON().model).toBe(model);
   expect(response.status()).toBe(503);
   await expect(zone).toHaveAttribute("data-mode", "degraded");
-  await expect(
-    zone.getByText("LLM 不可用（LLM_UNAVAILABLE），已降级为离线模板继续处理。", { exact: true }),
-  ).toBeVisible();
+  await expect(zone.getByText(/模型暂时不可用，以下为本地备选/)).toBeVisible();
+  await commitPreview(page, check);
   await expectEdmExecution(page);
 });
 
@@ -233,7 +283,7 @@ online("agent: 模型请求挂起时显示实时时长，停止等待中止网�
     await stop.click();
     release();
     expect((await aborted).failure()?.errorText).toContain("ERR_ABORTED");
-    await expect(zone).toContainText("已停止等待，不会应用迟到的建议。");
+    await expect(zone).toContainText("已停止等待，不会应用迟到的建议与草稿；已保留现有结果。");
     await expect(stage).toHaveCount(0);
     await expect(stop).toBeHidden();
     await expect(sendButton).toBeVisible();
@@ -288,7 +338,7 @@ online("agent: 停止后可继续咨询，迟到的调音建议不会覆盖新�
   await expectNoExecution(page);
   await stop.click();
   await expect(page.locator("html")).toHaveAttribute("data-cancelled", "yes");
-  await expect(zone).toContainText("已停止等待，不会应用迟到的建议。");
+  await expect(zone).toContainText("已停止等待，不会应用迟到的建议与草稿；已保留现有结果。");
   await expect(stage).toHaveCount(0);
   await expect(stop).toBeHidden();
   await send(page, "如何增强电音底鼓？");

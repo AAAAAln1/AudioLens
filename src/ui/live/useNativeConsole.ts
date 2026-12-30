@@ -7,7 +7,7 @@ import { quickAvailable } from "../../app/live/nativeQuick";
 import { webPreviewAvailable } from "../../app/live/webPreview";
 import { sourceInventory, type NativeRoute } from "../../app/live/nativeSources";
 import { prepareAudition, type Audition, type AuditionMode } from "../../app/live/systemEqualizer";
-import { equalizerGesture } from "../../app/live/equalizerGesture";
+import { nativeConsoleSession } from "../../app/live/nativeConsoleSession";
 import { inspectPlayback, readPlayback } from "../../app/live/computerPlayback";
 import { writable } from "../../app/live/nativeProtocol";
 import { errors } from "../../core/live/protocol";
@@ -109,11 +109,11 @@ export function useNativeConsole(emit: (event: "back") => void) {
     const selector = visible ? "#live-agent-input" : "[aria-controls='stage-agent']";
     root.value?.querySelector<HTMLElement>(selector)?.focus();
   }
-  const { lastReceipt, appliedFrame, editable, authorize, stop, stopping, refresh, edit, emergency, close } = client;
+  const { lastReceipt, appliedFrame, editable, authorize, stop, stopping, refresh, emergency, close } = client;
   const { media, mediaPending, mediaError, record, recordPending, recordError } = client;
   const { clearing, apoError, clearApoMute } = client;
-  const gesture = equalizerGesture({ snapshot: s, lastReceipt, pending, caps, stopping, muting, edit });
-  const assistantPort = { snapshot: s, lastReceipt, pending, caps, stopping, muting, edit };
+  const { gesture, assistantPort, edit, presetSnapshot, release, beforeManual, baseline, uncertain } =
+    nativeConsoleSession(client, webPreview);
   const panel = ref<InstanceType<typeof NativeTakePanel>>();
   // 首屏主行动直接把焦点落到第一个可拖的推子上；屏幕阅读器与键盘用户也能立刻开始。
   function startTuning(event?: Event) {
@@ -210,6 +210,7 @@ export function useNativeConsole(emit: (event: "back") => void) {
     }
   }
   async function stopAudio(mode?: AuditionMode) {
+    if (mode && baseline.value && !(await beforeManual())) return;
     const saved = mode && s.value && prepareAudition(s.value, mode);
     if (mode && (!saved || !editable.value || muting.value || recording.value)) return;
     const current = s.value;
@@ -244,7 +245,9 @@ export function useNativeConsole(emit: (event: "back") => void) {
     await loadSources();
   }
   const lost = computed(() => !!s.value && !["running", "ready"].includes(s.value.state));
-  function leave() {
+  async function leave() {
+    if (locked.value) return;
+    if (baseline.value && !uncertain.value) await release();
     if (locked.value) return;
     panel.value?.reset?.();
     emit("back");
@@ -309,7 +312,9 @@ export function useNativeConsole(emit: (event: "back") => void) {
     const target = steps?.querySelector("summary") ?? card.querySelector<HTMLElement>("select:enabled, a");
     (target ?? card.querySelector<HTMLButtonElement>("button:enabled"))?.focus({ preventScroll: true });
   }
-  function choose(value: boolean) {
+  async function choose(value: boolean) {
+    if (locked.value) return;
+    if (baseline.value && !uncertain.value) await release();
     if (locked.value) return;
     monitorSeen.value = false;
     mediaSeen.value = false;
@@ -345,6 +350,11 @@ export function useNativeConsole(emit: (event: "back") => void) {
     agentSession,
     showAssistant,
     assistantPort,
+    presetSnapshot,
+    beforeManual,
+    baseline,
+    uncertain,
+    flushTuning: () => tuning?.flushConfirmed() ?? true,
     startTuning,
     setupPlayback,
     choose,

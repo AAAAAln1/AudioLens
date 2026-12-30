@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿﻿﻿// @vitest-environment jsdom
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -160,19 +160,22 @@ describe("网页实时规则增量", () => {
 describe("本机实时助手边界", () => {
   it("试听、保留后过期会拒绝继续保留", async () => {
     vi.useFakeTimers();
-    const { ui, ask, click, ack, commands, hasButton } = setup();
+    const { ui, ask, click, ack, commands, hasButton, snapshot } = setup();
+    const initialSpeech = snapshot.value!.params.speech;
     await ask("歌声靠前一点，低音别动");
     await click("试听");
     await ack({ speech: 4 });
-    expect(hasButton("保留")).toBe(true);
+    expect(hasButton("保留当前")).toBe(true);
     expect(ui.text()).toContain("试听中");
     await vi.advanceTimersByTimeAsync(60001);
     await nextTick();
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
     expect(hasButton("还原")).toBe(false);
     expect(ui.text()).toContain("过期");
-    await ask("保留");
-    expect(commands).toEqual([{ speech: 4 }]);
+    // 过期不是只清卡片：必须发出一笔有回执的还原写回调前值。
+    expect(commands).toEqual([{ speech: 4 }, { speech: initialSpeech }]);
+    await ask("保留当前");
+    expect(commands).toEqual([{ speech: 4 }, { speech: initialSpeech }]);
   });
 
   it("手动静音与断连都会令试听中的旧建议失效", async () => {
@@ -186,18 +189,18 @@ describe("本机实时助手边界", () => {
     };
     await nextTick();
     expect(ui.text()).toContain("已失效");
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
 
     current.value = snapshot();
     await nextTick();
     await ask("人声靠前");
     await click("试听");
     await ack({ speech: 4 });
-    expect(hasButton("保留")).toBe(true);
+    expect(hasButton("保留当前")).toBe(true);
     current.value = undefined;
     await nextTick();
     expect(ui.text()).toContain("已失效");
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
   });
 
   it("未配置在线模型时如实标注，固定短句走待确认预览而非直接改参", async () => {
@@ -265,10 +268,52 @@ describe("已配置本机在线模型", () => {
     await click("试听");
     expect(commands).toEqual([{ "input.gainDb": 1 }]);
     await ack({ "input.gainDb": 1 });
-    await click("保留");
+    await click("保留当前");
     expect(commands).toEqual([{ "input.gainDb": 1 }]);
     expect(snapshot.value!.params["input.gainDb"]).toBe(1);
     expect(fetchSpy).toBe(net);
+  });
+
+  it("L05 聊天预览拒绝零外发，单次批准只请求一次，两个候选等待本机试听", async () => {
+    const plan = {
+      mode: "tools",
+      steps: [
+        {
+          tool: "propose_live",
+          args: {
+            variants: [
+              { param: "speech", deltaDb: 1 },
+              { param: "speech", deltaDb: 2 },
+            ],
+          },
+        },
+      ],
+    };
+    const net = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(Response.json({ models: [profile] }))
+      .mockResolvedValueOnce(reply(JSON.stringify({ reply: "建议先听轻微提升", plan })));
+    const { ui, click, commands, hasButton } = setup({ configured: true, levels, fetchImpl: net });
+    await ui.get('select[aria-label="在线建议短句"]').setValue("让人声更突出");
+    await click("预览在线聊天内容");
+    await ui.get('[data-testid="online-preview"] button:last-child').trigger("click");
+    expect(net).not.toHaveBeenCalled();
+    await click("读取本机模型列表");
+    await click("预览在线聊天内容");
+    const button = ui.get('[data-testid="online-preview"] .lv-primary');
+    await Promise.all([button.trigger("click"), button.trigger("click")]);
+    await flushPromises();
+    expect(net).toHaveBeenCalledTimes(2);
+    const body = JSON.parse(String(net.mock.calls[1]![1]!.body));
+    expect(body.stream).toBe(true);
+    expect(JSON.parse(body.messages[1].content.split("\n")[0])).toEqual({ text: "让人声更突出", rmsDb: -16 });
+    expect(body.messages[1].content).toContain("propose_live");
+    expect(JSON.stringify(body)).not.toContain(output);
+    expect(ui.text()).toContain("完整回复");
+    expect(hasButton("试听 2")).toBe(true);
+    expect(commands).toEqual([]);
+    await click("试听 2");
+    expect(commands).toEqual([{ speech: 2 }]);
   });
 
   it("在线请求失败或超时只提示且不改参数，等待期间状态变化会丢弃迟到建议", async () => {

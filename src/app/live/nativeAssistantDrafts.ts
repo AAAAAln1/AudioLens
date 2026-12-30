@@ -100,8 +100,7 @@ export function assistantDrafts(caps: AssistantPort["caps"], history: readonly C
     if (!valid(s, after)) return "当前范围或步进内没有可用的调整。";
     return { before, after, origin } satisfies Change;
   }
-  function historyDraft(kind: "half" | "more", s: NativeSnapshot, peak?: number) {
-    const last = history.at(-1);
+  function historyDraft(kind: "half" | "more", s: NativeSnapshot, peak?: number, last = history.at(-1)) {
     if (!last) return kind === "half" ? "没有可减半的已保留调整。" : "没有可继续加强的已保留调整。";
     const keys = Object.keys(last.after).filter(
       (key) => last.after[key] !== last.origin[key] || last.before[key] !== last.after[key],

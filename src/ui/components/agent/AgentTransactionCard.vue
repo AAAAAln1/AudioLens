@@ -99,7 +99,8 @@ function statusText(): string {
           <span class="agent-txn__old">{{ metric.before.toFixed(2) }}</span>
           <span class="agent-txn__arrow" aria-hidden="true">→</span>
           <span class="agent-txn__new">{{ metric.after.toFixed(2) }}</span>
-          <span :class="metric.passed ? 'agent-txn__ok' : 'agent-txn__fail'">
+          <span v-if="metric.warning" class="agent-txn__warn">{{ t("status.warn") }}</span>
+          <span v-else :class="metric.passed ? 'agent-txn__ok' : 'agent-txn__fail'">
             {{ metric.passed ? t("status.pass") : t("status.fail") }}
           </span>
         </li>

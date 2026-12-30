@@ -138,6 +138,8 @@ export async function createLocalMiddleware(
         : null;
   const catalog = await createModelCatalog(modelStore, send);
   if (dedicated) process.stdout.write(`AudioLens · ${dedicated.origin}/\n`);
+  // localhost 与回环 IP 共享同一进程的并发上限。
+  const slots = { active: 0 };
   const gateways = new Map<string, ReturnType<typeof createAgentGateway>>();
 
   return (req, res, next) => {
@@ -156,7 +158,7 @@ export async function createLocalMiddleware(
     if (path === "/api/agent" || path === "/api/agent/models") {
       if (!origin || req.headers.origin !== origin) return reply(res, 403);
       if (path === "/api/agent/models") return void catalog.handle(req, res);
-      const gateway = gateways.get(origin) ?? createAgentGateway(origin, catalog.lookup, send);
+      const gateway = gateways.get(origin) ?? createAgentGateway(origin, catalog.lookup, send, undefined, slots);
       gateways.set(origin, gateway);
       return void gateway.handle(req, res);
     }

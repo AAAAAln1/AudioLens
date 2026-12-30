@@ -27,6 +27,8 @@
   /* 交互 */
   --color-accent: #c0ff49;
   --color-accent-soft: #26353b;
+  --color-selection-bg: #c0ff49;
+  --color-selection-fg: #111820;
 
   /* 信号 */
   --color-signal-original: #67e5ff;
@@ -155,6 +157,8 @@
 
   --color-accent: #006450;
   --color-accent-soft: #daede4;
+  --color-selection-bg: #006450;
+  --color-selection-fg: #ffffff;
 
   --color-signal-original: #135e94;
   --color-signal-processed: #994308;

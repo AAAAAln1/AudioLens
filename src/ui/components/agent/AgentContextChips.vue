@@ -1,4 +1,5 @@
 <script lang="ts">
+import { studioAgent } from "../../i18n/catalog/studioAgent";
 import type { DiagnosisReport } from "../../../core/diagnose/types";
 
 export function diagnosisLabel(diagnosis?: DiagnosisReport | null) {
@@ -8,8 +9,17 @@ export function diagnosisLabel(diagnosis?: DiagnosisReport | null) {
     .replace("{repairable}", String(diagnosis.repairableCount));
 }
 
-export function selectionLabel(selection?: { startSample: number; endSample: number } | null) {
+export function selectionLabel(
+  selection?: { startSample: number; endSample: number } | null,
+  sampleRate?: number | null,
+) {
   if (!selection || selection.endSample <= selection.startSample) return null;
+  if (sampleRate && Number.isFinite(sampleRate) && sampleRate > 0) {
+    return studioAgent.clipSeconds(
+      (selection.startSample / sampleRate).toFixed(2),
+      (selection.endSample / sampleRate).toFixed(2),
+    );
+  }
   return t("agent.selectionSamples")
     .replace("{start}", String(selection.startSample))
     .replace("{end}", String(selection.endSample));

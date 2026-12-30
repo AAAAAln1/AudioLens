@@ -4,19 +4,20 @@
  * 阶段条映射、待确认计数与补丁建议条。
  */
 import { flushPromises, mount } from "@vue/test-utils";
-import { nextTick } from "vue";
+import { nextTick, toRaw } from "vue";
 import { describe, expect, it, vi } from "vitest";
 import AgentChat, { countPending } from "../../../src/ui/components/AgentChat.vue";
 import AgentZoneColumn from "../../../src/ui/layout/AgentZoneColumn.vue";
+import AuditionWaveform, { waveformPath } from "../../../src/ui/components/agent/AuditionWaveform.vue";
+import AuditionChange from "../../../src/ui/components/agent/AuditionChange.vue";
+import { previewProgress } from "../../../src/app/agent-vnext/studio-views";
 import AgentPatchBar from "../../../src/ui/components/AgentPatchBar.vue";
 import AgentStageBar, { stageLabelKey, stageSegment } from "../../../src/ui/components/agent/AgentStageBar.vue";
 import AgentApprovalCards from "../../../src/ui/components/agent/AgentApprovalCards.vue";
-import { AudioLensError } from "../../../src/core/errors";
-import { createDefaultState } from "../../../src/core/params/defaults";
+import { studioFixture } from "../agent/agent-ui-fixture";
 import type { AgentStage } from "../../../src/core/agent/types";
 import type { AgentApprovalRequest } from "../../../src/app/agent-approval";
 import type { DiagnosisReport } from "../../../src/core/diagnose/types";
-import type { ParamState } from "../../../src/core/params/types";
 import type { ProcessResult } from "../../../src/core/process/types";
 import { measurementFixture } from "../agent/measurement-fixture";
 
@@ -56,24 +57,30 @@ function processResult(): ProcessResult {
 /**
  * 挂载 AgentChat（已诊断状态）。
  *
- * @param applyParams 覆盖参数应用实现
+ * @param wait 控制试听处理完成时间
  * @returns 组件与桩
  */
-function mountChat(applyParams?: (params: ParamState) => Promise<ProcessResult>) {
-  const apply = vi.fn(applyParams ?? (async () => processResult()));
+function mountChat(wait?: () => Promise<ProcessResult>) {
+  const studio = studioFixture(wait);
+  const apply = vi.fn(async () => processResult());
   const wrapper = mount(AgentChat, {
     attachTo: document.body,
     props: {
       diagnosis: DIAGNOSIS,
-      measurement: measurementFixture(),
-      params: createDefaultState(),
+      ...studio.props,
       fileName: "classroom.wav",
       applyParams: apply,
       restoreParams: () => undefined,
       getResultFingerprint: () => "fixture-fingerprint",
     },
   });
-  return { wrapper, applyParams: apply };
+  return { wrapper, applyParams: apply, ...studio };
+}
+
+async function commitFirst(wrapper: ReturnType<typeof mountChat>["wrapper"]) {
+  await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+  await wrapper.get('[data-testid="agent-apply-whole"]').trigger("click");
+  await flushPromises();
 }
 
 /**
@@ -120,27 +127,53 @@ function approval(overrides: Partial<AgentApprovalRequest> = {}): AgentApprovalR
 }
 
 describe("Agent 专属区", () => {
-  it("宿主列向聊天组件原样传递支持取消的应用回调", () => {
-    const params = createDefaultState();
+  it("宿主列向聊天组件原样传递支持取消的应用回调", async () => {
     const applyParams = vi.fn(async () => processResult());
+    const studio = studioFixture();
     const wrapper = mount(AgentZoneColumn, {
-      shallow: true,
       props: {
         width: 360,
         collapsed: false,
         wide: true,
-        params,
         applyParams,
+        restoreParams: vi.fn(),
+        getResultFingerprint: () => null,
+        ...studio.props,
+      },
+    });
+    try {
+      await vi.waitFor(() => expect(wrapper.findComponent(AgentChat).exists()).toBe(true));
+      const chat = wrapper.getComponent(AgentChat);
+      expect(chat.props("applyParams")).toBe(applyParams);
+      expect(toRaw(chat.props("previewService"))).toBe(studio.props.previewService);
+      expect(toRaw(chat.props("commitPort"))).toBe(studio.props.commitPort);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it("试听、选择和全曲提交保持隔离", async () => {
+    const studio = studioFixture();
+    const wrapper = mount(AgentChat, {
+      props: {
+        diagnosis: DIAGNOSIS,
+        ...studio.props,
+        applyParams: vi.fn(async () => processResult()),
         restoreParams: vi.fn(),
         getResultFingerprint: () => null,
       },
     });
-    try {
-      const callback = wrapper.getComponent(AgentChat).props("applyParams");
-      expect(callback).toBe(applyParams);
-    } finally {
-      wrapper.unmount();
-    }
+    await wrapper.get("#agent-input").setValue("让声音更清晰一点");
+    await buttonByText(wrapper.element, "发送")!.click();
+    await flushPromises();
+    expect(studio.process).toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="agent-apply-whole"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    expect(studio.commitChosen).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="agent-apply-whole"]').trigger("click");
+    await flushPromises();
+    expect(studio.commitChosen).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
   });
 
   it("即时进度覆盖旧阶段，按起始时间计时并在结束后释放定时器", async () => {
@@ -167,12 +200,10 @@ describe("Agent 专属区", () => {
 
   it("上翻后保留位置，结果和轨迹默认收起，后续问题排在结果下方", async () => {
     let finish!: (result: ProcessResult) => void;
-    const { wrapper } = mountChat(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const gate = new Promise<ProcessResult>((resolve) => {
+      finish = resolve;
+    });
+    const { wrapper } = mountChat(() => gate);
     try {
       const host = wrapper.get(".agent-zone__scroll");
       Object.defineProperties(host.element, { scrollHeight: { value: 900 }, clientHeight: { value: 300 } });
@@ -185,6 +216,9 @@ describe("Agent 专属区", () => {
       await host.trigger("scroll");
       finish(processResult());
       await flushPromises();
+      expect(host.element.scrollTop).toBe(120);
+      expect(wrapper.get('[data-testid="agent-candidate-details"]').attributes("open")).toBeUndefined();
+      await commitFirst(wrapper);
       expect(host.element.scrollTop).toBe(120);
       expect(wrapper.get(".agent-txn__details").attributes("open")).toBeUndefined();
       expect(wrapper.get(".agent-tools").attributes("open")).toBeUndefined();
@@ -201,19 +235,51 @@ describe("Agent 专属区", () => {
     }
   });
 
+  it("试听波形取双声道峰值，方向键移动 100 毫秒，同轨道不重复取样", async () => {
+    const left = new Float32Array(96);
+    const right = left.slice();
+    right[3] = -0.8;
+    expect(waveformPath([left])).toBe("");
+    expect(waveformPath([left, right])).toBe("M9 2h2v36h-2z");
+    const getAudio = vi.fn(() => [left, right]);
+    const wave = mount(AuditionWaveform, {
+      props: { track: "original", getAudio, position: 0, duration: 48000, sampleRate: 48000, timeText: "0:00" },
+    });
+    await wave.get("input").trigger("keydown", { key: "ArrowRight" });
+    expect(wave.emitted("seek")).toHaveLength(1);
+    expect(wave.get("input").element.value).toBe("4800");
+    await wave.setProps({ position: 4800 });
+    expect(getAudio).toHaveBeenCalledOnce();
+    await wave.setProps({ track: "c1" });
+    expect(getAudio).toHaveBeenLastCalledWith("c1");
+    wave.unmount();
+  });
+
+  it("目标曲线只列出改变的频段，技术模式可直接展开", async () => {
+    const before = Array(17).fill(0);
+    const after = before.slice();
+    after[1] = -2;
+    const row = mount(AuditionChange, { props: { change: { key: "eq.target", before, after }, technical: false } });
+    expect(row.get("details").element.open).toBe(false);
+    expect(row.get("details").text()).toContain("40–60 Hz");
+    expect(row.get("details").text()).not.toContain("20–40 Hz");
+    await row.setProps({ technical: true });
+    expect(row.get("details").element.open).toBe(true);
+    row.unmount();
+    expect(previewProgress({ variant: 2, completedStages: 3, totalStages: 19 })).toContain("方案 2 · 已完成 3/19 步");
+  });
+
   it("处理中可停止，结束后隐藏阶段条", async () => {
     let finish!: (result: ProcessResult) => void;
-    const { wrapper } = mountChat(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-    );
+    const gate = new Promise<ProcessResult>((resolve) => {
+      finish = resolve;
+    });
+    const { wrapper } = mountChat(() => gate);
     try {
       await wrapper.get("#agent-input").setValue("增强电音底鼓");
       await wrapper.get("#agent-input").trigger("keydown.enter");
       await flushPromises();
-      expect(wrapper.get(".agent-stage").text()).toContain("正在应用修改");
+      expect(wrapper.get(".agent-stage").text()).toContain("正在准备试听");
       buttonByText(wrapper.element, "停止")!.click();
       finish(processResult());
       await flushPromises();
@@ -226,7 +292,7 @@ describe("Agent 专属区", () => {
   });
 
   it.each(["更清晰", "别太刺耳", "放大弱声", "去噪声", "看说明"])("离线发送快捷指令 %s", async (label) => {
-    const { wrapper, applyParams } = mountChat();
+    const { wrapper, applyParams, process, commitChosen } = mountChat();
     try {
       const button = buttonByText(wrapper.element, label);
       expect(button).toBeDefined();
@@ -234,11 +300,15 @@ describe("Agent 专属区", () => {
       await nextTick();
       await wrapper.get("#agent-input").trigger("keydown.enter");
       await flushPromises();
+      expect(applyParams).not.toHaveBeenCalled();
+      expect(commitChosen).not.toHaveBeenCalled();
       if (label === "看说明") {
-        expect(applyParams).not.toHaveBeenCalled();
+        expect(process).not.toHaveBeenCalled();
         expect(wrapper.text()).toContain("参数面板");
       } else {
-        expect(applyParams).toHaveBeenCalled();
+        expect(process).toHaveBeenCalled();
+        await commitFirst(wrapper);
+        expect(commitChosen).toHaveBeenCalledTimes(1);
         expect(wrapper.find('[data-testid^="agent-transaction-"]').exists()).toBe(true);
       }
     } finally {
@@ -327,24 +397,24 @@ describe("Agent 专属区", () => {
   });
 
   it("错误标题按错误码映射，未知码回落「出错了」", async () => {
-    const known = mountChat(async () => {
-      throw new AudioLensError("PARAM_INVALID", "参数越界");
-    });
+    const known = mountChat();
+    known.commitChosen.mockResolvedValueOnce({ ok: false, code: "PARAM_INVALID", message: "参数越界" });
     await known.wrapper.get("#agent-input").setValue("让声音更清晰一点，别太刺耳");
     buttonByText(known.wrapper.element, "发送")?.click();
     await flushPromises();
-    const alert = known.wrapper.get('[role="alert"]');
+    await commitFirst(known.wrapper);
+    const alert = known.wrapper.get('.agent-zone__error[role="alert"]');
     expect(alert.text()).toContain("参数不合法");
     expect(alert.text()).toContain("PARAM_INVALID");
     known.wrapper.unmount();
 
-    const unknown = mountChat(async () => {
-      throw new Error("boom");
-    });
+    const unknown = mountChat();
+    unknown.commitChosen.mockResolvedValueOnce({ ok: false, code: "UNKNOWN_FAILURE", message: "boom" });
     await unknown.wrapper.get("#agent-input").setValue("让声音更清晰一点，别太刺耳");
     buttonByText(unknown.wrapper.element, "发送")?.click();
     await flushPromises();
-    expect(unknown.wrapper.get('[role="alert"]').text()).toContain("出错了");
+    await commitFirst(unknown.wrapper);
+    expect(unknown.wrapper.get('.agent-zone__error[role="alert"]').text()).toContain("出错了");
     unknown.wrapper.unmount();
   });
 
@@ -399,19 +469,27 @@ describe("Agent 专属区", () => {
 
     const { wrapper } = mountChat();
     expect(wrapper.emitted("pending-change")?.[0]).toEqual([0]);
-    await wrapper.get('[role="switch"]').trigger("click");
+    await wrapper.get('[role="switch"][aria-label="执行前确认"]').trigger("click");
     await wrapper.get("#agent-input").setValue("让声音更清晰一点，别太刺耳");
     buttonByText(wrapper.element, "发送")?.click();
     await flushPromises();
-    expect(wrapper.find('[data-testid="agent-pending"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    expect(wrapper.find('[data-testid="agent-local-diff"]').exists()).toBe(true);
     const rows = wrapper.findAll(".agent-pending__row").length;
     expect(rows).toBeGreaterThan(0);
     const emitted = wrapper.emitted("pending-change") ?? [];
 
     const vm = wrapper.vm as unknown as { pendingCount: number; pendingChanges: readonly { key: string }[] };
-    expect(vm.pendingCount).toBe(rows);
-    expect(vm.pendingChanges).toHaveLength(rows);
-    expect(emitted[emitted.length - 1]?.[0]).toBe(rows);
+    expect(vm.pendingCount).toBe(0);
+    expect(vm.pendingChanges).toHaveLength(0);
+    expect(emitted.every(([count]) => count === 0)).toBe(true);
+    wrapper.vm.scrollToPending();
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="agent-local-diff"]').element);
+    await wrapper.vm.rejectPending();
+    await flushPromises();
+    expect(wrapper.text()).toContain("本轮挑战不再作为最终方案");
+    expect(wrapper.emitted("pending-change")?.at(-1)).toEqual([0]);
+    expect(wrapper.find(".agent-txn").exists()).toBe(false);
     wrapper.unmount();
   });
 

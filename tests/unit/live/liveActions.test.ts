@@ -13,6 +13,7 @@ import { liveText as l } from "../../../src/ui/i18n/catalog/live";
 import AutoAdjust from "../../../src/ui/live/AutoAdjust.vue";
 import EqualizerPanel from "../../../src/ui/live/EqualizerPanel.vue";
 import LiveConsole from "../../../src/ui/live/LiveConsole.vue";
+import WebOnline from "../../../src/ui/live/WebOnline.vue";
 import TakeTimeline from "../../../src/ui/live/TakeTimeline.vue";
 
 // 仅替代浏览器端点和音频线程回执，保留 Input、LiveSession 和事务验证。
@@ -279,9 +280,9 @@ it("F18 场景保存与召回整笔预衰减，撤销还原预设，缺失输入
 it("F24 预览与放弃不提交，手改作废旧审批，新审批可追溯且可撤销", async () => {
   const { ui, s, click, file, set } = await setup();
   await file();
-  await set(label(l.agent), "亮一点但不刺耳");
   const ask = async () => {
-    await ui.get("form").trigger("submit");
+    await set("#live-agent-input", "亮一点但不刺耳");
+    await ui.get("#lv-agent .agent-zone__actions button").trigger("click");
     await flushPromises();
   };
   await ask();
@@ -290,11 +291,18 @@ it("F24 预览与放弃不提交，手改作废旧审批，新审批可追溯且
   expect(s.history).toHaveLength(0);
   await ask();
   await click("live-bypass");
-  await click(l.apply);
+  expect(ui.find(id("web-audition-1")).exists()).toBe(false);
+  await ask();
   expect(ui.text()).toContain(errors.APPROVAL_REQUIRED);
   expect(s.history).toHaveLength(1);
+  await click("live-bypass");
   await ask();
-  await click(l.apply);
+  await click("web-audition-1");
+  expect(s.history).toHaveLength(2);
+  const revision = s.getSnapshot().revision;
+  await click("web-keep");
+  expect(s.getSnapshot().revision).toBe(revision);
+  expect(s.history).toHaveLength(3);
   expect(s.history.at(-1)).toMatchObject({ source: "已批准的本地建议", after: { treble: 2 } });
   expect(s.params.treble).toBe(2);
   await click(l.undo);
@@ -303,6 +311,112 @@ it("F24 预览与放弃不提交，手改作废旧审批，新审批可追溯且
   await ask();
   expect(ui.text()).toContain(errors.APPROVAL_REQUIRED);
   expect(s.listening).toBe(-1);
+});
+
+it("Web 草稿同步到单次授权，在线来源随提案、试听、拒绝、还原和本地任务更新", async () => {
+  const { ui, s, file, click, get, set } = await setup();
+  await file();
+  const panel = get("web-agent-panel");
+  const badge = () => panel.get(".agent-zone__header .al-pill").text();
+  const online = () => ui.getComponent(WebOnline);
+  const propose = async () => {
+    online().vm.$emit("proposal", [{ speech: 1 }]);
+    await flushPromises();
+    expect(badge()).toBe(l.webTrial.onlineBadge);
+    expect(panel.get(".agent-zone__privacy").text()).toContain(l.webTrial.onlineSource);
+    expect(panel.get("summary").text()).not.toContain(l.conversation.offline);
+  };
+  await set("#live-agent-input", "草稿");
+  expect(online().props("query")).toBe("草稿");
+  await panel.get('[data-testid="agent-templates"] button').trigger("click");
+  expect(online().props("query")).toBe(l.conversation.shortcuts[0].text);
+  await propose();
+  await click("web-restore");
+  expect(badge()).toBe(l.conversation.offline);
+  await propose();
+  await click("web-audition-1");
+  expect(badge()).toBe(l.webTrial.onlineBadge);
+  expect(s.params.speech).toBe(1);
+  await click("web-restore");
+  expect(s.params.speech).toBe(0);
+  expect(badge()).toBe(l.conversation.offline);
+  await propose();
+  await panel.get("textarea").trigger("keydown", { key: "Enter" });
+  expect(badge()).toBe(l.conversation.offline);
+  expect(get("web-audition-1").exists()).toBe(true);
+  await click("web-restore");
+  expect(online().props("query")).toBe("");
+  expect(panel.get(".agent-messages").text()).toContain(l.webTrial.onlineSource);
+  expect(s.history).toHaveLength(0);
+});
+
+it("Web 助手快捷填入、多行发送、清空确认与取消保留真实试听状态", async () => {
+  const { ui, s, get, file, click, devices } = await setup();
+  await file();
+  const panel = get("web-agent-panel");
+  const input = panel.get<HTMLTextAreaElement>("textarea#live-agent-input");
+  await panel.get('[data-testid="agent-templates"] button').trigger("click");
+  expect(input.element.value).toBe(l.conversation.shortcuts[0].text);
+  await input.trigger("keydown", { key: "Enter", shiftKey: true });
+  expect(panel.find('[data-role="user"]').exists()).toBe(false);
+  await input.setValue("人声提高\n1 dB");
+  await input.trigger("keydown", { key: "Enter" });
+  expect(input.element.value).toBe("");
+  expect(panel.get('[data-role="user"]').text()).toBe("人声提高\n1 dB");
+  await click("web-audition-1");
+  expect(s.params.speech).toBe(1);
+  await input.setValue("待发送");
+  await click("web-agent-clear");
+  document.querySelector<HTMLButtonElement>(".agent-zone__dialog-actions button")!.click();
+  await flushPromises();
+  expect(input.element.value).toBe("待发送");
+  expect(s.params.speech).toBe(1);
+  await click("web-agent-clear");
+  document.querySelector<HTMLButtonElement>(id("agent-clear-confirm"))!.click();
+  await flushPromises();
+  expect(s.params.speech).toBe(0);
+  expect(input.element.value).toBe("");
+  expect(panel.find(".agent-messages").exists()).toBe(false);
+  expect(s.history).toHaveLength(0);
+  await input.setValue("打开麦克风");
+  await input.trigger("keydown", { key: "Enter" });
+  expect(panel.get('[role="alert"]').text()).toContain(l.webTrial.denied);
+  expect(devices.getUserMedia).not.toHaveBeenCalled();
+  expect(ui.find(id("web-audition")).exists()).toBe(false);
+});
+
+it("L01 L04 普通发送不写入，折叠和切模式均还原，临时值不写历史", async () => {
+  const { ui, s, file, set, click, get, control } = await setup();
+  await file();
+  control.mockClear();
+  const ask = async (text: string) => {
+    await set("#live-agent-input", text);
+    await ui.get("#live-agent-input").trigger("keydown", { key: "Enter" });
+    await flushPromises();
+  };
+  await ask("为什么听不清人声");
+  expect(ui.find(id("web-audition-1")).exists()).toBe(false);
+  await ask("人声靠前一点，低音别动");
+  expect(get("web-audition-1").exists()).toBe(true);
+  expect(ui.find(id("web-audition-2")).exists()).toBe(false);
+  await ask("想听得舒服一点");
+  expect(control).not.toHaveBeenCalled();
+  await click("web-audition-2");
+  expect(s.params.treble).toBe(-3);
+  const panel = get("web-agent-panel");
+  (panel.element as HTMLDetailsElement).open = false;
+  await panel.trigger("toggle");
+  await flushPromises();
+  expect(s.params.treble).toBe(0);
+  (panel.element as HTMLDetailsElement).open = true;
+  await ask("人声提高 1 dB");
+  await click("web-audition-1");
+  expect(s.params.speech).toBe(1);
+  await ui.setProps({ visible: false });
+  await flushPromises();
+  expect(s.params.speech).toBe(0);
+  expect(s.history).toHaveLength(0);
+  expect(control).toHaveBeenCalledTimes(4);
 });
 
 it("F05 F15 输出确认、校准和热拔插关闭监听，输入轨道结束释放资源", async () => {

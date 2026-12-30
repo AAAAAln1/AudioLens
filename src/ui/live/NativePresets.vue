@@ -22,17 +22,25 @@ import { nativePresetsText as ui } from "../i18n/catalog/nativeControls";
 import { nativeText as n } from "../i18n/catalog/native";
 import "./web-tuning.css";
 
-const props = defineProps<{ snapshot: NativeSnapshot; caps: Capabilities; disabled: boolean }>();
+const props = defineProps<{
+  snapshot: NativeSnapshot;
+  caps: Capabilities;
+  disabled: boolean;
+  beforeManual?: (() => Promise<boolean>) | undefined;
+}>();
 const emit = defineEmits<{ edit: [patch: Patch] }>();
 const t = n.preset;
 const locked = computed(() => props.disabled || props.snapshot.emergency);
 // 输入增益由用户掌控，音色归属仅比较引擎回读的处理参数。
 const current = computed(() => choices.find(({ values }) => matches(props.snapshot.params, values, true)));
 const selected = computed(
-  () => current.value ?? choices.find((entry) => entry.key === active.value) ?? choices.find((entry) => entry.key === "flat:1")!,
+  () =>
+    current.value ??
+    choices.find((entry) => entry.key === active.value) ??
+    choices.find((entry) => entry.key === "flat:1")!,
 );
 const bypassed = computed(() => props.snapshot.params.bypass === 1);
-const audibleId = computed(() => bypassed.value ? 'flat' : current.value?.id);
+const audibleId = computed(() => (bypassed.value ? "flat" : current.value?.id));
 const inputBaseline = ref(0);
 const book = shallowRef<PresetBook>();
 let store: ReturnType<typeof openBook> | undefined;
@@ -59,15 +67,12 @@ function base(key: string) {
   );
 }
 function report(error: unknown) {
-  failure.value =
-    error instanceof Error && /[\u4e00-\u9fff]/.test(error.message)
-      ? error.message
-      : ui.invalid;
+  failure.value = error instanceof Error && /[\u4e00-\u9fff]/.test(error.message) ? error.message : ui.invalid;
 }
 function load() {
   book.value = store = undefined;
   pending = undefined;
-  const gain = props.snapshot.params['input.gainDb'] ?? 0;
+  const gain = props.snapshot.params["input.gainDb"] ?? 0;
   inputBaseline.value = current.value?.values["input.gainDb"] === gain ? 0 : gain;
   failure.value = message.value = picked.value = name.value = json.value = "";
   active.value = current.value?.key ?? "custom";
@@ -130,17 +135,23 @@ watch(
     const request = pending;
     pending = undefined;
     if (request) {
-      if (next.revision !== request.revision + 1 || !matches(next.params, request.values) ||
-          next.params.bypass !== request.values.bypass) {
+      if (
+        next.revision !== request.revision + 1 ||
+        !matches(next.params, request.values) ||
+        next.params.bypass !== request.values.bypass
+      ) {
         active.value = current.value?.key ?? "custom";
         failure.value = ui.mismatch;
         return;
       }
       active.value = request.key;
       // 切回内置配方不删除同名手调草稿，用户随时可以从音效库单独恢复。
-      if (store && book.value?.last !== request.key) update((data) => { data.last = request.key; });
+      if (store && book.value?.last !== request.key)
+        update((data) => {
+          data.last = request.key;
+        });
     } else if (!matches(next.params, before.params)) {
-      if (next.params['input.gainDb'] !== before.params['input.gainDb']) {
+      if (next.params["input.gainDb"] !== before.params["input.gainDb"]) {
         inputBaseline.value = next.params["input.gainDb"] ?? 0;
         if (matches(next.params, before.params, true)) return;
       }
@@ -155,10 +166,10 @@ watch(
     }
   },
 );
-function submit(key: string, target: Patch, builtin = false) {
-  if (locked.value) return;
+async function submit(key: string, target: Patch, builtin = false) {
+  if (locked.value || (props.beforeManual && !(await props.beforeManual()))) return;
   const { params, revision } = props.snapshot;
-  failure.value = message.value = '';
+  failure.value = message.value = "";
   // 只有用户明确选择音效才退出原声对比。所有参数在同一音频块切换，不触碰静音和路由。
   const recipe = choices.find((entry) => entry.key === key);
   const useRecipe = builtin || (recipe && matches(target, recipe.values));
@@ -172,7 +183,7 @@ function submit(key: string, target: Patch, builtin = false) {
   }
   const patch = Object.fromEntries(changes);
   try {
-    transaction(props.snapshot, props.caps, patch, 'preset');
+    transaction(props.snapshot, props.caps, patch, "preset");
   } catch {
     failure.value = t.blocked;
     return;
@@ -188,18 +199,18 @@ function submit(key: string, target: Patch, builtin = false) {
     store = undefined;
   }
   pending = { key, values, revision };
-  emit('edit', patch);
+  emit("edit", patch);
 }
 function quickPick(id: string, strength: number) {
-  const entry = choices.find((item) => item.id === id && (id === 'flat' || item.strength === strength));
+  const entry = choices.find((item) => item.id === id && (id === "flat" || item.strength === strength));
   if (entry) submit(entry.key, entry.values, true);
 }
-function pickFromList(event: Event, field: 'id' | 'strength') {
+function pickFromList(event: Event, field: "id" | "strength") {
   const menu = event.target as HTMLSelectElement;
   const { id, strength } = selected.value;
-  quickPick(field === 'id' ? menu.value : id, field === 'strength' ? Number(menu.value) : strength);
+  quickPick(field === "id" ? menu.value : id, field === "strength" ? Number(menu.value) : strength);
   // 提交失败或等待回执时，原生下拉框也保持上一个已确认值。
-  menu.value = field === 'id' ? (audibleId.value ?? '') : String(strength);
+  menu.value = field === "id" ? (audibleId.value ?? "") : String(strength);
 }
 function save(kind: "save" | "copy" | "import") {
   let id = "";
@@ -295,7 +306,9 @@ function toggleDeleted() {
         {{ l.levels[i] }}
       </button>
     </div>
-    <p v-if="failure" role="alert">{{ failure }} <button @click="load">{{ ui.reload }}</button></p>
+    <p v-if="failure" role="alert">
+      {{ failure }} <button @click="load">{{ ui.reload }}</button>
+    </p>
     <p v-else-if="message" role="status">{{ message }}</p>
     <details v-if="book">
       <summary>{{ ui.library }}</summary>

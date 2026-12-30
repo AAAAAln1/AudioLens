@@ -54,7 +54,12 @@ export function createDialogue() {
       },
     );
   }
-  return { prepare, remember, reset };
+  function entries(identity: string): readonly GatewayMessage[] {
+    if (identity !== owner) reset();
+    owner = identity;
+    return history.slice();
+  }
+  return { prepare, remember, reset, history: entries };
 }
 
 export function providerIssue(message: string | null) {

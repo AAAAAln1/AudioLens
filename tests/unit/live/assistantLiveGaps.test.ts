@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -111,9 +111,7 @@ describe("对象标签与历史隔离", () => {
     expect(liveTargetLabel({ mode: "loopback", applicationName: "QQ 音乐" }, "耳机")).toBe(
       "正在调 · 指定应用「QQ 音乐」 · 耳机",
     );
-    expect(liveTargetLabel({ mode: "loopback", applicationId: "app-1" }, "耳机")).toBe(
-      "正在调 · 指定应用 · 耳机",
-    );
+    expect(liveTargetLabel({ mode: "loopback", applicationId: "app-1" }, "耳机")).toBe("正在调 · 指定应用 · 耳机");
     expect(liveTargetLabel({ mode: "monitor" }, "耳机")).toBe("正在调 · 设备 · 耳机");
     const { ui, ask } = setup({ extra: { applicationName: "QQ 音乐" } as Partial<NativeSnapshot> });
     expect(ui.getComponent(AgentChat).text()).toContain("正在调 · 指定应用「QQ 音乐」 · 耳机");
@@ -126,7 +124,7 @@ describe("对象标签与历史隔离", () => {
     await ask("人声更清晰");
     await click("试听");
     await ack({ speech: 4 });
-    await click("保留");
+    await click("保留当前");
     await ask("怎么没区别");
     expect(ui.find('ol[aria-label="实时助手历史"]').exists()).toBe(true);
     expect(ui.get('ol[aria-label="实时助手历史"]').text()).toContain("人声更清晰");
@@ -145,18 +143,18 @@ describe("多轮自然语言改参", () => {
     await click("试听");
     expect(commands).toEqual([{ speech: 4 }]);
     await ack({ speech: 4 });
-    await click("保留");
+    await click("保留当前");
     expect(snapshot.value!.params.bass).toBe(-3);
     await ask("再轻一半。");
     await click("试听");
     expect(commands.at(-1)).toEqual({ speech: 2 });
     await ack({ speech: 2 });
-    await click("保留");
+    await click("保留当前");
     await ask("再轻一半");
     await click("试听");
     expect(commands.at(-1)).toEqual({ speech: 1 });
     await ack({ speech: 1 });
-    await click("保留");
+    await click("保留当前");
     expect(snapshot.value!.params.bass).toBe(-3);
     expect(commands).toEqual([{ speech: 4 }, { speech: 2 }, { speech: 1 }]);
   });
@@ -167,7 +165,7 @@ describe("多轮自然语言改参", () => {
     await click("试听");
     expect(commands).toEqual([{ width: 90 }]);
     await ack({ width: 90 });
-    await click("保留");
+    await click("保留当前");
     expect(snapshot.value!.params.width).toBe(90);
     expect(snapshot.value!.params.speech).toBe(0);
     await ask("撤销刚才那步");
@@ -192,7 +190,7 @@ describe("多轮自然语言改参", () => {
     await click("试听");
     expect(commands).toEqual([{ width: 110 }]);
     await ack({ width: 110 });
-    await click("保留");
+    await click("保留当前");
     expect(snapshot.value!.params.width).toBe(110);
     await ask("空间感调一下");
     expect(ui.text()).toContain("更宽还是收一点");
@@ -205,7 +203,7 @@ describe("多轮自然语言改参", () => {
     await click("试听");
     expect(commands).toEqual([{ speech: 4, width: 90 }]);
     await ack({ speech: 4, width: 90 });
-    await click("保留");
+    await click("保留当前");
     await ask("撤销刚才那步");
     await ack({ speech: 0, width: 100 });
     expect(commands).toEqual([
@@ -218,7 +216,7 @@ describe("多轮自然语言改参", () => {
     await ask("人声更清晰");
     await click("试听");
     await ack({ speech: 4 });
-    expect(hasButton("保留")).toBe(true);
+    expect(hasButton("保留当前")).toBe(true);
     await click("还原");
     await ack({ speech: 0 });
     await ask("撤销");
@@ -237,9 +235,9 @@ describe("试听、保留与失效", () => {
     snapshot.value = { ...snapshot.value!, mode: "monitor" };
     await nextTick();
     expect(ui.text()).toContain("已失效");
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
     await ack({ speech: 4 }, id);
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
     expect(commands).toHaveLength(1);
   });
 
@@ -252,7 +250,7 @@ describe("试听、保留与失效", () => {
     await vi.advanceTimersByTimeAsync(60001);
     expect(ui.text()).toContain("已过期");
     await ack({ speech: 4 }, id);
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
     await ask("撤销");
     expect(commands).toHaveLength(1);
   });
@@ -269,7 +267,7 @@ describe("试听、保留与失效", () => {
     };
     await nextTick();
     expect(ui.text()).toContain("已失效");
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
     expect(commands).toHaveLength(1);
 
     await ask("歌声靠前");
@@ -278,7 +276,7 @@ describe("试听、保留与失效", () => {
     snapshot.value = { ...snapshot.value!, emergency: true };
     await nextTick();
     expect(ui.text()).toContain("失效");
-    expect(hasButton("保留")).toBe(false);
+    expect(hasButton("保留当前")).toBe(false);
 
     await ask("歌声靠前");
     expect(hasButton("试听")).toBe(false);
@@ -388,7 +386,13 @@ describe("只读诊断与在线预览", () => {
     expect(preview.notice).toContain("不发起网络请求");
     expect(preview.notice).toContain("不使用凭据");
     expect(() => previewModel("C:\\private.wav", s, levels)).toThrow();
-    expect(() => previewModel("提高输入增益", s, [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]])).toThrow();
+    expect(() =>
+      previewModel("提高输入增益", s, [
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+        [0, 0, 0, 0],
+      ]),
+    ).toThrow();
 
     const { ui, click, ask, commands, fetchSpy, hasButton } = setup({ levels });
     await click("生成待确认预览");
@@ -434,10 +438,7 @@ describe("工作室与实时共用的本地规则", () => {
       propose("撤销刚才那步", webSession({ speech: 4 }, [{ index: 0, before: { speech: 2 }, after: { speech: 4 } }])),
     ).toEqual({ speech: 2 });
     expect(
-      propose(
-        "再轻一半",
-        webSession({ speech: 4 }, [{ index: 0, before: { speech: 2 }, after: { speech: 4 } }]),
-      ),
+      propose("再轻一半", webSession({ speech: 4 }, [{ index: 0, before: { speech: 2 }, after: { speech: 4 } }])),
     ).toEqual({ speech: 3 });
   });
 

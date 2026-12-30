@@ -32,13 +32,19 @@ import ShortcutsDialog from "./ui/layout/ShortcutsDialog.vue";
 import TransportDock from "./ui/layout/TransportDock.vue";
 import ViewHost from "./ui/layout/ViewHost.vue";
 import WorkbenchHeader from "./ui/layout/WorkbenchHeader.vue";
-
 const GuideTour = defineAsyncComponent(() => import("./ui/guide/GuideTour.vue"));
 const ModuleExplainer = defineAsyncComponent(() => import("./ui/guide/ModuleExplainer.vue"));
 const AudioWorkbench = defineAsyncComponent(() => import("./ui/components/AudioWorkbench.vue"));
 const SettingsDialog = defineAsyncComponent(() => import("./ui/components/SettingsDialog.vue"));
 const workbench = useWorkbenchSession();
-defineExpose(studioHandoff(workbench));
+const handoff = studioHandoff(workbench);
+defineExpose({
+  ...handoff,
+  pause() {
+    agentChatRef.value?.stopAudition();
+    handoff.pause();
+  },
+});
 const {
   pipeline,
   state,
@@ -91,9 +97,15 @@ const {
   getAgentResultFingerprint,
   updateSelection,
   previewAgentPatch,
+  studioPreview,
+  studioCommit,
+  getCommitExpectation,
+  getSourceVersion,
+  getPurpose,
+  getDeviceKey,
+  canExportResult,
 } = workbench;
 provide(videoKey, pipeline.video);
-
 const desk = useWorkbenchLayout();
 const { layout, resolved, viewportWidth, commitLayout, onResize } = desk;
 provideDiagnosticBand(() => (view.value === "diagnosis" ? state.value.diagnosis : null));
@@ -111,15 +123,13 @@ const headerRef = ref<{ clickImport(): void } | null>(null);
 const selectedModule = ref<ParamModule | null>(null);
 const agentPendingCount = ref(0);
 const agentMobileOpen = ref(false);
-const agentChatRef = ref<AgentChatHandle | null>(null);
+const agentChatRef = ref<(AgentChatHandle & { stopAudition(): void }) | null>(null);
 const audioWorkbenchRef = ref<{ selectTrack(track: "A" | "B"): void } | null>(null);
-
 function expandAgent(): void {
   grid.fullDesk.value = true;
   if (resolved.value.wide) desk.expandRight();
   else agentMobileOpen.value = true;
 }
-
 const {
   tourOpen,
   explainerModule,
@@ -145,7 +155,6 @@ const {
   expandAgent,
   fillAgentInput: (text) => agentChatRef.value?.fillInput(text),
 });
-
 const settingsStart = ref("");
 const { settingsOpen, shortcutsOpen, shortcutRows, onGlobalKeyDown } = useAppShell({
   undo: paramHistory.undo,
@@ -163,7 +172,6 @@ const { settingsOpen, shortcutsOpen, shortcutRows, onGlobalKeyDown } = useAppShe
   selectTrack: (track) => audioWorkbenchRef.value?.selectTrack(track),
   toggleAgent,
 });
-
 const canApply = computed<boolean>(
   () =>
     ["ready", "done"].includes(state.value.stage) &&
@@ -172,9 +180,7 @@ const canApply = computed<boolean>(
     paramEditError.value === null &&
     pipeline.paramValidationMessage.value === null,
 );
-
 const showAudioArea = computed<boolean>(() => Boolean(state.value.audioInfo) && view.value !== "workspace");
-
 const finish = computed(
   () =>
     view.value === "verify" && uiMode.value === "simple" && !!pipeline.video.source.value && !!state.value.verifyReport,
@@ -194,7 +200,6 @@ function toggleLeft(): void {
   if (expand) desk.expandLeft();
   else desk.collapseLeft();
 }
-
 function toggleAgent(): void {
   if (grid.hideAssistant.value) return expandAgent();
   if (landing.value) {
@@ -208,9 +213,7 @@ function toggleAgent(): void {
   if (resolved.value.rightCollapsed) desk.expandRight();
   else desk.collapseRight();
 }
-
 const onSelectModule = useModuleFocus(view, selectedModule);
-
 onMounted(() => {
   applyTheme(theme.value);
   refreshPresets();
@@ -218,7 +221,6 @@ onMounted(() => {
   window.addEventListener("resize", onResize);
   window.addEventListener("keydown", onGlobalKeyDown);
 });
-
 onBeforeUnmount(() => {
   confirmation.settle(false);
   pipeline.reset();
@@ -226,7 +228,6 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onGlobalKeyDown);
 });
 </script>
-
 <template>
   <a class="skip-link" href="#main-content">{{ t("app.skipToContent") }}</a>
   <div
@@ -290,7 +291,6 @@ onBeforeUnmount(() => {
       @open-guide="openGuide"
       @open-glossary="openGlossary"
     />
-
     <div v-show="stageTop" ref="diagnosisHost" class="diagnosis-stage"></div>
     <div ref="body" class="console__body" :class="{ 'console__body--stacked': !resolved.wide }">
       <div v-if="agentMobileOpen || left" class="drawer-shade" @click="closeDrawer"></div>
@@ -326,7 +326,6 @@ onBeforeUnmount(() => {
         @commit="commitLayout"
         @width-reset="desk.resetLeftWidth"
       />
-
       <main id="main-content" class="console__center">
         <p v-if="!workerAvailable" class="console__notice" data-testid="worker-fallback">
           {{ t("app.workerFallback") }}
@@ -337,7 +336,6 @@ onBeforeUnmount(() => {
           <ContextBar :view="view" :mode="uiMode" />
           <StepHint :view="view" :mode="uiMode" :dismissed="dismissedHints" @dismiss="dismissHint" />
         </div>
-
         <AudioWorkbench
           v-if="showAudioArea"
           ref="audioWorkbenchRef"
@@ -358,7 +356,6 @@ onBeforeUnmount(() => {
           @display-height="desk.setDisplayHeight"
           @display-height-commit="commitLayout"
         />
-
         <AgentPatchBar
           :open="agentPatchChanges.length > 0"
           :changes="agentPatchChanges"
@@ -366,7 +363,6 @@ onBeforeUnmount(() => {
           @apply="agentChatRef?.applyPending()"
           @reject="agentChatRef?.rejectPending()"
         />
-
         <ViewHost
           :landing="landing"
           :export-disabled="!pipeline.identity.canExport.value"
@@ -421,7 +417,6 @@ onBeforeUnmount(() => {
           @ask-agent="askAgent"
         />
       </main>
-
       <AgentZoneColumn
         ref="agentChatRef"
         :loading="decoding || analyzing"
@@ -441,6 +436,13 @@ onBeforeUnmount(() => {
         :get-result-fingerprint="getAgentResultFingerprint"
         :export-audio="pipeline.exportWav"
         :agent-input-height="layout.agentInputHeight"
+        :preview-service="studioPreview"
+        :commit-port="studioCommit"
+        :get-commit-expectation="getCommitExpectation"
+        :get-source-version="getSourceVersion"
+        :get-purpose="getPurpose"
+        :get-device-key="getDeviceKey"
+        :can-export-result="canExportResult"
         @open-settings="
           settingsStart = $event || '';
           settingsOpen = true;
@@ -458,14 +460,12 @@ onBeforeUnmount(() => {
         @interact="grid.fullDesk.value = true"
       />
     </div>
-
     <TransportDock
       v-if="showAudioArea"
       :height="layout.playerHeight"
       @height="desk.setPlayerHeight"
       @commit="commitLayout"
     />
-
     <MobileNav
       v-if="!resolved.wide && !landing"
       :items="steps()"

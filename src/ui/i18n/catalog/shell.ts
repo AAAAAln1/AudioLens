@@ -133,7 +133,7 @@ export const SHELL_MESSAGES: Record<string, string> = {
   "error.PRESET_TOO_LARGE": "Preset 过大",
   "error.PLAYER_ERROR": "播放失败",
   "error.PIPELINE_INVALID_TRANSITION": "当前步骤不支持该操作",
-  "error.LLM_UNAVAILABLE": "翻译服务不可用，已使用默认参数",
+  "error.LLM_UNAVAILABLE": "模型服务暂时不可用",
   "error.LLM_FALLBACK": "翻译响应不可用，已降级为模板参数",
   "error.INTENT_UNRECOGNIZED": "没有识别到意图关键词",
   "canvas.aria": "频谱图",

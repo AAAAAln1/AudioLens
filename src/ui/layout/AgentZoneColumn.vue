@@ -5,16 +5,18 @@
  * Agent 区始终挂载（`v-show`），折叠只切换 `display`；本组件把 AgentChat 的
  * 对外句柄原样透出，供应用壳驱动补丁建议条与模块级求助。
  */
-import { computed, ref } from "vue";
+import { computed, defineAsyncComponent, ref } from "vue";
 import type { AgentChatHandle, AgentPatchRow } from "../../app/agent-zone-types";
 import type { DiagnosisReport } from "../../core/diagnose/types";
 import type { MeasurementResult } from "../../core/measure/types";
 import type { ParamState } from "../../core/params/types";
 import type { ProcessChain } from "../../core/process/chain-profile";
 import type { ProcessResult } from "../../core/process/types";
+import type { StudioPreviewService } from "../../app/studio-preview";
+import type { CommitExpectation, StudioCommitPort } from "../../app/studio-commit";
 import { LAYOUT_LIMITS } from "../../app/layout";
 import { t } from "../i18n/zh-CN";
-import AgentChat from "../components/AgentChat.vue";
+const AgentChat = defineAsyncComponent(() => import("../components/AgentChat.vue"));
 import PanelSeparator from "../components/PanelSeparator.vue";
 
 /** 参数补丁摘要行（对外转出，供应用壳复用）。 */
@@ -45,6 +47,13 @@ const props = withDefaults(
     getResultFingerprint: () => string | null;
     exportAudio?: () => void;
     agentInputHeight?: number;
+    previewService?: StudioPreviewService | null;
+    commitPort?: StudioCommitPort | null;
+    getCommitExpectation?: () => CommitExpectation | null;
+    getSourceVersion?: () => string;
+    getPurpose?: () => string | null;
+    getDeviceKey?: () => string | null;
+    canExportResult?: () => boolean;
   }>(),
   {
     mobileOpen: false,
@@ -73,7 +82,7 @@ const emit = defineEmits<{
 }>();
 
 /** Agent 区对外句柄（由 AgentChat 提供）。 */
-const chatRef = ref<AgentChatHandle | null>(null);
+const chatRef = ref<(AgentChatHandle & { stopAudition(): void }) | null>(null);
 
 /** 列是否可见：宽屏跟随折叠状态，窄屏跟随抽屉开关。 */
 const visible = computed<boolean>(() => (props.wide ? !props.collapsed : props.mobileOpen));
@@ -82,9 +91,19 @@ const visible = computed<boolean>(() => (props.wide ? !props.collapsed : props.m
 const hostAttrs = computed(() => ({
   ...(props.preview ? { preview: props.preview } : {}),
   ...(props.exportAudio ? { exportAudio: props.exportAudio } : {}),
+  ...(props.previewService ? { previewService: props.previewService } : {}),
+  ...(props.commitPort ? { commitPort: props.commitPort } : {}),
+  ...(props.getCommitExpectation ? { getCommitExpectation: props.getCommitExpectation } : {}),
+  ...(props.getSourceVersion ? { getSourceVersion: props.getSourceVersion } : {}),
+  ...(props.getPurpose ? { getPurpose: props.getPurpose } : {}),
+  ...(props.getDeviceKey ? { getDeviceKey: props.getDeviceKey } : {}),
+  ...(props.canExportResult ? { canExportResult: props.canExportResult } : {}),
 }));
 
 defineExpose({
+  stopAudition(): void {
+    chatRef.value?.stopAudition();
+  },
   get pendingCount(): number {
     return chatRef.value?.pendingCount ?? 0;
   },
@@ -148,6 +167,7 @@ defineExpose({
       :restore-params="props.restoreParams"
       :get-result-fingerprint="props.getResultFingerprint"
       :agent-input-height="props.agentInputHeight"
+      :panel-visible="visible"
       @open-settings="emit('open-settings', $event)"
       @import-audio="emit('import-audio')"
       @sample="emit('sample')"

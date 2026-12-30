@@ -3,8 +3,7 @@ import { ref, watch } from "vue";
 import { createDialogue, consultationMessages, fitMessages, safeText } from "../../../src/app/agent-context";
 import { useAgent } from "../../../src/app/useAgent";
 import { createOfflineAgentConfig, type GatewayMessage } from "../../../src/core/llm/gateway";
-import { createDefaultState } from "../../../src/core/params/defaults";
-import { measurementFixture } from "./measurement-fixture";
+import { studioFixture } from "./studio-transaction-fixture";
 
 const apply = {
   tool: "apply_params",
@@ -15,25 +14,18 @@ const apply = {
 };
 const download = { tool: "export_audio", stepId: "export", requiresApproval: true, args: {}, reason: "导出" };
 
-function answer(plan?: unknown) {
-  const content = JSON.stringify({ reply: "建议按目标调整", plan });
+function answer(plan?: unknown, goal?: unknown) {
+  const content = JSON.stringify({ reply: "建议按目标调整", plan, goal });
   return new Response(JSON.stringify({ choices: [{ message: { role: "assistant", content } }] }));
 }
 
-function setup() {
+async function setup(published = false) {
+  const studio = await studioFixture({ inputLufs: -24, published });
   const modelScope = ref("one");
   const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => answer());
   const exportAudio = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
-  const applyParams = vi.fn(async () => ({
-    samples: [new Float32Array(48000), new Float32Array(48000)],
-    sampleRate: 48000,
-    metricsBefore: measurementFixture({ lufs: -24 }),
-    metricsAfter: measurementFixture({ lufs: -14, truePeakDbtp: -1.2 }),
-    stages: [],
-    warnings: [],
-    deterministicFingerprint: "audio-result",
-  }));
   const agent = useAgent({
+    ...studio.deps,
     gateway: {
       ...createOfflineAgentConfig(),
       enabled: true,
@@ -43,17 +35,11 @@ function setup() {
     },
     getModelScope: () => modelScope.value,
     getFileName: () => "private.wav",
-    getMeasurement: () => measurementFixture({ lufs: -24 }),
-    getParams: createDefaultState,
-    getResultFingerprint: () => null,
-    restoreParams: vi.fn(),
-    chain: "product",
     fetchImpl,
     exportAudio,
-    applyParams,
   });
   const sent = (): GatewayMessage[] => JSON.parse(String(fetchImpl.mock.calls.at(-1)?.[1]?.body)).messages;
-  return { agent, modelScope, fetchImpl, exportAudio, applyParams, sent };
+  return { agent, modelScope, fetchImpl, exportAudio, studio, sent };
 }
 
 describe("模型上下文与执行结果", () => {
@@ -90,7 +76,7 @@ describe("模型上下文与执行结果", () => {
   });
 
   it("输入和历史回复过滤本地路径、常见密钥及令牌", async () => {
-    const { agent, sent } = setup();
+    const { agent, sent } = await setup();
     const privateText =
       "C:\\audio\\private.wav /home/local/private.wav oc_sk_FAKE_demo Bearer FAKE_demo sk-FAKE123 token=FAKE";
     expect(safeText(privateText)).not.toMatch(/private|FAKE/);
@@ -101,7 +87,7 @@ describe("模型上下文与执行结果", () => {
   });
 
   it("切换模型配置、只读模式或清空会话时隔离历史", async () => {
-    const { agent, sent, modelScope } = setup();
+    const { agent, sent, modelScope } = await setup();
     await agent.submit("如何选采样率", true);
     await agent.submit("上一问呢", true);
     expect(sent()).toHaveLength(4);
@@ -116,8 +102,32 @@ describe("模型上下文与执行结果", () => {
     expect(sent()).toHaveLength(2);
   });
 
+  it("排队的只读问题重新判定权限，模型返回计划仍不能试听或审批", async () => {
+    const { agent, fetchImpl, studio, sent } = await setup();
+    let release!: (response: Response) => void;
+    fetchImpl.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    fetchImpl.mockResolvedValueOnce(answer({ mode: "confirm", steps: [apply] }));
+    const first = agent.submit("帮我分析当前底噪");
+    expect(agent.followUp("只解释响度，不要处理")).toBe(true);
+    release(answer());
+    await first;
+    await vi.waitFor(() => expect(agent.busy.value).toBe(false));
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(sent().at(-1)?.content).toContain("只读分析");
+    expect(agent.error.value).toBe("READ_ONLY");
+    expect(agent.rounds.value).toHaveLength(0);
+    expect(agent.approvals.value).toHaveLength(0);
+    expect(studio.deps.studioPreview.stats().dspTotal).toBe(0);
+    studio.expectUnchanged(agent);
+  });
+
   it("失败和停止不写入历史，进度切换沿用本轮开始时间", async () => {
-    const { agent, sent, fetchImpl } = setup();
+    const { agent, sent, fetchImpl } = await setup();
     fetchImpl.mockResolvedValueOnce(new Response(null, { status: 401 }));
     await agent.submit("失败", true);
     fetchImpl.mockImplementationOnce(() => new Promise<Response>(() => {}));
@@ -132,7 +142,7 @@ describe("模型上下文与执行结果", () => {
       agent.progress,
       (value) => {
         if (value) {
-          stages.push(value.stage);
+          if (stages.at(-1) !== value.stage) stages.push(value.stage);
           starts.add(value.startedAt);
         }
       },
@@ -140,48 +150,73 @@ describe("模型上下文与执行结果", () => {
     );
     await agent.submit("继续", true);
     stop();
-    expect(stages).toEqual(["understanding", "request", "proposing"]);
+    expect(stages).toEqual(["understanding", "request", "full"]);
     expect(starts.size).toBe(1);
     expect(sent()).toHaveLength(2);
     expect(agent.progress.value).toBeNull();
   });
 
   it.each([true, false])("调音确认 %s 后只记录成功事务，撤销后清空", async (approve) => {
-    const { agent, fetchImpl, sent, applyParams } = setup();
-    fetchImpl.mockResolvedValueOnce(answer({ mode: "confirm", steps: [apply] }));
+    const { agent, fetchImpl, sent, studio } = await setup();
+    fetchImpl.mockResolvedValueOnce(
+      answer(
+        { mode: "confirm", steps: [apply] },
+        {
+          type: "loudness",
+          target: { lufs: -14 },
+          tolerance: { lufs: 0.3 },
+          constraints: [],
+          measurable: true,
+        },
+      ),
+    );
     await agent.submit("调整响度");
-    expect(agent.pending.value).not.toBeNull();
-    if (approve) await agent.approve();
-    else agent.reject();
-    await agent.submit("解释响度");
-    expect(applyParams).toHaveBeenCalledTimes(approve ? 1 : 0);
+    expect(agent.pending.value).toBeNull();
+    await agent.approve();
+    studio.preview(agent);
+    if (approve) await studio.commit(agent);
+    else {
+      await agent.rejectRound("none");
+      studio.expectUnchanged(agent);
+    }
+    // “解释”会切到独立的只读上下文，事务与撤销必须在原调音会话中核对。
+    await agent.submit("上一轮响度结果");
+    expect(studio.processFull).toHaveBeenCalledTimes(approve ? 1 : 0);
     expect(sent()).toHaveLength(approve ? 4 : 2);
     if (approve) {
-      expect(JSON.parse(sent()[2]!.content).summary).toMatchObject({
+      const tx = agent.transactions.value[0]!;
+      expect(tx.afterParams["loudness.targetLufs"]?.value).toBe(-14);
+      expect(tx.evaluation!.after.lufs).toBeCloseTo(-14, 1);
+      expect(JSON.parse(sent()[2]!.content).summary).toEqual({
         changed: ["loudness.targetLufs"],
-        after: { lufs: -14 },
+        after: tx.evaluation!.after,
+        result: tx.evaluation!.success,
       });
-      agent.undo(agent.transactions.value[0]!.transactionId);
-      await agent.submit("解释撤销");
+      expect(agent.undoCommitted(tx.transactionId).ok).toBe(true);
+      expect(studio.getParams()).toEqual(studio.before);
+      await agent.submit("上一轮响度结果");
       expect(sent()).toHaveLength(2);
     }
   });
 
   it("混合写入与导出不得申请导出旧结果", async () => {
-    const { agent, fetchImpl, exportAudio, applyParams } = setup();
+    const { agent, fetchImpl, exportAudio, studio } = await setup(true);
     fetchImpl.mockResolvedValueOnce(answer({ mode: "confirm", steps: [apply, download] }));
     await agent.submit("调整响度后导出");
-    expect(agent.error.value).toBe("AGENT_APPROVAL_REQUIRED");
+    expect(agent.error.value).toBe("NEEDS_SEPARATE_CALL");
+    expect(agent.rounds.value).toEqual([]);
     expect(agent.approvals.value).toEqual([]);
-    expect(applyParams).not.toHaveBeenCalled();
+    studio.expectUnchanged(agent);
     expect(exportAudio).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("导出成功 %s 后只记录一次最终轨迹，清理等待卡片", async (ok) => {
-    const { agent, fetchImpl, exportAudio } = setup();
+    const { agent, fetchImpl, exportAudio } = await setup(true);
     fetchImpl.mockResolvedValueOnce(answer({ mode: "confirm", steps: [download] }));
+    expect(agent.approvals.value).toHaveLength(0);
     if (!ok) exportAudio.mockRejectedValueOnce(new Error("private-error"));
     await agent.submit("导出当前音频");
+    expect(agent.approvals.value).toHaveLength(1);
     const token = agent.approvals.value[0]!.token;
     await Promise.all([agent.approveDestructive(token), agent.approveDestructive(token)]);
     expect(exportAudio).toHaveBeenCalledTimes(1);
@@ -195,9 +230,11 @@ describe("模型上下文与执行结果", () => {
   });
 
   it("过期导出不影响之后已完成的问答", async () => {
-    const { agent, fetchImpl, sent } = setup();
+    const { agent, fetchImpl, sent } = await setup(true);
     fetchImpl.mockResolvedValueOnce(answer({ mode: "confirm", steps: [download] }));
+    expect(agent.approvals.value).toHaveLength(0);
     await agent.submit("导出当前音频");
+    expect(agent.approvals.value).toHaveLength(1);
     agent.approvals.value = agent.approvals.value.map((entry) => ({ ...entry, expiresAt: 0 }));
     await agent.submit("解释音量");
     await agent.submit("解释音量差异");

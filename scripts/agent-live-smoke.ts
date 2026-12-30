@@ -8,7 +8,7 @@
 import { createServer } from "node:http";
 import { createModelCatalog } from "./agent-models";
 import { createAgentGateway } from "./agent-gateway";
-import { AGENT_DEFAULTS, requestAgentCompletion, type AgentGatewayConfig } from "../src/core/llm/gateway";
+import { AGENT_DEFAULTS, requestAgentStream, type AgentGatewayConfig } from "../src/core/llm/gateway";
 import { buildAgentMessages, type AgentContextSummary } from "../src/core/agent/llm-bridge";
 import { parseAgentProtocol } from "../src/core/agent/protocol";
 import { preflightPlan } from "../src/core/agent/plan-preflight";
@@ -36,17 +36,39 @@ export interface AgentSmokeReport {
   readonly upstreamKeys: readonly string[];
 }
 
-const upstreamFields = new Set(["model", "messages", "max_tokens", "temperature", "top_p", "top_k", "response_format"]);
+const upstreamFields = new Set([
+  "model",
+  "messages",
+  "max_tokens",
+  "temperature",
+  "top_p",
+  "top_k",
+  "response_format",
+  "stream",
+  "thinking",
+  "reasoning_effort",
+]);
 
 function context(): AgentContextSummary {
   return {
-    fileName: "classroom.wav",
+    fileName: null,
     audioInfo: "48000 Hz · 2 声道 · 48000 采样",
     summaryCode: null,
     codes: [],
     metrics: {
-      lufs: -15.51, lra: 0, truePeakDbtp: -10.31, peakDb: -10.44, crestDb: 7.21, mudDb: 25, harshDb: -19.11,
-      hfCutoffHz: 19992.19, clippingCount: 0, correlation: 1, snrDb: 1.65, noiseFloorDb: -18.57, sibilanceRatio: 0.07,
+      lufs: -15.51,
+      lra: 0,
+      truePeakDbtp: -10.31,
+      peakDb: -10.44,
+      crestDb: 7.21,
+      mudDb: 25,
+      harshDb: -19.11,
+      hfCutoffHz: 19992.19,
+      clippingCount: 0,
+      correlation: 1,
+      snrDb: 1.65,
+      noiseFloorDb: -18.57,
+      sibilanceRatio: 0.07,
     },
     activeParams: {},
     selection: null,
@@ -142,17 +164,35 @@ export async function runAgentSmoke(options: AgentSmokeOptions): Promise<AgentSm
       return fetch(target, { ...init, headers });
     };
     const started = Date.now();
-    const completion = await requestAgentCompletion(config, messages, { fetchImpl: clientFetch });
+    const completion = await requestAgentStream(config, messages, { fetchImpl: clientFetch });
     const latencyMs = Date.now() - started;
     const upstream = captured[0];
-    if (!upstream) throw new Error("没有捕获到上游请求");
+    if (!upstream || captured.length !== 1 || upstream.stream !== true || upstream.model !== options.modelId)
+      throw new Error("上游必须只收到一次指定模型的流式请求");
+    if (
+      Buffer.byteLength(JSON.stringify(upstream.messages)) > 48000 ||
+      JSON.stringify(upstream).includes("classroom.wav")
+    )
+      throw new Error("上游摘要超限或含文件名");
+    if (
+      messages[0]?.role !== "system" ||
+      messages.at(-1)?.role !== "user" ||
+      !messages.at(-1)?.content.includes(messages[0].content)
+    )
+      throw new Error("末条用户消息未复述协议");
     const extra = Object.keys(upstream).filter((key) => !upstreamFields.has(key));
     if (extra.length) throw new Error(`上游请求出现额外字段：${extra.join(",")}`);
     if (!Array.isArray(upstream.messages) || upstream.messages.length !== messages.length)
       throw new Error("上游消息与本地构造不一致");
-    for (const message of upstream.messages as unknown[]) {
+    for (const [index, message] of (upstream.messages as unknown[]).entries()) {
       const entry = message as Record<string, unknown>;
-      if (!entry || Object.keys(entry).some((key) => key !== "role" && key !== "content") || typeof entry.content !== "string")
+      if (entry?.role !== messages[index]?.role || entry?.content !== messages[index]?.content)
+        throw new Error("上游消息角色或正文不一致");
+      if (
+        !entry ||
+        Object.keys(entry).some((key) => key !== "role" && key !== "content") ||
+        typeof entry.content !== "string"
+      )
         throw new Error("上游消息只能包含文字 role/content");
     }
     if (JSON.stringify(upstream).includes(options.apiKey)) throw new Error("上游请求体包含 API Key");
@@ -160,13 +200,15 @@ export async function runAgentSmoke(options: AgentSmokeOptions): Promise<AgentSm
       throw new Error("上游请求看起来包含二进制音频内容");
     const parsed = parseAgentProtocol(completion.content);
     if (!parsed.ok) throw new Error(`模型返回不符合 Agent JSON 协议：${parsed.errors.join("；").slice(0, 240)}`);
-    if (!parsed.value.plan || parsed.value.plan.steps.length === 0)
-      throw new Error("模型没有返回可执行计划（plan）");
+    if (!parsed.value.plan || parsed.value.plan.steps.length === 0) throw new Error("模型没有返回可执行计划（plan）");
     const checked = preflightPlan(parsed.value.plan.steps, validKeys);
     if (checked.errors.length || checked.unknown.length || !checked.apply.length)
-      throw new Error(`本地参数预检未通过：${[...checked.errors, ...checked.unknown].join("；").slice(0, 240) || "没有 apply_params"}`);
+      throw new Error(
+        `本地参数预检未通过：${[...checked.errors, ...checked.unknown].join("；").slice(0, 240) || "没有 apply_params"}`,
+      );
     const merged = mergeParamStateChecked(createDefaultState(), checked.patch);
-    if (merged.rejected.length) throw new Error(`本地参数合并被拒绝：${merged.rejected.map((item) => item.key).join(",")}`);
+    if (merged.rejected.length)
+      throw new Error(`本地参数合并被拒绝：${merged.rejected.map((item) => item.key).join(",")}`);
     return {
       planMode: parsed.value.plan.mode,
       replyLength: parsed.value.reply.length,
@@ -188,7 +230,9 @@ async function main(): Promise<void> {
   const modelId = process.env.AGENT_SMOKE_MODEL?.trim() ?? "";
   const apiKey = process.env.AGENT_SMOKE_API_KEY?.trim() ?? "";
   if (!endpoint || !modelId || !apiKey) {
-    process.stdout.write("[agent-smoke] SKIP：未配置 AGENT_SMOKE_URL / AGENT_SMOKE_MODEL / AGENT_SMOKE_API_KEY，未发起外部请求。\n");
+    process.stdout.write(
+      "[agent-smoke] SKIP：未配置 AGENT_SMOKE_URL / AGENT_SMOKE_MODEL / AGENT_SMOKE_API_KEY，未发起外部请求。\n",
+    );
     return;
   }
   try {

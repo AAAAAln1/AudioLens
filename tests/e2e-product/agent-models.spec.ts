@@ -2,11 +2,21 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, test, type Page } from "@playwright/test";
 import { openApp } from "../e2e/helpers";
+import { commitPreview, expectEdmExecution, observeIsolation, undoOnce } from "./agent-audition";
 
 const alpha = { name: "听诊甲", id: "lens-alpha", key: "sk-FAKE-lens-alpha", path: "/alpha/v1" };
 const beta = { name: "听诊乙", id: "lens-beta", key: "sk-FAKE-lens-beta", path: "/beta/v1" };
 const models = [alpha, beta];
 const question = "把响度调到 -14 LUFS";
+const consultationRules =
+  "你是 AudioLens 音频顾问。当前未导入音频，仅提供中文只读咨询。可以解释原理和操作步骤，" +
+  '不得声称已分析或处理音频，不得调用工具或生成操作计划。只返回 JSON 对象 {"reply":"中文回答"}。';
+const consultation = [
+  { role: "system", content: consultationRules },
+  { role: "user", content: `${question}\n\n${consultationRules}` },
+];
+const followUp = "如何听辨底鼓？";
+const followUpReply = "先在低音量下听鼓点。";
 const tuning = "增强电音底鼓";
 const advice = "请先测量整段节目的综合响度。";
 const suggestion = "等响试听底鼓的起音和延音。";
@@ -61,31 +71,52 @@ async function startUpstream() {
         return;
       }
       // 故意向无音频咨询返回可执行计划，验证应用只采纳文字回复。
-      // 用户消息首行是原问题，其后可能跟随复述的提示约束（上游可能丢弃 system 消息）。
-      const result = String(messages[1]?.content ?? "").startsWith(question)
-        ? {
-            reply: advice,
-            goal: {
-              type: "loudness",
-              target: { lufs: -14, truePeakDbtp: -1 },
-              tolerance: { lufs: 0.3, truePeakDbtp: 0.1 },
-              constraints: ["no_clipping", "no_nan"],
-              measurable: true,
-            },
-            plan: {
-              mode: "direct",
-              steps: [
-                {
-                  stepId: "adjust",
-                  tool: "apply_params",
-                  args: { params: { "loudness.targetLufs": -14 } },
-                  reason: "调整响度",
-                  requiresApproval: false,
+      // 连通性探测没有工作室快照，只有真实调音请求才下发片段渲染计划。
+      const first = String(messages[1]?.content ?? "").split("\n")[0]!;
+      const facts = first.startsWith("{") ? JSON.parse(first) : {};
+      // 无音频咨询仅发送问题和只读约束，不附加工作室快照。
+      const result =
+        first === question
+          ? {
+              reply: advice,
+              goal: {
+                type: "loudness",
+                target: { lufs: -14, truePeakDbtp: -1 },
+                tolerance: { lufs: 0.3, truePeakDbtp: 0.1 },
+                constraints: ["no_clipping", "no_nan"],
+                measurable: true,
+              },
+              plan: {
+                mode: "direct",
+                steps: [
+                  {
+                    stepId: "adjust",
+                    tool: "apply_params",
+                    args: { params: { "loudness.targetLufs": -14 } },
+                    reason: "调整响度",
+                    requiresApproval: false,
+                  },
+                ],
+              },
+            }
+          : facts.request === tuning && facts.currentState?.hasAudio
+            ? {
+                reply: suggestion,
+                plan: {
+                  mode: "tools",
+                  steps: [
+                    {
+                      stepId: "kick",
+                      tool: "render_preview",
+                      args: {
+                        present: true,
+                        variants: [{ params: { "transient.enabled": true, "transient.attackDb": 2 } }],
+                      },
+                    },
+                  ],
                 },
-              ],
-            },
-          }
-        : { reply: suggestion };
+              }
+            : { reply: first === followUp ? followUpReply : suggestion };
       const message = { role: "assistant", content: JSON.stringify(result) };
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end(JSON.stringify({ model, choices: [{ index: 0, message, finish_reason: "stop" }] }));
@@ -190,7 +221,7 @@ test("自定义模型切换与刷新保留独立密钥，无音频只读，样�
       authorized: true,
       leaked: false,
     });
-    await expect(zone).toHaveAttribute("data-mode", "online");
+    await expect(zone).toHaveAttribute("data-mode", text === question ? "degraded" : "online");
     return call.messages;
   }
 
@@ -234,17 +265,16 @@ test("自定义模型切换与刷新保留独立密钥，无音频只读，样�
     await showAgent(page);
     await expect(picker).toContainText(alpha.name);
     await expectPrivateStorage(page);
-    expect(await send(question, alpha)).toEqual([
-      { role: "system", content: expect.stringMatching(/未导入音频.*只读/) },
-      // 用户消息以原问题开头，后面跟随复述的提示约束（上游可能丢弃 system 消息）。
-      { role: "user", content: expect.stringContaining(question) },
-    ]);
+    expect(await send(question, alpha)).toEqual(consultation);
     await expect(zone).toContainText(advice);
     expect(calls.at(-1)?.effort).toBe("medium");
     await expect(transactions).toHaveCount(0);
     await expect(page.getByTestId("agent-pending")).toHaveCount(0);
     await expect(page.getByTestId("process-chain")).toHaveCount(0);
 
+    // 越权计划被拒绝后，纯文字咨询仍可正常在线回答。
+    await send(followUp, alpha);
+    await expect(zone).toContainText(followUpReply);
     await openMenu(beta.name);
     await page.getByTestId("model-edit").click();
     await expect(name).toHaveValue(beta.name);
@@ -256,16 +286,20 @@ test("自定义模型切换与刷新保留独立密钥，无音频只读，样�
     await expect(picker).toContainText(renamed);
     await zone.getByRole("button", { name: "用内置样片试试" }).click();
     await expect(zone.locator(".cat-deck__wave i")).toHaveCount(56, { timeout: 30000 });
+    // 波形先于诊断完成，底鼓评估目标需要全曲测量结果。
+    await expect(page.locator(".diagnosis-summary")).toBeVisible({ timeout: 60000 });
+    const check = await observeIsolation(page);
     const messages = JSON.stringify(await send(tuning, beta));
     expect(messages).toContain(tuning);
     expect(messages).not.toMatch(/\.wav|\.mp4|samplesPerChannel|Float32Array|audio\/|video\/|fileName/);
     await expect(zone).toContainText(suggestion);
-    await expect(transactions).toHaveCount(1, { timeout: 120000 });
-    await expect(transactions).toContainText("transient.attackDb");
+    await commitPreview(page, check);
     await page.getByRole("button", { name: "指标与处理记录" }).click();
     await expect(page.getByTestId("process-chain")).toBeVisible({ timeout: 60000 });
     await page.locator(".stage-log summary").click();
     await expect(page.locator(".stage-log li").first()).toBeVisible();
+    await expectEdmExecution(page);
+    await undoOnce(page);
 
     await select(alpha.name);
     await openMenu(renamed);
@@ -397,7 +431,7 @@ test("390×844 添加模型：401 不保存，仅保存不访问上游，切换�
     expect(request.headers().authorization).toBeUndefined();
     expect(containsKey(JSON.stringify(request.headers()) + request.postData() + (await reply.text()))).toBe(false);
     await expect(zone).toContainText(advice);
-    await expect(zone).toHaveAttribute("data-mode", "online");
+    await expect(zone).toHaveAttribute("data-mode", "degraded");
     await expect(input).toHaveValue("");
     expect(calls).toHaveLength(3);
     expect(calls[2]).toMatchObject({
@@ -405,14 +439,17 @@ test("390×844 添加模型：401 不保存，仅保存不访问上游，切换�
       model: beta.id,
       authorized: true,
       leaked: false,
-      messages: [
-        { role: "system", content: expect.stringMatching(/未导入音频.*只读/) },
-        { role: "user", content: expect.stringContaining(question) },
-      ],
     });
+    expect(calls[2]?.messages).toEqual(consultation);
     await expect(page.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);
     await expect(page.getByTestId("agent-pending")).toHaveCount(0);
 
+    await input.fill(followUp);
+    await zone.getByRole("button", { name: "发送", exact: true }).click();
+    await expect(zone).toHaveAttribute("data-mode", "online");
+    await expect(zone).toContainText(followUpReply);
+    expect(calls).toHaveLength(4);
+    expect(calls[3]).toMatchObject({ model: beta.id, authorized: true, leaked: false });
     const beforeDelete = upstreamRequests;
     await picker.click();
     const current = popup.locator(".model-row").filter({ has: page.getByText(beta.name, { exact: true }) });

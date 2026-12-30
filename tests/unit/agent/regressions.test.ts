@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from "@vue/test-utils";
 import { flushPromises } from "@vue/test-utils";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import App from "../../../src/App.vue";
 import AgentChat from "../../../src/ui/components/AgentChat.vue";
 import { installCanvasMock } from "../ui/canvas-mock";
@@ -13,6 +13,7 @@ import type { ParamState } from "../../../src/core/params/types";
 import type { ProcessResult } from "../../../src/core/process/types";
 import type { AgentIntent } from "../../../src/core/agent/types";
 import { measurementFixture } from "./measurement-fixture";
+import { studioFixture } from "./studio-transaction-fixture";
 
 let canvasMock: ReturnType<typeof installCanvasMock>;
 
@@ -43,49 +44,17 @@ function intent(): AgentIntent {
   };
 }
 
-/**
- * 构造处理结果。
- *
- * @returns 结果
- */
-function result(): ProcessResult {
-  return {
-    samples: [new Float32Array(8)],
-    sampleRate: 48000,
-    stages: [],
-    metricsBefore: measurementFixture({ lufs: -24 }),
-    metricsAfter: measurementFixture({ lufs: -16, truePeakDbtp: -1.2 }),
-    warnings: [],
-    deterministicFingerprint: "fp",
-  };
-}
-
 describe("BUG-01 撤销后参数与结果一致", () => {
   it("撤销事务时使处理结果失效并提示重新处理", async () => {
-    let params = createDefaultState();
-    const invalidate = vi.fn();
-    const agent = useAgent({
-      getParams: () => params,
-      applyParams: async (next: ParamState) => {
-        params = next;
-        return result();
-      },
-      restoreParams: (previous: ParamState) => {
-        params = previous;
-      },
-      getResultFingerprint: () => "fp",
-      chain: "product",
-      invalidateResult: invalidate,
-      nextId: () => "txn-1",
-    });
+    const host = await studioFixture();
+    const agent = useAgent(host.deps);
     await agent.submit("把声音处理到 -14 LUFS");
-    const transaction = agent.transactions.value[0];
-    expect(transaction).toBeDefined();
-    if (transaction) {
-      agent.undo(transaction.transactionId);
-      expect(invalidate).toHaveBeenCalledTimes(1);
-      expect(agent.session.value.messages.some((message) => message.text.includes("已标记失效"))).toBe(true);
-    }
+    const transaction = await host.commit(agent);
+    expect(agent.undoCommitted(transaction.transactionId).ok).toBe(true);
+    expect(host.invalidateResult).toHaveBeenCalledTimes(1);
+    expect(host.pipeline.state.value.resultStale).toBe(true);
+    expect(host.pipeline.identity.canExport.value).toBe(false);
+    expect(agent.session.value.messages.some((message) => message.text.includes("已标记失效"))).toBe(true);
   });
 });
 

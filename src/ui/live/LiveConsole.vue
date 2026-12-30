@@ -15,6 +15,7 @@ import WebTuning from "./WebTuning.vue";
 import { webText as w } from "./webText";
 import TakeTimeline from "./TakeTimeline.vue";
 import AutoAdjust from "./AutoAdjust.vue";
+import WebAssistant from "./WebAssistant.vue";
 import AlertHistory from "./AlertHistory.vue";
 import TakeLocator from "./TakeLocator.vue";
 import SceneLibrary from "./SceneLibrary.vue";
@@ -41,11 +42,7 @@ const {
   binding,
   applyScene,
   applyCalibration,
-  query,
-  approval,
-  ask,
-  approve,
-  reject,
+  audition,
   track,
   tap,
   takes,
@@ -122,10 +119,14 @@ function jump(selector: string) {
   const target = root.value?.querySelector<HTMLElement>(selector);
   if (!target) return;
   if (target instanceof HTMLDetailsElement) target.open = true;
+  const assistant = target.querySelector<HTMLDetailsElement>("details.live-assistant");
+  if (assistant) assistant.open = true;
   target.scrollIntoView({ block: "start" });
-  (target.querySelector<HTMLElement>("summary, input[maxlength],button:not(:disabled)") ?? target).focus({
-    preventScroll: true,
-  });
+  const focusTarget =
+    assistant?.querySelector<HTMLTextAreaElement>("textarea:enabled") ??
+    target.querySelector<HTMLElement>("summary,button:not(:disabled)") ??
+    target;
+  focusTarget.focus({ preventScroll: true });
 }
 function focus() {
   if (props.visible) void nextTick(() => root.value?.focus());
@@ -161,7 +162,9 @@ function remove() {
         </div>
         <template #nav>
           <nav class="lv-topnav" :aria-label="l.navigation.label">
-            <a class="is-on" href="#lv-tuning" @click.prevent="jump('.lv-tuning-panel')"><b>01</b>{{ l.navigation.stage }}</a>
+            <a class="is-on" href="#lv-tuning" @click.prevent="jump('.lv-tuning-panel')"
+              ><b>01</b>{{ l.navigation.stage }}</a
+            >
             <a href="#lv-pro" @click.prevent="jump('.lv-professional')"><b>02</b>{{ l.navigation.advanced }}</a>
             <a href="#lv-agent" @click.prevent="jump('.lv-agent')"><b>03</b>{{ l.navigation.assistant }}</a>
             <a href="#lv-takes" @click.prevent="jump('.lv-takes')"><b>04</b>{{ l.navigation.recording }}</a>
@@ -177,9 +180,7 @@ function remove() {
       </LiveStage>
       <div class="lv-signal-strip">
         <span><i class="lv-dot" :class="{ 'lv-dot--green': s.current }" />{{ s.current ? l.ready : l.off }}</span>
-        <span data-testid="live-source"
-          ><PixelIcon name="note" />{{ s.current?.name ?? l.navigation.welcome }}</span
-        >
+        <span data-testid="live-source"><PixelIcon name="note" />{{ s.current?.name ?? l.navigation.welcome }}</span>
         <span><PixelIcon name="headphones" />{{ endpoint }} · {{ s.listening < 0 ? l.safe : l.phone }}</span>
         <output v-if="s.graph" data-testid="live-revision"
           >{{ s.rate }} Hz · {{ l.rev }} {{ s.getSnapshot().revision }} ·
@@ -344,14 +345,18 @@ function remove() {
           {{ l.talk }} {{ (result.ratio * 100).toFixed(0) }}% · {{ l.snr }} {{ result.snr?.toFixed(1) ?? l.idle }} dB ·
           {{ l.peakRoom }} {{ result.headroom.toFixed(1) }} dB
         </p>
-        <button v-if="result" @click="ask(result.patch)">{{ l.trialResult }}</button
+        <button v-if="result" @click="audition.ask(result.patch)">{{ l.trialResult }}</button
         ><button @click="trial(Math.max(0, step - 1))">{{ l.back }}</button
         ><button @click="trial(-1)">{{ l.cancel }}</button>
       </section>
       <details id="lv-pro" class="lv-panel lv-professional">
         <summary><span class="lv-kicker">02</span>{{ l.professional }} · {{ l.mix }}</summary>
         <p>{{ l.nodeOrder }}</p>
-        <SceneLibrary :session="s" :disabled="busy" :apply-scene="applyScene" />
+        <SceneLibrary
+          :session="s"
+          :disabled="busy || audition.temporary.value || audition.uncertain.value"
+          :apply-scene="applyScene"
+        />
         <LiveRack :values="s.params" :rate="s.rate" :disabled="disabled" @edit="edit" />
         <EqualizerPanel
           v-if="s.rate"
@@ -366,29 +371,10 @@ function remove() {
         />
       </details>
       <section id="lv-agent" class="lv-panel lv-agent">
-        <h2>
-          <i class="lv-cat" aria-hidden="true" /><span class="lv-kicker">03</span>{{ l.agent
-          }}<small>{{ s.current?.name || l.channels[s.selected] }}</small>
-        </h2>
-        <form class="lv-line" @submit.prevent="ask()">
-          <input v-model="query" class="lv-seek" :aria-label="l.agent" :placeholder="l.prompt" maxlength="250" /><button
-            :disabled="disabled || !query.trim()"
-          >
-            {{ l.propose }}
-          </button>
-        </form>
-        <div v-if="approval" class="lv-line">
-          <p>{{ approval.summary }}</p>
-          <button @click="approve">{{ l.apply }}</button><button @click="reject">{{ l.reject }}</button>
-        </div>
-        <div class="lv-line lv-prompts">
-          <button v-for="q in l.conversation.examples" :key="q" @click="query = q">
-            {{ q }}
-          </button>
-        </div>
+        <WebAssistant :session="s" :audition="audition" :disabled="disabled" :visible="visible" />
         <details>
           <summary>{{ l.conversation.permissions }}</summary>
-          <AutoAdjust :session="s" :visible="visible" :disabled="busy" />
+          <AutoAdjust :session="s" :visible="visible" :disabled="busy || audition.temporary.value" />
         </details>
         <details>
           <summary>{{ l.history }} · {{ s.history.length }}</summary>

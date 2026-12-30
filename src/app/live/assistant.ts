@@ -6,8 +6,16 @@ import {
   type AgentApprovalRequest,
 } from "../agent-approval";
 import { checked, dictionary, type Patch } from "../../core/live/parameters";
+import { buildLiveProposal, deriveHalfTargets } from "../../core/live/liveProposals";
 import type { LiveSession } from "./session";
 import { inputSample } from "./autoSample";
+import { createPreferenceStore } from "../../core/agent/vnext/preference-store";
+import { resolvePreferences } from "../../core/agent/vnext/preference-resolve";
+
+export function livePreferences(text: string) {
+  const records = createPreferenceStore().list();
+  return resolvePreferences({ mode: "live", ignoreAll: /忽略偏好|不用偏好|中性起点/.test(text) }, records);
+}
 
 const protectedPattern =
   /(低音炮|低音|低频|高音|高频|人声|歌声|空间感|宽度|其他|别的)(?:都|也)?(?:别动|不要动|别碰|不要碰|别改|不要改|保持不动|保持不变|不动)|(?:别动|不要动|别碰|不要碰|别改|不要改)(?:低音炮|低音|低频|高音|高频|人声|歌声|空间感|宽度)/g;
@@ -175,6 +183,51 @@ const allow = new Set([
   "input.gainDb",
   "level",
 ]);
+export function webProposals(text: string, session: LiveSession, origin?: Patch) {
+  const raw = text.normalize("NFKC").replace(/\s/g, "");
+  if (raw.length > 250 || /开麦|麦克风|录音|路由|静音|设备|通道|系统|增益|不要调|别调|不要提高|别提高/.test(raw))
+    throw Error("APPROVAL_REQUIRED");
+  const locks = raw.match(protectedPattern)?.join("") ?? "";
+  const input = raw.replace(protectedPattern, "");
+  const protectedKeys = Object.entries({
+    speech: /人声|歌声/,
+    bass: /低音|低频/,
+    treble: /高音|高频/,
+    width: /空间感|宽度/,
+  })
+    .filter(([, pattern]) => pattern.test(locks))
+    .map(([key]) => key);
+  const control = (key: string) => {
+    const spec = dictionary.get(key);
+    return spec && allow.has(key)
+      ? { ...spec, label: spec.name, current: session.params[key]!, editable: !protectedKeys.includes(key) }
+      : null;
+  };
+  const half = /^(再轻一半|减半|减轻一半|再减一半)[,。!?]*$/.test(input);
+  const preferences = livePreferences(input);
+  const plan = buildLiveProposal({ text: input, control, preferences });
+  let patches: readonly Patch[];
+  if (half && origin) patches = [deriveHalfTargets({ current: session.params, origin, control, protectedKeys }).patch];
+  else if (plan.kind !== "none" && !/亮一点但不刺耳|亮一些别刺耳/.test(input))
+    patches = plan.candidates.map((c) => c.patch);
+  else if (plan.kind === "none" && plan.message) throw Error(plan.message);
+  else patches = [propose(text, session)];
+  for (const patch of patches) {
+    if (
+      !Object.keys(patch).length ||
+      Object.keys(patch).some((key) => protectedKeys.includes(key) || ["bypass", "level", "input.gainDb"].includes(key))
+    )
+      throw Error("APPROVAL_REQUIRED");
+  }
+  const labels =
+    patches.length === 2 &&
+    !/技术细节|详细参数/.test(input) &&
+    (preferences.interactions.blindLabels === "on" || preferences.interactions.detail === "concise")
+      ? plan.candidates.map((item) => item.label)
+      : undefined;
+  return { patches, origin: half ? origin : undefined, labels, message: patches.length === 2 ? plan.message : "" };
+}
+
 const origins = {
   suggestion: "已批准的本地建议",
   automatic: "本地规则 · 自动调节",
@@ -238,7 +291,7 @@ export class LiveApproval {
     this.unsubscribe = null;
     this.current = null;
   }
-  async execute(session: LiveSession, request: AgentApprovalRequest, now = Date.now()) {
+  async execute(session: LiveSession, request: AgentApprovalRequest, now = Date.now(), temporaryId?: string) {
     const current = this.current;
     this.cancel();
     const s = session.getSnapshot();
@@ -261,6 +314,11 @@ export class LiveApproval {
       current.args.revision !== s.revision
     )
       throw Error("REVISION_CONFLICT");
+    if (temporaryId) {
+      if (s.params.mute || s.params.bypass || s.recording !== "off" || s.state !== "running")
+        throw Error("APPROVAL_REQUIRED");
+      return session.applyWithId(current.args.patch as Patch, temporaryId, current.args.source as string, false);
+    }
     return session.apply(current.args.patch as Patch, current.args.source as string);
   }
 }

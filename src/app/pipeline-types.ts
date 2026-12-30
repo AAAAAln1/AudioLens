@@ -114,6 +114,10 @@ export interface UsePipelineReturn {
   cancelTranslation(): void;
   /** 校验并执行处理。 */
   applyParams(options?: ApplyOptions): Promise<ApplyResult>;
+  /** 暂存一次已确认的全曲提交（渲染与核验后由调用方原子发布）。 */
+  prepareCommit(
+    options: ApplyOptions & { readonly params: ParamState },
+  ): Promise<import("./runtime-types").PreparedCommit>;
   /** 取消处理并返回 ready。 */
   cancelProcessing(): void;
   /** 清空状态。 */

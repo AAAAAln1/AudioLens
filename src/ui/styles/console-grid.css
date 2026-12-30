@@ -83,7 +83,8 @@
   font-size: 16px;
 }
 .agent-zone .agent-zone__header {
-  height: max(36px, var(--hit-min));
+  height: auto;
+  min-height: max(36px, var(--hit-min));
   padding: 0 12px;
 }
 .agent-zone .agent-zone__title {
@@ -286,7 +287,8 @@
   display: none;
 }
 .console__right--mobile .agent-zone__header {
-  height: 44px;
+  height: auto;
+  min-height: 44px;
 }
 .agent-zone--drawer .agent-zone__templates .al-button {
   min-height: 44px;

@@ -1,4 +1,4 @@
-/**
+﻿﻿﻿/**
  * 工作台会话用例：导入、诊断、参数、处理、导出、内置预设与 Agent 宿主适配。
  *
  * 把 App.vue 的编排逻辑集中在此，组件只负责布局、主题与快捷键绑定。
@@ -21,12 +21,14 @@ import { useBuiltInPreset, type UseBuiltInPresetReturn } from "./useBuiltInPrese
 import { useParamHistory, type UseParamHistoryReturn } from "./useParamHistory";
 import { usePresetActions } from "./usePresetActions";
 import { useAgentBridge } from "./useAgentBridge";
+import { createStudioHost } from "./studio-host";
+import type { StudioPreviewService } from "./studio-preview";
+import type { CommitExpectation, StudioCommitPort } from "./studio-commit";
 import { t } from "../ui/i18n/zh-CN";
 import { toUiError } from "./ui-error";
 import { fileKind } from "./workspace/types";
 import { prewarmVideo } from "./video-jobs";
 import { prefetchSampleBundle } from "./sample-loader";
-
 /** 工作台会话 API。 */
 export interface WorkbenchSessionApi {
   readonly confirmation: ReturnType<typeof useConfirmation>;
@@ -111,8 +113,21 @@ export interface WorkbenchSessionApi {
   updateSelection(start: number, end: number): void;
   /** Agent：临时预览。 */
   previewAgentPatch(patch: Record<string, unknown>): Promise<{ before: MeasurementResult; after: MeasurementResult }>;
+  /** vNext Studio 隔离试听服务。 */
+  readonly studioPreview: StudioPreviewService;
+  /** vNext 全曲提交端口。 */
+  readonly studioCommit: StudioCommitPort;
+  /** 当前身份快照（提交令牌绑定）。 */
+  getCommitExpectation(): CommitExpectation;
+  /** 源身份（与试听服务一致）。 */
+  getSourceVersion(): string;
+  /** 当前用途（未配置时为 null）。 */
+  getPurpose(): string | null;
+  /** 本机隔离设备键。 */
+  getDeviceKey(): string | null;
+  /** 已发布结果是否可导出。 */
+  canExportResult(): boolean;
 }
-
 /**
  * 创建工作台会话用例。
  *
@@ -127,7 +142,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
   const paramEditError = ref<string | null>(null);
   const selection = ref<{ startSample: number; endSample: number } | null>(null);
   const workerAvailable = typeof Worker !== "undefined";
-
   const preset = usePreset({
     getState: () => pipeline.state.value.params,
     setState: (next) => {
@@ -137,13 +151,11 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     },
     getFileName: () => pipeline.state.value.fileName,
   });
-
   const paramHistory = useParamHistory({
     getParams: () => state.value.params,
     setParams: (next) => pipeline.setParamState(next),
     invalidateResult: (reason) => pipeline.invalidateResult(reason),
   });
-
   const builtInPreset = useBuiltInPreset({
     getParams: () => state.value.params,
     applyParams: (next) => pipeline.applyParams({ params: next }),
@@ -152,7 +164,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     getVerifyReport: () => state.value.verifyReport,
     isBusy: () => processing.value || decoding.value,
   });
-
   const presetActions = usePresetActions({
     preset,
     confirmOverwrite: (name) => confirmation.ask({ kind: "overwrite", name }),
@@ -163,7 +174,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = null;
     },
   });
-
   const displayError = computed<UiError | null>(() => {
     const pipelineError = state.value.error;
     if (pipelineError) {
@@ -171,7 +181,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     }
     return uiError.value;
   });
-
   const decoding = computed<boolean>(() => state.value.stage === "decoding");
   const analyzing = computed<boolean>(() => state.value.stage === "measuring" || state.value.stage === "diagnosing");
   const processing = computed<boolean>(() => state.value.stage === "processing");
@@ -193,7 +202,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       totalSamples: audioTotalSamples.value,
     };
   });
-
   watch(
     pipeline.identity.sessionId,
     () => {
@@ -238,16 +246,13 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
   const handleDropError = (error: UiError): void => {
     uiError.value = error;
   };
-
   const dismissError = (): void => {
     uiError.value = null;
     pipeline.clearError();
   };
-
   const enterParams = (): void => {
     view.value = "parameter";
   };
-
   const updateParam = (key: string, value: unknown): void => {
     try {
       const previous = state.value.params;
@@ -259,7 +264,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       paramEditError.value = error instanceof AudioLensError ? error.message : String(error);
     }
   };
-
   const resetParam = (key: string): void => {
     try {
       const previous = state.value.params;
@@ -271,7 +275,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   /**
    * 应用参数并处理。
    *
@@ -294,11 +297,9 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const cancelProcessing = (): void => {
     pipeline.cancelProcessing();
   };
-
   const rediagnose = async (): Promise<void> => {
     uiError.value = null;
     try {
@@ -307,7 +308,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const exportWav = (): void => {
     try {
       pipeline.exportWav();
@@ -315,7 +315,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const exportParams = (): void => {
     try {
       pipeline.exportParams();
@@ -323,9 +322,9 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const resetSession = (): void => {
     confirmation.settle(false);
+    studioPreview.invalidate();
     pipeline.reset();
     selection.value = null;
     uiError.value = null;
@@ -334,7 +333,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     paramHistory.clear();
     view.value = "import";
   };
-
   const applyBuiltInPreset = async (id: string, intensity?: PresetIntensity): Promise<void> => {
     uiError.value = null;
     paramEditError.value = null;
@@ -348,7 +346,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const undoBuiltInPreset = (): void => {
     try {
       builtInPreset.undo();
@@ -356,13 +353,14 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       uiError.value = toUiError(error);
     }
   };
-
   const agent = useAgentBridge({
     pipeline,
     selection,
     recordHistory: (reason) => paramHistory.record("agent", reason),
   });
-
+  const studioHost = createStudioHost({ pipeline, paramHistory, getSelection: () => selection.value });
+  const { studioPreview, studioCommit, getCommitExpectation, getSourceVersion, canExportResult } = studioHost;
+  watch(pipeline.identity.sessionId, () => studioPreview.invalidate(), { flush: "sync" });
   watch(
     () => state.value.stage,
     (stage) => {
@@ -396,7 +394,6 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
       }
     },
   );
-
   return {
     confirmation,
     async requestReset() {
@@ -470,5 +467,12 @@ export function useWorkbenchSession(): WorkbenchSessionApi {
     getAgentResultFingerprint: agent.getAgentResultFingerprint,
     updateSelection: agent.updateSelection,
     previewAgentPatch: agent.previewAgentPatch,
+    studioPreview,
+    studioCommit,
+    getCommitExpectation,
+    getSourceVersion,
+    getPurpose: () => null,
+    getDeviceKey: () => null,
+    canExportResult,
   };
 }

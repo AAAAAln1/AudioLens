@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useAgent } from "../../../src/app/useAgent";
-import { createDefaultState } from "../../../src/core/params/defaults";
-import type { ParamState } from "../../../src/core/params/types";
-import type { ProcessResult } from "../../../src/core/process/types";
+import { studioFixture } from "./studio-transaction-fixture";
 import type { AgentGatewayConfig } from "../../../src/core/llm/gateway";
 import { measurementFixture } from "./measurement-fixture";
 
@@ -25,52 +23,13 @@ function gateway(): AgentGatewayConfig {
   };
 }
 
-/**
- * 构造处理结果。
- *
- * @param lufs 处理后响度
- * @returns 结果
- */
-function result(lufs = -14): ProcessResult {
-  return {
-    samples: [new Float32Array(16), new Float32Array(16)],
-    sampleRate: 48000,
-    stages: [],
-    metricsBefore: measurementFixture({ lufs: -24, truePeakDbtp: -2 }),
-    metricsAfter: measurementFixture({ lufs, truePeakDbtp: -1.2 }),
-    warnings: [],
-    deterministicFingerprint: "llm-agent-fp",
-  };
-}
-
-/**
- * 构造宿主。
- *
- * @param withGateway 是否启用 LLM
- * @returns 宿主与记录
- */
-function host(withGateway = true) {
-  let params = createDefaultState();
+async function host(withGateway = true, published = false) {
+  const studio = await studioFixture({ published });
   let tokenSeq = 0;
-  const restores: ParamState[] = [];
-  const applySpy = vi.fn(async (next: ParamState) => {
-    params = next;
-    return result();
-  });
   return {
-    restores,
-    applyParams: applySpy,
+    ...studio,
     deps: {
-      getParams: (): ParamState => params,
-      applyParams: applySpy,
-      restoreParams: vi.fn((previous: ParamState) => {
-        restores.push(previous);
-        params = previous;
-      }),
-      getResultFingerprint: (): string | null => "prev-fp",
-      chain: "product" as const,
-      now: (): string => "2026-01-01T00:00:00.000Z",
-      nextId: (): string => "txn-llm",
+      ...studio.deps,
       ...(withGateway
         ? {
             gateway: gateway(),
@@ -165,45 +124,50 @@ describe("模型补丁预检与依赖顺序", () => {
   };
 
   it.each(["direct", "confirm"] as const)("%s 本地修正后只发布一次本轮结果", async (mode) => {
-    const fixture = host();
+    const fixture = await host();
     const mock = fetchQueue([processingPlan(mode, params)]);
     const agent = useAgent({ ...fixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("调整均衡并验证");
-    if (mode === "confirm") {
-      expect(agent.pending.value?.patch).toEqual(normalized);
-      expect(fixture.applyParams).not.toHaveBeenCalled();
-      expect(agent.toolCards.value.map((card) => card.tool)).toEqual(["llm_request"]);
-      await agent.approve();
-    }
+    const candidate = fixture.preview(agent);
+    expect(candidate.summary.patch).toEqual(normalized);
     expect(mock.calls()).toBe(1);
-    expect(fixture.applyParams).toHaveBeenCalledTimes(1);
-    for (const [key, value] of Object.entries(normalized)) expect(fixture.deps.getParams()[key]?.value).toEqual(value);
-    const order = ["apply_params", "compare_metrics", "evaluate_goal", "evaluate_result"];
-    expect(agent.session.value.plan?.steps.map((step) => step.tool)).toEqual(order);
-    expect(agent.session.value.plan?.steps[0]?.args["params"]).toEqual(normalized);
+    expect(agent.lastEvaluation.value).toBeNull();
+    const tx = await fixture.commit(agent);
+    for (const [key, value] of Object.entries(normalized)) expect(fixture.getParams()[key]?.value).toEqual(value);
+    const order = ["render_preview", "compare_metrics", "evaluate_goal", "evaluate_result"];
     expect(agent.toolCards.value.map((card) => card.tool)).toEqual(["llm_request", ...order]);
     expect(agent.toolCards.value.every((card) => card.status === "ok")).toBe(true);
     expect(agent.session.value.toolTrace.map((entry) => entry.tool)).toEqual(order);
-    expect(agent.toolCards.value[2]?.resultSummary).toContain("-24.00 → -14.00");
+    const { metricsBefore, metricsAfter } = fixture.pipeline.state.value.processResult!;
+    expect(tx.evaluation?.metrics).toContainEqual(
+      expect.objectContaining({ metric: "lufs", before: metricsBefore.lufs, after: metricsAfter.lufs }),
+    );
+    const measured = candidate.summary.remeasure!;
+    expect(agent.toolCards.value.find((card) => card.tool === "compare_metrics")?.resultSummary).toContain(
+      `${measured.dry.lufs.toFixed(2)} → ${measured.variant.lufs.toFixed(2)}`,
+    );
   });
 
   it.each([{ "eq.maxCut": -1 }, { "eq.maxBoost": 13 }, { "eq.maxCut": [1, 2] }, { "filter.highPassOrder": 5 }])(
     "非法值 %j 整单拒绝且不进入确认",
     async (invalid) => {
-      const fixture = host();
+      const fixture = await host();
       const mock = fetchQueue([processingPlan("confirm", { ...params, ...invalid })]);
       const agent = useAgent({ ...fixture.deps, fetchImpl: mock.fetchImpl });
       await agent.submit("调整均衡并验证");
       expect(agent.error.value).toBe("PARAM_INVALID");
       expect(agent.pending.value).toBeNull();
-      expect(agent.session.value.toolTrace).toHaveLength(0);
+      expect(agent.session.value.toolTrace.every((t) => !t.ok && t.errorCode === "PARAM_INVALID")).toBe(true);
+      expect(fixture.deps.studioPreview.stats().dspTotal).toBe(0);
+      expect(agent.rounds.value).toHaveLength(0);
+      fixture.expectUnchanged(agent);
       expect(fixture.applyParams).not.toHaveBeenCalled();
       expect(fixture.deps.restoreParams).not.toHaveBeenCalled();
     },
   );
 
   it("建议、无变更和执行失败都不发布上轮评估", async () => {
-    const fixture = host();
+    const fixture = await host();
     const mock = fetchQueue([
       DIRECT_PLAN,
       processingPlan("suggest", params),
@@ -212,58 +176,81 @@ describe("模型补丁预检与依赖顺序", () => {
     ]);
     const agent = useAgent({ ...fixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("把响度调到 -14 LUFS");
+    const tx = await fixture.commit(agent);
     expect(agent.lastEvaluation.value?.success).toBe("met");
-    await agent.submit("给出建议");
-    await agent.submit("重复应用");
-    fixture.applyParams.mockRejectedValueOnce(new Error("渲染失败"));
+    const previous = fixture.pipeline.state.value.processResult;
+    for (const text of ["给出建议", "重复应用"]) {
+      await agent.submit(text);
+      expect(agent.rounds.value.filter((round) => round.canCommit)).toHaveLength(0);
+      expect(fixture.processFull).toHaveBeenCalledTimes(1);
+      expect(agent.transactions.value).toHaveLength(1);
+      expect(agent.lastEvaluation.value).toBeNull();
+    }
     await agent.submit("调整均衡并验证");
-    expect(fixture.applyParams).toHaveBeenCalledTimes(2);
-    expect(agent.session.value.toolTrace).toMatchObject([
-      { tool: "apply_params", ok: true, errorCode: null },
-      { tool: "apply_params", ok: false, errorCode: "AGENT_TOOL_FAILED" },
-    ]);
-    expect(agent.toolCards.value.at(-1)?.status).toBe("failed");
+    const candidate = fixture.ready(agent);
+    expect(fixture.commitChosen).toHaveBeenCalledTimes(1);
+    agent.chooseCandidate(candidate.id);
+    fixture.processFull.mockRejectedValueOnce(new Error("渲染失败"));
+    const outcome = await agent.commitCandidate(candidate.id);
+    expect(outcome.ok).toBe(false);
+    expect(fixture.processFull).toHaveBeenCalledTimes(2);
+    expect(fixture.record).toHaveBeenCalledTimes(1);
+    expect(fixture.history.peekUndoId()).toBe(tx.transactionId);
+    expect(fixture.pipeline.state.value.processResult).toBe(previous);
+    expect(agent.transactions.value).toHaveLength(1);
+    expect(agent.lastEvaluation.value).toBeNull();
+    expect(agent.rounds.value.map((round) => round.commitState)).toEqual(["committed", "failed"]);
+    expect(agent.error.value).toBe("AGENT_TOOL_FAILED");
   });
 });
 
 describe("Agent LLM 计划接入", () => {
-  it("direct 计划直接执行可逆参数并自动评估", async () => {
-    const hostFixture = host();
+  it("direct 计划生成试听，显式提交后自动评估", async () => {
+    const hostFixture = await host();
     const mock = fetchQueue([DIRECT_PLAN]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("把响度调到 -14 LUFS");
-    expect(hostFixture.applyParams).toHaveBeenCalledTimes(1);
+    await hostFixture.commit(agent);
     expect(agent.mode.value).toBe("online");
     expect(agent.transactions.value).toHaveLength(1);
     expect(agent.lastEvaluation.value?.success).toBe("met");
     expect(agent.toolCards.value.some((card) => card.tool === "llm_request" && card.status === "ok")).toBe(true);
-    expect(agent.toolCards.value.some((card) => card.tool === "apply_params" && card.status === "ok")).toBe(true);
+    expect(agent.toolCards.value.some((card) => card.tool === "render_preview" && card.status === "ok")).toBe(true);
     expect(mock.calls()).toBe(1);
   });
 
   it("非法输出修复一次后成功", async () => {
-    const hostFixture = host();
+    const hostFixture = await host();
     const mock = fetchQueue(["not json", DIRECT_PLAN]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("把响度调到 -14 LUFS");
     expect(mock.calls()).toBe(2);
-    expect(hostFixture.applyParams).toHaveBeenCalledTimes(1);
+    await hostFixture.commit(agent);
     expect(agent.mode.value).toBe("online");
   });
 
-  it("两次非法输出降级离线模板且仍可执行", async () => {
-    const hostFixture = host();
+  it("连续两次非法输出后停止，用户主动切换离线才可重新生成", async () => {
+    const hostFixture = await host();
     const mock = fetchQueue(["not json", "still bad"]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("把声音处理到 -14 LUFS");
     expect(mock.calls()).toBe(2);
     expect(agent.mode.value).toBe("degraded");
-    expect(hostFixture.applyParams).toHaveBeenCalledTimes(1);
-    expect(agent.session.value.messages.some((message) => message.text.includes("已降级"))).toBe(true);
+    hostFixture.expectUnchanged(agent);
+    expect(agent.rounds.value).toHaveLength(0);
+    expect(agent.session.value.messages.at(-1)?.text).toContain("未执行");
+    const offline = useAgent({
+      ...hostFixture.deps,
+      gateway: { ...gateway(), enabled: false },
+      fetchImpl: mock.fetchImpl,
+    });
+    await offline.submit("把声音处理到 -14 LUFS");
+    await hostFixture.commit(offline);
+    expect(mock.calls()).toBe(2);
   });
 
   it("破坏性导出必须确认；拒绝无副作用，确认只执行一次", async () => {
-    const hostFixture = host();
+    const hostFixture = await host(true, true);
     const exportAudio = vi.fn();
     const mock = fetchQueue([EXPORT_PLAN]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl, exportAudio });
@@ -274,7 +261,8 @@ describe("Agent LLM 计划接入", () => {
     expect(token).toBe("token-1");
     agent.rejectDestructive(token);
     expect(exportAudio).not.toHaveBeenCalled();
-    expect(agent.session.value.messages.some((message) => message.text.includes("未写入任何文件"))).toBe(true);
+    hostFixture.expectUnchanged(agent);
+    expect(agent.session.value.messages.some((message) => message.text.includes("未执行任何写入"))).toBe(true);
 
     await agent.submit("导出当前音频");
     const secondToken = agent.approvals.value.find((entry) => !entry.consumed)?.token ?? "";
@@ -285,7 +273,7 @@ describe("Agent LLM 计划接入", () => {
   });
 
   it("suggest 计划只建议不执行", async () => {
-    const hostFixture = host();
+    const hostFixture = await host();
     const mock = fetchQueue([
       JSON.stringify({
         reply: "建议降低目标响度",
@@ -310,7 +298,7 @@ describe("Agent LLM 计划接入", () => {
   });
 
   it("只读工具使用真实宿主数据生成工具卡", async () => {
-    const hostFixture = host();
+    const hostFixture = await host();
     const mock = fetchQueue([
       JSON.stringify({
         reply: "先看诊断",
@@ -358,7 +346,7 @@ describe("Agent LLM 计划接入", () => {
   });
 
   it("超过最大轮次后拒绝继续", async () => {
-    const hostFixture = host(false);
+    const hostFixture = await host(false);
     const agent = useAgent({ ...hostFixture.deps, gateway: { ...gateway(), enabled: false, model: "", maxTurns: 4 } });
     await agent.submit("帮我诊断一下");
     await agent.submit("帮我诊断一下");
@@ -373,7 +361,7 @@ describe("Agent LLM 计划接入", () => {
 
 describe("破坏性操作审批边界", () => {
   it("未知令牌与过期令牌都不执行导出", async () => {
-    const hostFixture = host();
+    const hostFixture = await host(true, true);
     const exportAudio = vi.fn();
     const mock = fetchQueue([EXPORT_PLAN]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl, exportAudio });
@@ -393,7 +381,7 @@ describe("破坏性操作审批边界", () => {
   });
 
   it("宿主未接入导出实现时失败且不重复消费", async () => {
-    const hostFixture = host();
+    const hostFixture = await host(true, true);
     const mock = fetchQueue([EXPORT_PLAN]);
     const agent = useAgent({ ...hostFixture.deps, fetchImpl: mock.fetchImpl });
     await agent.submit("导出当前音频");
@@ -409,7 +397,7 @@ describe("破坏性操作审批边界", () => {
   });
 
   it("导出抛错时记录错误码并提示未重复消费令牌", async () => {
-    const hostFixture = host();
+    const hostFixture = await host(true, true);
     const exportAudio = vi.fn(async () => {
       throw new Error("磁盘已满");
     });
@@ -426,7 +414,7 @@ describe("破坏性操作审批边界", () => {
   });
 });
 it("迟到的请求不能覆盖新会话，手调后审批和确认不得再写入", async () => {
-  const h = host(),
+  const h = await host(true, true),
     download = vi.fn();
   let version = 1;
   const deferred: Array<(r: Response) => void> = [];
@@ -462,9 +450,14 @@ it("迟到的请求不能覆盖新会话，手调后审批和确认不得再写�
   const c = agent.submit("调整响度");
   answer(2, DIRECT_PLAN);
   await c;
-  expect(agent.pending.value).toBeTruthy();
+  const candidate = h.preview(agent);
   version++;
-  await agent.approve();
+  h.pipeline.setParamState(h.pipeline.mergeParams({ "eq.step": 0.9 }));
+  expect(await agent.commitCandidate(candidate.id)).toMatchObject({ ok: false, code: "AGENT_TRANSACTION_EXPIRED" });
+  expect(h.getParams()["eq.step"]?.value).toBe(0.9);
   expect(h.applyParams).not.toHaveBeenCalled();
-  expect(h.restores).toEqual([]);
+  expect(h.restoreParams).not.toHaveBeenCalled();
+  expect(h.processFull).not.toHaveBeenCalled();
+  expect(h.record).not.toHaveBeenCalled();
+  expect(agent.transactions.value).toHaveLength(0);
 });

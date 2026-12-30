@@ -45,7 +45,11 @@ it("只访问指定回环端口，按序通过真实 Agent 提交只读问题，
   send.mock.calls.slice(1).forEach(([url, init], index) => {
     expect(url).toBe(`${origin}/api/agent`);
     expect(init).toMatchObject({ method: "POST", redirect: "error", headers: { Origin: origin } });
-    expect(JSON.parse(String(init?.body))).toMatchObject({ model, reasoningEffort: efforts[index] });
+    expect(new Headers(init?.headers).get("Accept")).toBe("text/event-stream");
+    const request = JSON.parse(String(init?.body));
+    expect(request).toMatchObject({ model, reasoningEffort: efforts[index], stream: true });
+    expect(request.messages.at(-1).content).toContain("为什么要在重采样后复测真峰值");
+    expect(JSON.stringify(request)).not.toMatch(/PRIVATE|localhost|approvalToken|\.wav/);
   });
   expect(result).toMatchObject({
     pass: true,

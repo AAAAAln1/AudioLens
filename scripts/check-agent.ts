@@ -17,7 +17,12 @@ import { decodeWav } from "../src/core/audio/wav";
 import { measure } from "../src/core/measure/index";
 import { createDefaultState } from "../src/core/params/defaults";
 import { processProduct } from "../src/core/process/product-chain";
-import type { ParamState } from "../src/core/params/types";
+import { createStudioHost } from "../src/app/studio-host";
+import { useParamHistory } from "../src/app/useParamHistory";
+import { usePipeline } from "../src/app/usePipeline";
+import { MemoryAudioSource } from "../src/core/audio/AudioSource";
+import { assessCapacity } from "../src/core/audio/import-budget";
+import { planSkillTurn } from "../src/core/agent/skills/registry";
 
 const directory = "artifacts/agent";
 
@@ -62,7 +67,9 @@ async function registeredModel(origin: string, model: string) {
 }
 
 async function probeAdvice(origin: string, model: string, effort: ReasoningEffort) {
-  const config = checkedSettings({ ...agentDefaults, enabled: true, model, reasoningEffort: effort });
+  const config = checkedSettings({ ...agentDefaults, enabled: true, model, reasoningEffort: effort, maxRetries: 0 });
+  const question = "做母带时，为什么要在重采样后复测真峰值？";
+  let attempts = 0;
   const statuses: number[] = [];
   const { samples, sampleRate } = controlledSignal(48000);
   const measurement = measure(samples, sampleRate);
@@ -82,26 +89,47 @@ async function probeAdvice(origin: string, model: string, effort: ReasoningEffor
       throw new Error("在线只读探针禁止修改参数");
     },
     fetchImpl: async (_, init) => {
+      // 每档只允许一次网络请求，拒绝隐式重试、修复或换模型。
+      if (++attempts !== 1) throw new Error("EXTRA_REQUEST");
+      const body = JSON.parse(String(init?.body));
+      ok(body.stream === true && body.model === model && body.reasoningEffort === effort);
+      const headers = new Headers(init?.headers);
+      strictEqual(headers.get("Accept"), "text/event-stream");
       const response = await fetch(origin + config.endpoint, {
         ...init,
         redirect: "error",
-        headers: { Origin: origin, "Content-Type": "application/json" },
+        headers: { Origin: origin, "Content-Type": "application/json", Accept: "text/event-stream" },
       });
       statuses.push(response.status);
-      if (response.ok && (await response.clone().json()).model !== model) {
-        throw new Error("UNEXPECTED_MODEL");
+      // SSE 直接交给生产客户端逐帧校验，旧网关整包响应仍须核对模型。
+      if (response.ok && !/^text\/event-stream(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
+        strictEqual((await response.clone().json()).model, model);
       }
       return response;
     },
   });
   const started = performance.now();
-  await agent.submit("做母带时，为什么要在重采样后复测真峰值？");
+  const local = planSkillTurn(question, measurement, params, "product");
+  const localReply =
+    !!local && !local.action && local.message.includes("编码余量与采样间峰值") && local.message.includes("仅分析");
+  await agent.submit(question);
   const replies = agent.session.value.messages.filter((message) => message.role === "agent");
-  const localReply = replies.some(({ text }) => text.includes("编码余量与采样间峰值") && text.includes("仅分析"));
-  const advice = replies.some(({ text }) => /^听辨建议 · [\s\S]*\p{Script=Han}/u.test(text));
-  const readOnly = writes === 0 && !agent.pending.value && !agent.transactions.value.length;
+  const advice = replies.length === 1 && /\p{Script=Han}/u.test(replies[0]!.text);
+  const readOnly =
+    writes === 0 &&
+    !agent.pending.value &&
+    !agent.transactions.value.length &&
+    !agent.approvals.value.length &&
+    !agent.rounds.value.length;
   const pass =
-    agent.mode.value === "online" && statuses.at(-1) === 200 && !agent.error.value && localReply && readOnly && advice;
+    attempts === 1 &&
+    agent.mode.value === "online" &&
+    statuses[0] === 200 &&
+    !agent.busy.value &&
+    !agent.error.value &&
+    localReply &&
+    readOnly &&
+    advice;
   return {
     model,
     statuses,
@@ -213,21 +241,31 @@ async function checkSkills() {
     const metricsBefore = controlledRate ? measure(samples, sampleRate) : music ? musicMetrics : speechMetrics;
     const text = controlledRate ? "去掉底噪" : scenarios[id];
     let segmentGainDb: number | undefined;
-    const initial = createDefaultState();
-    let current = initial;
+    const totalSamples = samples[0]!.length;
+    const channels = samples.length;
     let calls = 0;
-    const agent = useAgent({
-      chain: "product",
-      getMeasurement: () => metricsBefore,
-      getParams: () => current,
-      getResultFingerprint: () => null,
-      restoreParams: (previous: ParamState) => {
-        current = previous;
-      },
-      applyParams: async (state: ParamState) => {
+    const pipeline = usePipeline({
+      decodeFile: async () => ({
+        samples,
+        sampleRate,
+        channels,
+        samplesPerChannel: totalSamples,
+        source: new MemoryAudioSource(samples, sampleRate, "signal.wav"),
+        mode: "memory",
+        longAudio: false,
+        verdict: assessCapacity({
+          totalSamples,
+          channels,
+          sampleRate,
+          fileBytes: totalSamples * channels * 4,
+          streamingAvailable: false,
+        }),
+      }),
+      measure: async () => metricsBefore,
+      process: async (input, rate, state, options) => {
         calls++;
-        current = state;
-        const result = await processProduct(samples, sampleRate, state, { metricsBefore });
+        strictEqual(rate, sampleRate);
+        const result = await processProduct(input, rate, state, { ...options, metricsBefore });
         strictEqual(result.samples.length, samples.length);
         deepStrictEqual(
           result.samples.map((ch) => ch.length),
@@ -243,21 +281,52 @@ async function checkSkills() {
         return result;
       },
     });
+    await pipeline.loadFile(new File([], "signal.wav"));
+    const getParams = () => pipeline.state.value.params;
+    const initial = getParams();
+    const paramHistory = useParamHistory({
+      getParams,
+      setParams: pipeline.setParamState,
+      invalidateResult: pipeline.invalidateResult,
+    });
+    const host = createStudioHost({ pipeline, paramHistory, getSelection: () => null });
+    const agent = useAgent({
+      ...host,
+      chain: pipeline.chain,
+      getMeasurement: () => pipeline.state.value.measurement,
+      getParams,
+      getResultFingerprint: () => pipeline.state.value.processResult?.deterministicFingerprint ?? null,
+      restoreParams: pipeline.setParamState,
+      applyParams: async () => {
+        throw new Error("禁止绕过试听直接写入");
+      },
+    });
     agent.setExecutionMode("confirm");
     const start = performance.now();
     await agent.submit(text);
     const planningMs = +(performance.now() - start).toFixed(2);
-    strictEqual(agent.pending.value?.goal.skillId, id);
+    strictEqual(agent.goal.value?.skillId, id);
+    strictEqual(agent.pending.value, null);
+    const round = agent.rounds.value.at(-1);
+    ok(round?.active && round.canCommit);
+    const candidate = round.candidates.find((entry) => entry.status === "ready");
+    ok(candidate?.summary.remeasure && host.studioPreview.getCandidate(candidate.id)?.pcm?.[0]?.length);
     strictEqual(calls, 0);
-    await agent.approve();
+    strictEqual(getParams(), initial);
+    strictEqual(agent.transactions.value.length, 0);
+    agent.chooseCandidate(candidate.id);
+    ok((await agent.commitCandidate(candidate.id)).ok);
     strictEqual(calls, 1);
     strictEqual(agent.error.value, null);
     const tx = agent.transactions.value[0];
     ok(tx?.evaluation && tx.evaluation.metrics.length && tx.evaluation.guardrails.every((rule) => rule.passed));
     strictEqual(agent.transactions.value.length, 1);
     if (controlledRate) strictEqual(tx.evaluation.success, "met");
-    agent.undo(tx.transactionId);
-    deepStrictEqual(current, initial);
+    strictEqual(paramHistory.peekUndoId(), tx.transactionId);
+    strictEqual(tx.afterResultFingerprint, pipeline.state.value.processResult?.deterministicFingerprint);
+    ok(host.canExportResult());
+    ok(agent.undoCommitted(tx.transactionId).ok);
+    deepStrictEqual(getParams(), initial);
     strictEqual(agent.transactions.value[0]?.undoAvailable, false);
     const check = {
       id,

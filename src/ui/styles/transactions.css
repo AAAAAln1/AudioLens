@@ -143,6 +143,10 @@
   color: var(--color-status-ok);
 }
 
+.agent-txn__warn {
+  color: var(--color-status-warn);
+}
+
 .agent-txn__fail {
   color: var(--color-status-error);
 }

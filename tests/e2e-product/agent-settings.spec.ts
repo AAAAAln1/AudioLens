@@ -21,9 +21,12 @@ test("听诊推荐关联样片问题，遵循确认开关并保留未发送草�
   const action = zone.getByTestId("agent-recommendation");
   await expect(action).toContainText("查看方案 · 减轻闷感");
   await action.click();
-  await expect(zone.getByTestId("agent-pending")).toContainText("减轻闷感，让声音更清楚");
+  await expect(zone).toContainText("减轻闷感，让声音更清楚");
+  await expect(zone.getByTestId("agent-select-1")).toBeEnabled();
+  await expect(zone.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);
   await expect(draft).toHaveValue("稍后再调整人声");
-  await zone.getByTestId("agent-pending-reject").click();
+  await zone.getByTestId("agent-reject-none").click();
+  await expect(zone.getByTestId("agent-apply-whole")).toHaveCount(0);
   await expect(zone.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);
   await expect(draft).toHaveValue("稍后再调整人声");
 });

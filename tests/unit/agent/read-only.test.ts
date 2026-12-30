@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { useAgent } from "../../../src/app/useAgent";
 import { createOfflineAgentConfig } from "../../../src/core/llm/gateway";
 import { createDefaultState } from "../../../src/core/params/defaults";
+import { studioFixture } from "./studio-transaction-fixture";
 
 function completion(payload: unknown) {
   return new Response(
@@ -13,8 +14,12 @@ const model = "custom:11111111-2222-4333-8444-555555555555";
 
 function setup(enabled = true, maxTurns = 4) {
   const fetchImpl = vi.fn<typeof fetch>();
+  let studio: Awaited<ReturnType<typeof studioFixture>> | undefined;
+  async function publish() {
+    studio = await studioFixture({ inputLufs: -24, published: true });
+  }
   const host = {
-    getMeasurement: vi.fn(() => null),
+    getMeasurement: vi.fn(() => studio?.deps.getMeasurement() ?? null),
     getDiagnosis: vi.fn(() => null),
     getFileName: vi.fn(() => "private.wav"),
     applyParams: vi.fn<() => Promise<never>>(),
@@ -34,8 +39,9 @@ function setup(enabled = true, maxTurns = 4) {
       maxRetries: 0,
     },
     chain: "product",
-    getParams: createDefaultState,
-    getResultFingerprint: () => null,
+    getParams: () => studio?.getParams() ?? createDefaultState(),
+    getResultFingerprint: () => studio?.deps.getResultFingerprint() ?? null,
+    canExport: () => studio?.deps.canExport() ?? false,
   });
   function expectNoActions() {
     for (const spy of Object.values(host)) expect(spy).not.toHaveBeenCalled();
@@ -46,7 +52,7 @@ function setup(enabled = true, maxTurns = 4) {
     expect(agent.toolCards.value).toEqual([]);
     expect(agent.busy.value).toBe(false);
   }
-  return { agent, fetchImpl, expectNoActions };
+  return { agent, fetchImpl, expectNoActions, publish, host };
 }
 
 const exportPlan = {
@@ -116,13 +122,17 @@ describe("无音频只读咨询", () => {
   });
 
   it("只读请求不创建审批，下一轮显式 false 恢复原流程", async () => {
-    const { agent, fetchImpl, expectNoActions } = setup();
+    const { agent, fetchImpl, expectNoActions, publish, host } = setup();
     fetchImpl.mockImplementation(async () => completion({ reply: "导出需要音频。", plan: exportPlan }));
     await agent.submit("导出音频", true);
     expect(agent.session.value.messages.at(-1)?.text).toBe("导出需要音频。");
     expectNoActions();
+    await publish();
+    await agent.submit("导出音频", true);
+    expectNoActions();
     await agent.submit("导出音频", false);
     expect(agent.approvals.value).toHaveLength(1);
+    expect(host.exportAudio).not.toHaveBeenCalled();
   });
 
   it.each([0, 4])("离线仅提示，不运行本地模板，轮数预算 %i", async (maxTurns) => {

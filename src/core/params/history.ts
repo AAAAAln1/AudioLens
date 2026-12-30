@@ -11,6 +11,8 @@ export type HistorySource = "user" | "agent" | "preset" | "reset";
 
 /** 单条历史项。 */
 export interface ParamHistoryEntry {
+  /** 逻辑事务 ID（助手卡与全局历史共享）。 */
+  readonly id: string | null;
   /** 参数快照（变更前的值）。 */
   readonly params: ParamState;
   /** 来源。 */
@@ -30,8 +32,11 @@ export interface ParamHistory {
    * @param source 来源
    * @param summary 摘要
    * @param timestamp ISO 时间
+   * @param id 逻辑事务 ID（可选）
    */
-  record(params: ParamState, source: HistorySource, summary: string, timestamp?: string): void;
+  record(params: ParamState, source: HistorySource, summary: string, timestamp?: string, id?: string): void;
+  /** 查看栈顶可撤销项（不消费）。 */
+  peekUndo(): ParamHistoryEntry | null;
   /**
    * 撤销：返回上一个快照并从撤销栈移到重做栈。
    *
@@ -85,12 +90,21 @@ export function createParamHistory(limit = HISTORY_LIMIT): ParamHistory {
   const undoStack: ParamHistoryEntry[] = [];
   const redoStack: ParamHistoryEntry[] = [];
   return {
-    record(params: ParamState, source: HistorySource, summary: string, timestamp = new Date().toISOString()): void {
-      undoStack.push({ params: copyState(params), source, timestamp, summary });
+    record(
+      params: ParamState,
+      source: HistorySource,
+      summary: string,
+      timestamp = new Date().toISOString(),
+      id?: string,
+    ): void {
+      undoStack.push({ id: id ?? null, params: copyState(params), source, timestamp, summary });
       if (undoStack.length > limit) {
         undoStack.splice(0, undoStack.length - limit);
       }
       redoStack.length = 0;
+    },
+    peekUndo(): ParamHistoryEntry | null {
+      return undoStack[undoStack.length - 1] ?? null;
     },
     undo(): ParamHistoryEntry | null {
       const entry = undoStack.pop();

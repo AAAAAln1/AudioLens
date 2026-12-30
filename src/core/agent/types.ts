@@ -315,6 +315,8 @@ export interface AgentMetricDelta {
   readonly target: number | null;
   /** 容差；无目标时为 null。 */
   readonly tolerance: number | null;
+  /** 保留正式复测的警告，不将非失败等同于无异常。 */
+  readonly warning?: boolean;
   /** 是否通过。 */
   readonly passed: boolean;
 }

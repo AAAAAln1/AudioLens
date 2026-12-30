@@ -1,9 +1,4 @@
-/**
- * 流水线运行时：导入、测量诊断、处理、流式导出与预览。
- *
- * 由 `usePipeline` 注入状态读写与阶段转移，运行时持有音频来源与取消令牌，
- * 便于将长音频（流式）与常规（整段）路径统一编排。
- */
+﻿﻿﻿/** 流水线运行时：导入、测量诊断、处理、流式导出与预览。 */
 import { MemoryAudioSource, type AudioSource } from "../core/audio/AudioSource";
 import { assessCapacity } from "../core/audio/import-budget";
 import { sampleAssetPath, sampleDisplayName, type SampleName } from "../core/audio/samples";
@@ -32,30 +27,26 @@ import { loadSampleAsset } from "./sample-loader";
 import type { ApplyOptions, ApplyResult } from "./pipeline-types";
 import { renderStreaming } from "./pipeline-streaming";
 import { yieldToMain } from "./yield-main";
-
 import { retire } from "./monitor";
+import { createPrepareCommit } from "./pipeline-commit";
 import { nextTick } from "vue";
 import type { PipelineRuntime, PipelineRuntimeDeps } from "./runtime-types";
 export type { PipelineRuntime, PipelineRuntimeDeps } from "./runtime-types";
-/** 创建对象 URL（环境不支持时返回空串）。 */
 function objectUrl(blob: Blob): string {
   if (typeof URL === "undefined" || typeof URL.createObjectURL !== "function") {
     return "";
   }
   return URL.createObjectURL(blob);
 }
-
-/** 释放对象 URL。 */
+/* 释放对象 URL。 */
 function revoke(url: string | null): void {
   if (url && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
     retire(url);
   }
 }
-
-/** 无处理结果时的稳定空声道数组：避免每次状态更新生成新身份触发可视化重算。 */
+/* 无处理结果时的稳定空声道数组：避免每次状态更新生成新身份触发可视化重算。 */
 const EMPTY_CHANNELS: readonly Float32Array[] = [];
-
-/** 创建流水线运行时。 */
+/* 创建流水线运行时。 */
 export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntime {
   const processChain: ProcessChain = "product";
   const measureImpl = deps.measure ?? measureAudio;
@@ -88,8 +79,7 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
     deps.patch({ processResult: null, verifyReport: null, processedAudio: null });
     if (old) void nextTick(() => revoke(old));
   }
-
-  /**
+  /*
    * 测量与诊断主流程；调用前必须处于 decoding。
    *
    * @returns 完成 Promise
@@ -135,8 +125,7 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
     deps.moveTo("ready", "诊断完成");
     deps.patch({ progress: null, error: null });
   };
-
-  /**
+  /*
    * 校验解码结果并写入当前会话。
    *
    * @param decoded 解码结果
@@ -173,8 +162,7 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
       },
     });
   };
-
-  /**
+  /*
    * 清空当前文件相关状态并转移到 decoding。
    *
    * @param stageName 进度阶段名
@@ -203,7 +191,6 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
       progress: { stageName: "解码", completedStages: 0, totalStages: 1 },
     });
   };
-
   const loadMedia = async (fileName: string, input: File | SampleName): Promise<void> => {
     beginLoad(typeof input === "string" ? "加载样片" : "导入新文件");
     const owner = session;
@@ -228,10 +215,8 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
       if (owner === session) throw deps.fail(error, "DECODE_FAILED");
     }
   };
-
   const loadFile = (file: File) => loadMedia(file.name, file);
   const loadSample = (name: SampleName) => loadMedia(sampleDisplayName(name), name);
-
   const runDiagnosis = async (): Promise<void> => {
     const owner = session;
     if (deps.getState().stage === "done" || deps.getState().stage === "error") {
@@ -254,7 +239,6 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
       if (owner === session) throw deps.fail(error, "DECODE_FAILED");
     }
   };
-
   const cancelProcessing = (): void => {
     if (deps.getState().stage !== "processing") return;
     const token = ++processToken;
@@ -266,7 +250,6 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
     deps.patch({ progress: null });
     if (token === processToken && deps.getState().stage === "processing") deps.moveTo("ready", "用户取消处理");
   };
-
   const applyParams = async (options: ApplyOptions = {}): Promise<ApplyResult> => {
     const { signal, verifyStream } = options;
     const cancelled = { cancelled: true, result: null };
@@ -428,7 +411,33 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
       if (token === processToken) activeAbort = null;
     }
   };
-
+  const prepareCommit = createPrepareCommit({
+    deps,
+    processImpl,
+    renderStreaming,
+    cloneParamState,
+    numberParam,
+    beginToken: () => ++processToken,
+    isCurrentToken: (token) => token === processToken,
+    setActiveAbort: (controller) => {
+      activeAbort = controller;
+    },
+    releaseAbort: (token) => {
+      if (token === processToken) activeAbort = null;
+    },
+    setLastRender: (value) => {
+      lastRender = value;
+    },
+    setPeaks: (peaks) => {
+      processedPeaks = peaks;
+    },
+    objectUrl,
+    revoke,
+    getOriginalChannels: () => originalChannels,
+    getAudioSource: () => audioSource,
+    getAudioMode: () => audioMode,
+    processChain,
+  });
   const resetSession = (): void => {
     session++;
     workers.dispose();
@@ -445,10 +454,8 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
     discardResult();
     if (original) void nextTick(() => revoke(original));
   };
-
   const mergeParams = (proposal: Record<string, unknown>): ParamState =>
     mergeParamState(deps.getState().params, proposal);
-
   const previewWithPatch = async (proposal: Record<string, unknown>): Promise<ProcessResult> => {
     const current = deps.getState();
     if (current.stage !== "ready" && current.stage !== "done") {
@@ -471,13 +478,13 @@ export function createPipelineRuntime(deps: PipelineRuntimeDeps): PipelineRuntim
     if (originalChannels.length === 0) throw new AudioLensError("DECODE_FAILED", "缺少音频数据");
     return processImpl(originalChannels, audio.sampleRate, previewParams, {});
   };
-
   return {
     discardResult,
     loadFile,
     loadSample,
     runDiagnosis,
     applyParams,
+    prepareCommit,
     previewWithPatch,
     cancelProcessing,
     resetSession,

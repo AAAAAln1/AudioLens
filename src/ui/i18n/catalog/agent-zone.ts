@@ -10,8 +10,8 @@ export const AGENT_ZONE_MESSAGES: Record<string, string> = {
   "agent.privacy.local": "离线模板 · 本地执行 · 不上传音频",
   "agent.privacy.text": "仅发送文字摘要，不上传音频",
   "agent.privacy.device": "本机处理 · 音频不上传",
-  "agent.zone.confirm": "先看改动再应用",
-  "agent.zone.auto": "自动应用，可撤销",
+  "agent.zone.confirm": "先看差异，再确认全曲应用",
+  "agent.zone.auto": "自动准备试听",
   "agent.zone.example": "比如，让人声更清楚一点",
 
   "agent.scene.choose": "选曲",

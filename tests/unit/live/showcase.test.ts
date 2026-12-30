@@ -91,6 +91,39 @@ describe("公开站点网页体验版实时调音台", () => {
     client.close();
   });
 
+  it("L01 网页体验助手沿正在播放的通道试调，调前可再次切回，离开前还原", async () => {
+    const wrapper = mount(NativeConsole, { attachTo: document.body });
+    try {
+      await flushPromises();
+      const session = sessions[0]!;
+      const assistant = wrapper.get('[data-testid="native-assistant"]');
+      const input = assistant.get("textarea");
+      const click = async (label: string) => {
+        const button = assistant.findAll("button").find((item) => item.text() === label);
+        expect(button, assistant.text()).toBeDefined();
+        await button!.trigger("click");
+        await flushPromises();
+      };
+      const params = { ...session.params };
+      await input.setValue("人声提高 1 dB");
+      await input.trigger("keydown", { key: "Enter" });
+      expect(session.params).toEqual(params);
+      await click("直接试调");
+      expect(session.params).toEqual({ ...params, speech: 1 });
+      await click("调前");
+      expect(session.params).toEqual(params);
+      await click("试听");
+      expect(session.params.speech).toBe(1);
+      expect(session.listening).toBe(1);
+      await wrapper.get('[data-testid="live-back"]').trigger("click");
+      await flushPromises();
+      expect(session.params).toEqual(params);
+      expect(wrapper.emitted("back")).toHaveLength(1);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it("引擎载入失败时提示原因并支持重新载入", async () => {
     LiveSession.failLoad = true;
     const client = nativeClient();

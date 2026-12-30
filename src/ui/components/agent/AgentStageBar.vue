@@ -18,6 +18,10 @@ const STAGE_SEGMENT: Readonly<Record<string, number>> = {
   request: 2,
   retry: 2,
   repair: 2,
+  reasoning: 2,
+  answering: 4,
+  preview: 3,
+  tool: 3,
   planning: 2,
   proposing: 2,
   executing: 3,
@@ -73,7 +77,7 @@ export function stageLabelKey(stage: string): string {
 /**
  * 阶段进度条：5 段 InlineProgress + 阶段文案。
  *
- * 仅在执行中（busy）显示；文案用 role="status"，不放进消息流，避免与播报打架。
+ * 只在运行时显示，计时独立于阶段变化，不重复播报每秒读数。
  */
 import { computed, ref, watch } from "vue";
 import type { AgentStage } from "../../../core/agent/types";

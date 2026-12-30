@@ -305,7 +305,8 @@
     background: var(--color-active);
   }
   .console .console__right .agent-zone__header {
-    height: var(--context);
+    height: auto;
+    min-height: var(--context);
     padding: 0 16px;
     gap: 12px;
     border-bottom-color: var(--color-border);

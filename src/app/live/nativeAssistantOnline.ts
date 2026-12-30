@@ -1,4 +1,5 @@
 import { ref, shallowRef, type Ref } from "vue";
+import { requestLiveChat } from "./nativeChat";
 import { createApprovalRequest, createApprovalToken, isApprovalActive } from "../agent-approval";
 import { previewModel, type LiveModelPreview } from "./model";
 import { goals, hasGateway, listModels, modelTimeout, suggest, type ModelChoice } from "./modelGateway";
@@ -14,7 +15,8 @@ interface OnlineContext {
   blocked: (s: NativeSnapshot) => string;
   unavailable: () => boolean;
   onlineDraft: ReturnType<typeof assistantDrafts>["onlineDraft"];
-  setDraft: (s: NativeSnapshot, change: Change) => void;
+  capability: () => string;
+  setDraft: (s: NativeSnapshot, changes: Change[]) => void;
   say: (text: string) => void;
 }
 
@@ -27,8 +29,13 @@ export function assistantOnline({
   unavailable,
   onlineDraft,
   setDraft,
+  capability,
   say,
 }: OnlineContext) {
+  let version = "";
+  let chat = false;
+  let consumed = false;
+  let expires = 0;
   const online = shallowRef<LiveModelPreview>();
   const onlineChoices = shallowRef<ModelChoice[]>([]);
   const onlineModel = ref("");
@@ -48,7 +55,7 @@ export function assistantOnline({
     onlineSending.value = false;
   }
   function sameOnlineBase(a: NativeSnapshot, b: NativeSnapshot) {
-    return sameTarget(a, b) && a.revision === b.revision;
+    return version === capability() && sameTarget(a, b) && a.revision === b.revision;
   }
   function clearOnline() {
     online.value = undefined;
@@ -105,7 +112,7 @@ export function assistantOnline({
   }
   async function sendOnline() {
     gatewayReady.value = hasGateway();
-    if (onlineSending.value || unavailable()) return;
+    if (consumed || onlineSending.value || unavailable()) return;
     if (!gatewayReady.value) {
       onlineNotice.value = "未配置本机在线模型，未发送任何请求。";
       return;
@@ -118,7 +125,8 @@ export function assistantOnline({
       return;
     }
     const baseSnapshot = onlineBase;
-    if (!baseSnapshot || !sameOnlineBase(baseSnapshot, s) || blocked(s)) {
+    if (!baseSnapshot || !sameOnlineBase(baseSnapshot, s) || blocked(s) || Date.now() >= expires) {
+      clearOnline();
       onlineNotice.value = "当前声音或设备已变化，请重新生成待确认预览。";
       return;
     }
@@ -143,6 +151,8 @@ export function assistantOnline({
       ),
     );
     if (!isApprovalActive(request, now)) return;
+    consumed = true;
+    let partial = "";
     const active = new AbortController();
     onlineAbort = active;
     onlineSending.value = true;
@@ -151,40 +161,75 @@ export function assistantOnline({
     const wall = now;
     const timer = setTimeout(() => active.abort(), modelTimeout);
     try {
-      const result = await suggest(modelId, shown.goal, shown.fields.rmsDb, active.signal, transport);
+      const result = chat
+        ? await requestLiveChat(modelId, shown.goal, shown.fields.rmsDb, active.signal, transport, (delta) => {
+            if (onlineAbort !== active || active.signal.aborted) return;
+            partial = (partial + delta).slice(0, 4000);
+            onlineNotice.value = `模型解释草稿 · 未执行 · ${partial}`;
+          })
+        : {
+            variants: [await suggest(modelId, shown.goal, shown.fields.rmsDb, active.signal, transport)],
+            reply: "",
+            fullReply: false,
+          };
       if (onlineAbort !== active) return;
       if (active.signal.aborted || performance.now() - begin >= modelTimeout || Date.now() - wall >= modelTimeout)
         throw Error("MODEL_TIMEOUT");
       const latest = snapshot.value;
-      if (!latest || !sameOnlineBase(baseSnapshot, latest) || blocked(latest)) {
+      if (
+        !latest ||
+        unavailable() ||
+        onlineModel.value !== modelId ||
+        !sameOnlineBase(baseSnapshot, latest) ||
+        blocked(latest)
+      ) {
         onlineNotice.value = "状态已变化，在线建议已丢弃，未应用任何改动。";
         return;
       }
-      const change = onlineDraft(result, latest);
-      if (typeof change === "string") {
-        onlineNotice.value = change;
-        say(change);
-        return;
+      const changes: Change[] = [];
+      for (const variant of result.variants) {
+        const change = onlineDraft(variant, latest);
+        if (typeof change === "string") {
+          onlineNotice.value = change;
+          say(change);
+          return;
+        }
+        if (chat && Math.abs(change.after[variant.param]! - change.before[variant.param]! - variant.delta) > 1e-8)
+          throw Error("INVALID_PARAM");
+        changes.push(change);
       }
-      setDraft(latest, change);
-      onlineNotice.value = `在线建议（${modelId}）已生成，尚未应用。`;
-      say(`在线建议 · ${formatChange(change.before, change.after)}。点击“试听”对比后再决定保留。`);
+      if (result.reply) say(`${result.fullReply ? "完整回复" : "模型解释"} · ${result.reply}（尚未执行）`);
+      onlineNotice.value = "在线回复已收到，尚未应用。";
+      if (!changes.length) return;
+      setDraft(latest, changes);
+      say(
+        `在线建议 · ${changes.map((c) => formatChange(c.before, c.after)).join(" / ")}。点击“试听”对比后再决定保留。`,
+      );
     } catch {
-      if (onlineAbort === active) onlineNotice.value = "在线建议请求失败或超时，已丢弃，音乐和手动调节不受影响。";
+      if (onlineAbort === active)
+        onlineNotice.value = partial
+          ? "回复中断 · 未执行，请重新预览授权。"
+          : "在线建议请求失败或超时，已丢弃，请重新预览授权或继续离线调节。";
     } finally {
       clearTimeout(timer);
       if (onlineAbort === active) {
         onlineAbort = undefined;
         onlineSending.value = false;
+        clearOnline();
       }
     }
   }
   function cancelOnline() {
+    clearOnline();
     if (!onlineAbort) return;
     abortOnline();
     onlineNotice.value = "已取消在线请求，未应用任何改动。";
   }
-  function previewOnline(text?: string) {
+  function previewOnline(text?: string, asChat = false) {
+    version = capability();
+    expires = Date.now() + 60000;
+    consumed = false;
+    chat = asChat;
     const phrase = (text ?? question.value ?? "").trim();
     const s = snapshot.value;
     gatewayReady.value = hasGateway();

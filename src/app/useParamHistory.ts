@@ -30,8 +30,12 @@ export interface UseParamHistoryReturn {
   readonly canRedo: Ref<boolean>;
   /** 最近一条可撤销摘要。 */
   readonly lastSummary: ComputedRef<string | null>;
-  /** 记录变更前快照。 */
-  record(source: HistorySource, summary: string, before?: ParamState): void;
+  /** 记录变更前快照；可传逻辑事务 ID。 */
+  record(source: HistorySource, summary: string, before?: ParamState, id?: string): string | null;
+  /** 查看栈顶可撤销项的逻辑事务 ID（不消费）。 */
+  peekUndoId(): string | null;
+  /** 查看栈顶可撤销项。 */
+  peekUndo(): import("../core/params/history").ParamHistoryEntry | null;
   /** 撤销。 */
   undo(): boolean;
   /** 重做。 */
@@ -68,11 +72,22 @@ export function useParamHistory(deps: ParamHistoryDeps): UseParamHistoryReturn {
    * @param source 来源
    * @param summary 摘要
    */
-  function record(source: HistorySource, summary: string, before?: ParamState): void {
+  function record(source: HistorySource, summary: string, before?: ParamState, id?: string): string | null {
     after.length = 0;
-    history.record(before ?? deps.getParams(), source, summary, deps.now ? deps.now() : new Date().toISOString());
+    const entryId = id ?? null;
+    history.record(
+      before ?? deps.getParams(),
+      source,
+      summary,
+      deps.now ? deps.now() : new Date().toISOString(),
+      entryId ?? undefined,
+    );
     sync();
+    return entryId;
   }
+
+  const peekUndoId = (): string | null => history.peekUndo()?.id ?? null;
+  const peekUndo = () => history.peekUndo();
 
   /**
    * 撤销。
@@ -130,5 +145,15 @@ export function useParamHistory(deps: ParamHistoryDeps): UseParamHistoryReturn {
     sync();
   }
 
-  return { canUndo, canRedo, lastSummary: computed(() => lastSummary.value), record, undo, redo, clear };
+  return {
+    canUndo,
+    canRedo,
+    lastSummary: computed(() => lastSummary.value),
+    record,
+    peekUndoId,
+    peekUndo,
+    undo,
+    redo,
+    clear,
+  };
 }

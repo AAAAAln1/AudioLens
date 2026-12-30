@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { studioFixture } from "./studio-transaction-fixture";
 import { useAgent } from "../../../src/app/useAgent";
 import { evaluateGoal, proposeIterationPatch } from "../../../src/core/agent/goals";
 import { loudnessRequest } from "../../../src/core/agent/loudness";
@@ -11,9 +12,9 @@ const before = measurementFixture({ lufs: -10.2 });
 const preserve = "loudness.preserveInput";
 const level = "loudness.targetLufs";
 
-function host(online: boolean) {
-  const state = createDefaultState();
-  state[preserve] = { value: false, source: "model", reason: null };
+async function host(online: boolean) {
+  const studio = await studioFixture({ initial: { [preserve]: false }, inputLufs: -10.2 });
+  const measurement = studio.deps.getMeasurement()!;
   const content = JSON.stringify({
     reply: "调整音频",
     goal: { type: "loudness", target: { lufs: -20 }, tolerance: { lufs: 0.3 }, constraints: [], measurable: true },
@@ -31,17 +32,12 @@ function host(online: boolean) {
     },
   });
   const agent = useAgent({
-    chain: "product",
-    getParams: () => state,
-    getMeasurement: () => before,
-    getResultFingerprint: () => null,
-    applyParams: vi.fn(),
-    restoreParams: vi.fn(),
+    ...studio.deps,
     gateway: { ...createOfflineAgentConfig(), enabled: online, model: "custom:11111111-2222-4333-8444-555555555555" },
     fetchImpl: async () => Response.json({ choices: [{ message: { role: "assistant", content } }] }),
   });
   agent.setExecutionMode("confirm");
-  return agent;
+  return { agent, measurement, preview: () => studio.preview(agent).summary.patch };
 }
 
 describe("按当前请求决定响度保护", () => {
@@ -82,13 +78,14 @@ describe("按当前请求决定响度保护", () => {
   });
 
   it.each([true, false])("普通增强从上轮交付恢复保护，在线模式 %s", async (online) => {
-    const agent = host(online);
+    const { agent, measurement, preview } = await host(online);
     await agent.submit("处理得更清晰，不要降低响度");
-    const { patch, goal } = agent.pending.value!;
+    const patch = preview();
+    const goal = agent.goal.value!;
     expect(patch[preserve]).toBe(true);
     expect(patch[level]).toBeUndefined();
     expect(patch["loudness.normalize"]).not.toBe(false);
-    expect(goal.target.lufsMin).toBe(before.lufs);
+    expect(goal.target.lufsMin).toBe(measurement.lufs);
     expect(goal.target.lufs).toBeUndefined();
     if (online) {
       expect(agent.mode.value).toBe("online");
@@ -103,21 +100,25 @@ describe("按当前请求决定响度保护", () => {
       ["响度降到 −22.5 LUFS", -22.5],
       ["降低整体音量 3 dB", -13],
     ] as const) {
-      const agent = host(online);
+      const { agent, preview } = await host(online);
       await agent.submit(text);
-      expect(agent.pending.value?.patch).toMatchObject({
+      expect(preview()).toMatchObject({
         [preserve]: false,
         [level]: expected,
         "loudness.normalize": true,
       });
-      expect(agent.pending.value?.goal.target.lufs).toBe(expected);
+      expect(agent.goal.value?.target.lufs).toBe(expected);
+      expect(agent.activeRound.value).toMatchObject({
+        equalLoudnessGroup: false,
+        equalLoudnessReason: "LOUDNESS_MODE",
+      });
     }
   });
 
   it("未指定降幅时尊重明确降低音量的请求和模型的较低目标", async () => {
-    const agent = host(true);
+    const { agent, preview } = await host(true);
     await agent.submit("音量调小一点");
-    expect(agent.pending.value?.patch).toMatchObject({ [preserve]: false, [level]: -20 });
+    expect(preview()).toMatchObject({ [preserve]: false, [level]: -20 });
   });
 
   it.each(["降低底噪", "压低真峰值到 -2 dBTP", "别降低音量", "不要把响度调到 -20 LUFS", "当前 -10 LUFS，提升清晰度"])(

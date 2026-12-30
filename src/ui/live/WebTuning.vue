@@ -16,6 +16,7 @@ import "./web-tuning.css";
 const props = defineProps<{ controls: ReturnType<typeof useLive> }>();
 const {
   session: s,
+  audition: { temporary, uncertain },
   busy,
   current,
   strength,
@@ -123,7 +124,7 @@ function choose(id: string, amount: number) {
           @edit="edit"
         />
       </div>
-      <WebCurve :params="display" :rate="s.rate" :disabled="disabled" :gesture="curveGesture" />
+      <WebCurve :params="display" :rate="s.rate" :disabled="disabled || temporary" :gesture="curveGesture" />
     </div>
     <div v-show="more" class="lv-panel tone__more">
       <WebEffects :params="s.params" :base="effectBase" :disabled="disabled" @set="setEffect" />
@@ -132,7 +133,7 @@ function choose(id: string, amount: number) {
       <summary>{{ w.soundBook }}</summary>
       <WebSoundBook
         :params="s.params"
-        :disabled="disabled"
+        :disabled="disabled || temporary || uncertain"
         :can-restore="!!s.current"
         @apply="applySound"
         @restore="restoreBuiltin"

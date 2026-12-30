@@ -1,4 +1,4 @@
-/**
+﻿﻿﻿/**
  * 同源 LLM Gateway 客户端（OpenAI-compatible Chat Completions）。
  *
  * 约束：
@@ -6,6 +6,7 @@
  * - 仅访问 /api/agent，单次超时覆盖响应正文，临时故障按指数退避。
  */
 import { AudioLensError } from "../errors";
+import { readLimitedJson } from "../agent/sse";
 import { AGENT_CONFIG_LIMITS, AGENT_DEFAULTS } from "./limits";
 import { isCustomModel, supportsEffort, type ReasoningEffort } from "./models";
 import { estimateTokens, type LlmTelemetryEntry } from "./telemetry";
@@ -49,6 +50,9 @@ export interface GatewayCallOptions {
   readonly onRetry?: (attempt: number, delayMs: number) => void;
   /** 外部中止信号。 */
   readonly signal?: AbortSignal;
+  /** 流式安全正文增量（仅 reply 字符串可确定前缀，已脱敏）。 */
+  readonly onDelta?: (text: string) => void;
+  readonly onPhase?: (stage: "reasoning" | "full" | "request") => void;
   /** fetch 注入（测试）。 */
   readonly fetchImpl?: typeof fetch;
   /** 请求 ID；未提供时自动生成。 */
@@ -250,16 +254,31 @@ async function backoff(options: GatewayCallOptions, requestId: string, delayMs: 
  * @param data 响应 JSON
  * @returns 内容或 null
  */
-function extractContent(data: unknown): string | null {
-  if (!isRecord(data) || !Array.isArray(data["choices"]) || data["choices"].length === 0) {
+export function extractContent(data: unknown): string | null {
+  if (!isRecord(data) || data.error || !Array.isArray(data.choices)) return null;
+  const matches = data.choices.filter(
+    (item) =>
+      isRecord(item) &&
+      (item.index === 0 || (item.index === undefined && data.choices instanceof Array && data.choices.length === 1)),
+  );
+  const choice = matches[0];
+  if (
+    matches.length !== 1 ||
+    !isRecord(choice) ||
+    (choice.finish_reason !== undefined && choice.finish_reason !== "stop")
+  )
     return null;
-  }
-  const choice = data["choices"][0];
-  if (!isRecord(choice) || choice["finish_reason"] === "length" || !isRecord(choice["message"])) {
+  const message = choice.message;
+  if (
+    !isRecord(message) ||
+    message.refusal ||
+    message.tool_calls ||
+    message.function_call ||
+    (message.role !== undefined && message.role !== "assistant")
+  )
     return null;
-  }
-  const content = choice["message"]["content"];
-  return typeof content === "string" && content.trim().length > 0 ? content : null;
+  const content = message.content;
+  return typeof content === "string" && content.trim().length > 0 && content.length <= 20000 ? content : null;
 }
 
 /**
@@ -329,7 +348,9 @@ export async function requestAgentCompletion(
         } else void response.body?.cancel().catch(() => undefined);
         throw new AudioLensError("LLM_UNAVAILABLE", `LLM 请求失败：HTTP ${status}`, { requestId, status });
       }
-      const data: unknown = await interruptible(controller.signal, requestId, () => response.json());
+      const data: unknown = await interruptible(controller.signal, requestId, () =>
+        response.body ? readLimitedJson(response, 128 * 1024, controller.signal) : response.json(),
+      );
       if (controller.signal.aborted) throw aborted(requestId);
       const content = extractContent(data);
       if (content === null) {
@@ -365,6 +386,8 @@ export async function requestAgentCompletion(
     await backoff(options, requestId, delayMs);
   }
 }
+
+export { requestAgentStream, type GatewayStreamCompletion } from "./stream-client";
 
 /**
  * 构造遥测记录。

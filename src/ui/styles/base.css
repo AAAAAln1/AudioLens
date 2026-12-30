@@ -70,8 +70,8 @@ a {
 }
 
 ::selection {
-  background: var(--color-accent-soft);
-  color: var(--color-text);
+  background: var(--color-selection-bg);
+  color: var(--color-selection-fg);
 }
 
 * {

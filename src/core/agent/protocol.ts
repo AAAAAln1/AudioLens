@@ -5,11 +5,12 @@
  * 权限模式由宿主与用户设置决定，模型无法通过输出改变权限。
  */
 import { AGENT_CONFIG_LIMITS } from "../llm/limits";
+import { hasDuplicateKeys } from "./stream-json";
 import type { AgentConstraint, AgentGoalSpec, AgentGoalType } from "./types";
 import { getTool, TOOL_NAMES } from "./tools";
 
-/** 计划模式。 */
-export type AgentPlanMode = "direct" | "suggest" | "confirm";
+/** 计划模式。`tools` 为 vNext 工具协议，其余为旧协议兼容模式。 */
+export type AgentPlanMode = "direct" | "suggest" | "confirm" | "tools";
 
 /** 协议步骤。 */
 export interface AgentProtocolStep {
@@ -39,11 +40,11 @@ export interface AgentProtocolGoal {
   readonly measurable: boolean;
 }
 
-/** 协议响应。 */
+/** 协议响应。纯工具回合允许 `reply` 为空字符串。 */
 export interface AgentProtocolResponse {
-  /** 面向用户的说明。 */
+  /** 面向用户的说明；`tools` 模式纯工具批次可为空。 */
   readonly reply: string;
-  /** 可度量目标。 */
+  /** 可度量目标（仅旧协议使用；`tools` 模式可缺省）。 */
   readonly goal: AgentProtocolGoal | null;
   /** 执行计划。 */
   readonly plan: { readonly mode: AgentPlanMode; readonly steps: readonly AgentProtocolStep[] } | null;
@@ -70,7 +71,13 @@ const CONSTRAINTS: readonly AgentConstraint[] = [
 const TOP_LEVEL_KEYS = ["reply", "goal", "plan"];
 
 /** 允许的计划模式。 */
-const PLAN_MODES: readonly AgentPlanMode[] = ["direct", "suggest", "confirm"];
+export const PLAN_MODES: readonly AgentPlanMode[] = ["direct", "suggest", "confirm", "tools"];
+
+/** 工具名语法（本地目录按会话和权限判断是否可用，协议层不写死具体工具）。 */
+const TOOL_NAME_PATTERN = /^[a-z][a-z0-9_]{0,47}$/;
+
+/** `tools` 模式步骤允许的字段，禁止混写旧格式的 reason/requiresApproval。 */
+const TOOLS_STEP_KEYS: readonly string[] = ["stepId", "tool", "args"];
 
 /** 单次计划最大步骤数。 */
 export const MAX_PLAN_STEPS = AGENT_CONFIG_LIMITS.maxToolCalls.max;
@@ -121,20 +128,25 @@ export function extractJsonObject(
   const trimmed = content.trim();
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
   const candidate = fenced?.[1]?.trim() ?? trimmed;
-  try {
-    return { ok: true, value: JSON.parse(candidate) };
-  } catch {
-    const start = candidate.indexOf("{");
-    const end = candidate.lastIndexOf("}");
-    if (start >= 0 && end > start) {
-      try {
-        return { ok: true, value: JSON.parse(candidate.slice(start, end + 1)) };
-      } catch {
-        return { ok: false, error: "JSON 解析失败" };
-      }
+  const accept = (
+    text: string,
+  ): { readonly ok: true; readonly value: unknown } | { readonly ok: false; readonly error: string } => {
+    if (hasDuplicateKeys(text)) return { ok: false, error: "JSON 含重复键" };
+    try {
+      return { ok: true, value: JSON.parse(text) };
+    } catch {
+      return { ok: false, error: "JSON 解析失败" };
     }
-    return { ok: false, error: "JSON 解析失败" };
+  };
+  const direct = accept(candidate);
+  if (direct.ok) return direct;
+  if (direct.error === "JSON 含重复键") return direct;
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    return accept(candidate.slice(start, end + 1));
   }
+  return { ok: false, error: "JSON 解析失败" };
 }
 
 /**
@@ -158,9 +170,45 @@ export function parseAgentProtocol(content: string): AgentProtocolParseResult {
       errors.push(`不允许的顶层字段：${key}`);
     }
   }
-  const reply = payload["reply"];
-  if (typeof reply !== "string" || reply.trim().length === 0 || reply.length > 4000) {
+
+  // 1. 先确定计划模式：tools 模式与旧格式（direct/suggest/confirm）不混写。
+  const rawPlan = payload["plan"];
+  let mode: AgentPlanMode | null = null;
+  if (rawPlan !== undefined && rawPlan !== null) {
+    if (!isRecord(rawPlan)) {
+      errors.push("plan 必须为对象");
+    } else {
+      for (const key of Object.keys(rawPlan)) {
+        if (!["mode", "steps"].includes(key)) {
+          errors.push(`plan 不允许的字段：${key}`);
+        }
+      }
+      const rawMode = rawPlan["mode"];
+      if (typeof rawMode !== "string" || !(PLAN_MODES as readonly string[]).includes(rawMode)) {
+        errors.push(`plan.mode 非法：${String(rawMode)}`);
+      } else {
+        mode = rawMode as AgentPlanMode;
+      }
+    }
+  }
+  const toolsMode = mode === "tools";
+
+  // 2. reply：tools 模式携带批次时可省略；其它情况必须为 1–4000 字符。
+  const rawReply = payload["reply"];
+  const hasPlanPayload = rawPlan !== undefined && rawPlan !== null;
+  let replyText = "";
+  if (rawReply === undefined && toolsMode && hasPlanPayload) {
+    replyText = "";
+  } else if (typeof rawReply !== "string") {
     errors.push("reply 必须为 1–4000 字符的字符串");
+  } else if (rawReply.length > 4000) {
+    errors.push("reply 必须为 1–4000 字符的字符串");
+  } else if (toolsMode && hasPlanPayload) {
+    replyText = rawReply.trim();
+  } else if (rawReply.trim().length === 0) {
+    errors.push("reply 必须为 1–4000 字符的字符串");
+  } else {
+    replyText = rawReply.trim();
   }
 
   let goal: AgentProtocolGoal | null = null;
@@ -214,87 +262,94 @@ export function parseAgentProtocol(content: string): AgentProtocolParseResult {
   }
 
   let plan: AgentProtocolResponse["plan"] = null;
-  const rawPlan = payload["plan"];
-  if (rawPlan !== undefined && rawPlan !== null) {
-    if (!isRecord(rawPlan)) {
-      errors.push("plan 必须为对象");
-    } else {
-      for (const key of Object.keys(rawPlan)) {
-        if (!["mode", "steps"].includes(key)) {
-          errors.push(`plan 不允许的字段：${key}`);
-        }
+  if (rawPlan !== undefined && rawPlan !== null && isRecord(rawPlan)) {
+    const stepsRaw = rawPlan["steps"];
+    if (!Array.isArray(stepsRaw) || stepsRaw.length === 0) {
+      errors.push("plan.steps 必须为非空数组");
+    } else if (stepsRaw.length > MAX_PLAN_STEPS) {
+      return { ok: false, errors: [...errors, `plan.steps 超过上限 ${MAX_PLAN_STEPS}`] };
+    }
+    const steps: AgentProtocolStep[] = [];
+    const stepIds = new Set<string>();
+    for (const [index, rawStep] of (Array.isArray(stepsRaw) ? stepsRaw : []).entries()) {
+      if (!isRecord(rawStep)) {
+        errors.push(`plan.steps[${index}] 必须为对象`);
+        continue;
       }
-      const mode = rawPlan["mode"];
-      if (typeof mode !== "string" || !(PLAN_MODES as readonly string[]).includes(mode)) {
-        errors.push(`plan.mode 非法：${String(mode)}`);
-      }
-      const stepsRaw = rawPlan["steps"];
-      if (!Array.isArray(stepsRaw) || stepsRaw.length === 0) {
-        errors.push("plan.steps 必须为非空数组");
-      } else if (stepsRaw.length > MAX_PLAN_STEPS) {
-        return { ok: false, errors: [...errors, `plan.steps 超过上限 ${MAX_PLAN_STEPS}`] };
-      }
-      const steps: AgentProtocolStep[] = [];
-      const stepIds = new Set<string>();
-      for (const [index, rawStep] of (Array.isArray(stepsRaw) ? stepsRaw : []).entries()) {
-        if (!isRecord(rawStep)) {
-          errors.push(`plan.steps[${index}] 必须为对象`);
-          continue;
-        }
-        const tool = rawStep["tool"];
-        if (typeof tool !== "string" || !TOOL_NAMES.includes(tool)) {
-          errors.push(`plan.steps[${index}].tool 不在白名单：${String(tool)}`);
-          continue;
-        }
-        const args = rawStep["args"];
-        if (!isRecord(args)) {
-          errors.push(`plan.steps[${index}].args 必须为对象`);
-          continue;
-        }
-        const reason = rawStep["reason"];
-        if (typeof reason !== "string" || reason.trim().length === 0) {
-          errors.push(`plan.steps[${index}].reason 必须为非空字符串`);
-        }
-        const requiresApproval = rawStep["requiresApproval"] === true;
-        const definition = getTool(tool);
-        if (definition?.requiresApproval === true && !requiresApproval) {
-          errors.push(`破坏性工具 ${tool} 必须 requiresApproval=true`);
-        }
-        // 补齐缺省 ID 后再查重，避免与模型指定的 ID 冲突。
-        const rawId = rawStep["stepId"];
-        const stepId = (typeof rawId === "string" && rawId.trim()) || `step-${index + 1}`;
-        if (stepIds.has(stepId)) {
-          errors.push(`plan.steps[${index}].stepId 重复：${stepId}`);
-        }
-        stepIds.add(stepId);
-        steps.push({
-          stepId,
-          tool,
-          args,
-          reason: typeof reason === "string" ? reason : "",
-          requiresApproval,
-        });
-      }
-      if (typeof mode === "string" && (PLAN_MODES as readonly string[]).includes(mode)) {
-        if (mode === "direct") {
-          for (const step of steps) {
-            if (getTool(step.tool)?.requiresApproval === true) {
-              errors.push(`direct 计划不允许破坏性工具：${step.tool}`);
-            }
-          }
-          if (!goal || !goal.measurable) {
-            errors.push("direct 计划必须带可度量 goal");
+      const tool = rawStep["tool"];
+      if (toolsMode) {
+        for (const key of Object.keys(rawStep)) {
+          if (!TOOLS_STEP_KEYS.includes(key)) {
+            errors.push(`tools 模式步骤只允许 tool、args、stepId，发现字段：${key}`);
           }
         }
-        plan = { mode: mode as AgentPlanMode, steps };
+        if (typeof tool !== "string" || !TOOL_NAME_PATTERN.test(tool)) {
+          errors.push(`plan.steps[${index}].tool 名称非法：${String(tool)}`);
+          continue;
+        }
+      } else if (typeof tool !== "string" || !TOOL_NAMES.includes(tool)) {
+        errors.push(`plan.steps[${index}].tool 不在白名单：${String(tool)}`);
+        continue;
       }
+      const args = rawStep["args"];
+      if (!isRecord(args)) {
+        errors.push(`plan.steps[${index}].args 必须为对象`);
+        continue;
+      }
+      // 补齐缺省 ID 后再查重，避免与模型指定的 ID 冲突。
+      const rawId = rawStep["stepId"];
+      if (rawId !== undefined && (typeof rawId !== "string" || rawId.trim().length === 0)) {
+        errors.push(`plan.steps[${index}].stepId 必须为非空字符串`);
+        continue;
+      }
+      const stepId = (typeof rawId === "string" && rawId.trim()) || `step-${index + 1}`;
+      if (stepIds.has(stepId)) {
+        errors.push(`plan.steps[${index}].stepId 重复：${stepId}`);
+      }
+      stepIds.add(stepId);
+      if (toolsMode) {
+        if (rawStep["reason"] !== undefined || rawStep["requiresApproval"] !== undefined) {
+          errors.push(`plan.steps[${index}] 混写了旧协议字段`);
+        }
+        steps.push({ stepId, tool: tool as string, args, reason: "", requiresApproval: false });
+        continue;
+      }
+      const reason = rawStep["reason"];
+      if (typeof reason !== "string" || reason.trim().length === 0) {
+        errors.push(`plan.steps[${index}].reason 必须为非空字符串`);
+      }
+      const requiresApproval = rawStep["requiresApproval"] === true;
+      const definition = getTool(tool as string);
+      if (definition?.requiresApproval === true && !requiresApproval) {
+        errors.push(`破坏性工具 ${String(tool)} 必须 requiresApproval=true`);
+      }
+      steps.push({
+        stepId,
+        tool: tool as string,
+        args,
+        reason: typeof reason === "string" ? reason : "",
+        requiresApproval,
+      });
+    }
+    if (mode === "direct") {
+      for (const step of steps) {
+        if (getTool(step.tool)?.requiresApproval === true) {
+          errors.push(`direct 计划不允许破坏性工具：${step.tool}`);
+        }
+      }
+      if (!goal || !goal.measurable) {
+        errors.push("direct 计划必须带可度量 goal");
+      }
+    }
+    if (mode) {
+      plan = { mode, steps };
     }
   }
 
   if (errors.length > 0) {
     return { ok: false, errors };
   }
-  return { ok: true, value: { reply: typeof reply === "string" ? reply.trim() : "", goal, plan } };
+  return { ok: true, value: { reply: replyText, goal, plan } };
 }
 
 /**

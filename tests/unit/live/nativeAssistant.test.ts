@@ -1,4 +1,4 @@
-// @vitest-environment jsdom
+﻿// @vitest-environment jsdom
 import { enableAutoUnmount, mount } from "@vue/test-utils";
 import { nextTick } from "vue";
 import { afterEach, expect, it, vi } from "vitest";
@@ -88,11 +88,11 @@ it("复用 AgentChat，按回执保留人声，减半只算增量，逐次撤销
   expect(commands).toEqual([{ speech: 6 }]);
   expect(ui.text()).toContain("等待本机");
   await ack(5);
-  await click("保留");
+  await click("保留当前");
   await ask("再轻一半。");
   await click("试听");
   await ack(3.5);
-  await click("保留");
+  await click("保留当前");
   await ask("撤销刚才那步。");
   await ack(5);
   await ask("撤销");
@@ -109,7 +109,7 @@ it("还原未保留试听时保留前一步历史，不把回执前的请求当�
   await ask("人声更清晰");
   await click("试听");
   await ack(6);
-  await click("保留");
+  await click("保留当前");
   await ask("减半");
   await click("试听");
   await ack(4);
@@ -133,7 +133,7 @@ it.each(["换输出", "手调", "急停", "授权撤回", "待处理命令", "�
   if (change === "授权撤回") caps.value = {};
   if (change === "待处理命令") pending.value = "external";
   await nextTick();
-  expect(ui.findAll("button").some((button) => ["还原", "保留"].includes(button.text()))).toBe(false);
+  expect(ui.findAll("button").some((button) => ["还原", "保留当前"].includes(button.text()))).toBe(false);
   await ask("还原");
   expect(commands).toHaveLength(1);
 });
@@ -170,7 +170,7 @@ it("连续减半从原始人声增量计算，手动改动后不能撤销", asyn
     await click("试听");
     expect(commands.at(-1)).toEqual({ speech: value });
     await ack(value);
-    await click("保留");
+    await click("保留当前");
   }
   const s = snapshot.value!;
   snapshot.value = { ...s, revision: s.revision + 1, params: { ...s.params, speech: -2 } };

@@ -107,7 +107,10 @@ test("evidence: 生成 4 张附加截图（暗色控制台 / 专业模式 / Agen
   await page.getByRole("switch", { name: "执行前确认" }).click();
   await page.locator("#agent-input").fill("让声音更清楚一点");
   await page.getByRole("button", { name: "发送", exact: true }).click();
-  await expect(page.getByTestId("agent-pending")).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId("agent-select-1")).toBeVisible({ timeout: 30000 });
+  await page.getByTestId("agent-select-1").click();
+  await expect(page.getByTestId("agent-apply-whole")).toBeEnabled();
+  await expect(page.locator('[data-testid^="agent-transaction-"]')).toHaveCount(0);
   await page.screenshot({ path: path.join(outputDir, extraNames[2] ?? ""), animations: "disabled" });
 
   for (const name of extraNames) {

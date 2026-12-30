@@ -109,7 +109,7 @@ describe("控制台骨架", () => {
       .findAll("button[role='menuitem']")
       .find((entry) => entry.text().trim() === "折叠 Agent 栏");
     await collapseAgent?.trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.find(".agent-zone").exists());
     expect(wrapper.find(".agent-zone").exists()).toBe(true);
     expect(wrapper.find('[aria-label="Agent 栏"]').exists()).toBe(true);
     wrapper.unmount();
@@ -135,7 +135,7 @@ describe("控制台骨架", () => {
     expect(wrapper.find("#console-transport").exists()).toBe(true);
     expect(wrapper.find(".console__right").isVisible()).toBe(false);
     await wrapper.get('[data-testid="agent-toggle"]').trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.find(".agent-zone").exists());
     expect(wrapper.find(".console__right").isVisible()).toBe(true);
     const labels = wrapper.findAll('[role="separator"]').map((entry) => entry.attributes("aria-label"));
     expect(labels).toEqual(
@@ -153,7 +153,7 @@ describe("控制台骨架", () => {
     const wrapper = mount(App, { attachTo: document.body });
     window.dispatchEvent(new Event("resize"));
     await wrapper.get('[data-testid="open-studio"]').trigger("click");
-    await flushPromises();
+    await waitFor(() => wrapper.find(".agent-zone").exists());
 
     expect(wrapper.findAll(".agent-zone")).toHaveLength(1);
     expect(wrapper.findAll('[aria-label="Agent 栏"]')).toHaveLength(1);

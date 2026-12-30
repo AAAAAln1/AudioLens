@@ -24,16 +24,18 @@ import { useNativeConsole } from "./useNativeConsole";
 
 defineProps<{ handoff?: (file: File) => Promise<void> }>();
 const emit = defineEmits<{ web: []; back: [] }>();
-const {
-  root, panel, gui, webPreview, native, desk, railW, agentW, beginDeskDrag, resetDesk, nudgeDesk,
-  agentHidden, agentSession, showAssistant, assistantPort, startTuning, setupPlayback, choose, leave,
-  locked, offline, connected, lost, status, challenge, confirmed, importing, message, restored, disconnect,
-  sources, loading, loadSources, activeOutput, devices, managed, stopBlocked, verifyReturn, savedTake,
-  authorize, start, stopAudio, stopLabel, stopping, close, refresh, emergency, emergencyLabel, muting,
-  web, webPlaying, webTime, webDuration, webSourceName, media, mediaPending, mediaError,
-  recording, record, recordPending, recordError, clearing, apoError, clearApoMute, audition,
-  s, caps, gesture, quick, diagnostics, levels, editable, edit, pending, appliedFrame, lastReceipt,
-} = useNativeConsole(emit);
+const consoleState = useNativeConsole(emit);
+const { root, panel, gui, webPreview, native, desk, railW, agentW, beginDeskDrag, resetDesk, nudgeDesk } = consoleState;
+const { agentHidden, agentSession, showAssistant, assistantPort, flushTuning } = consoleState;
+const { presetSnapshot, beforeManual, baseline, uncertain, restored } = consoleState;
+const { startTuning, setupPlayback, choose, leave, locked, offline, connected, lost } = consoleState;
+const { status, challenge, confirmed, importing, message, disconnect } = consoleState;
+const { sources, loading, loadSources, activeOutput, devices, managed, stopBlocked, verifyReturn } = consoleState;
+const { savedTake, authorize, start, stopAudio, stopLabel, stopping, close, refresh } = consoleState;
+const { emergency, emergencyLabel, muting, web, webPlaying, webTime, webDuration, webSourceName } = consoleState;
+const { media, mediaPending, mediaError, recording, record, recordPending, recordError } = consoleState;
+const { clearing, apoError, clearApoMute, audition, s, caps, gesture, quick, diagnostics, levels } = consoleState;
+const { editable, edit, pending, appliedFrame, lastReceipt } = consoleState;
 </script>
 <template>
   <main ref="root" class="lv" :class="{ 'lv--desk': desk }" tabindex="-1" data-testid="native-console" @keydown.stop>
@@ -95,7 +97,9 @@ const {
         <template v-else>
           <p class="lv-hero__promise">{{ ui.promise }}</p>
           <div class="lv-launch lv-launch--ready">
-            <a class="lv-key lv-key--play" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />{{ ui.tryTuning }}</a>
+            <a class="lv-key lv-key--play" href="#stage-tuning" @click="startTuning"
+              ><PixelIcon name="play" />{{ ui.tryTuning }}</a
+            >
           </div>
         </template>
         <div v-if="gui && offline" class="lv-launch">
@@ -175,7 +179,9 @@ const {
             <p v-else-if="!message" role="status">{{ l.webPreviewLoading }}</p>
             <template v-else>
               <p role="alert">{{ message }}</p>
-              <button class="lv-key" data-testid="web-preview-retry" @click="authorize()">{{ l.webPreviewRetry }}</button>
+              <button class="lv-key" data-testid="web-preview-retry" @click="authorize()">
+                {{ l.webPreviewRetry }}
+              </button>
             </template>
             <p v-if="s && message" role="alert">{{ message }}</p>
             <p v-if="s?.emergency" role="status">{{ l.webPreviewMuted }}</p>
@@ -326,7 +332,9 @@ const {
             <header class="lv-stage__head">
               <span class="lv-stage__no" aria-hidden="true">01</span>
               <div class="lv-stage__title">
-                <h2>{{ ui.stage }} <small>{{ ui.drag }}</small></h2>
+                <h2>
+                  {{ ui.stage }} <small>{{ ui.drag }}</small>
+                </h2>
               </div>
               <span class="lv-stage__stamp" :class="{ 'is-live': s.state === 'running' && !s.emergency }">
                 {{ s.emergency ? n.muted : s.state === "running" ? n.states.running : n.states[s.state] }}
@@ -393,15 +401,15 @@ const {
               <aside class="lv-arena__side">
                 <NativePresets
                   :key="restored"
-                  :snapshot="s"
+                  :snapshot="presetSnapshot ?? s"
+                  :before-manual="baseline ? beforeManual : undefined"
                   :caps="caps"
-                  :disabled="!editable"
+                  :disabled="!editable || uncertain"
                   @edit="edit"
                 />
                 <NativeRecording
                   v-if="
-                    gui &&
-                    (s.canRecord || s.recording !== 'off' || s.recordingInfo || recordPending || recordError)
+                    gui && (s.canRecord || s.recording !== 'off' || s.recordingInfo || recordPending || recordError)
                   "
                   id="stage-rec"
                   :snapshot="s"
@@ -432,7 +440,8 @@ const {
               :key="agentSession"
               :panel="desk"
               :port="assistantPort"
-              :output="s.outputSuppressed ? ui.suppressed : ''"
+              :flush-tuning="flushTuning"
+              :output="s.outputSuppressed ? ui.suppressed : activeOutput"
               :levels="levels"
               @reset="agentSession++"
               @collapse="showAssistant(false)"
@@ -464,7 +473,9 @@ const {
           <strong>{{ ui.footer }}</strong>
           <span>{{ ui.original }}</span>
         </p>
-        <a class="lv-key lv-key--play lv-footer__go" href="#stage-tuning" @click="startTuning"><PixelIcon name="play" />{{ ui.tryTuning }}</a>
+        <a class="lv-key lv-key--play lv-footer__go" href="#stage-tuning" @click="startTuning"
+          ><PixelIcon name="play" />{{ ui.tryTuning }}</a
+        >
       </footer>
     </div>
   </main>

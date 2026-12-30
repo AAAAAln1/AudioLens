@@ -4,13 +4,21 @@
  *
  * 按消息序号定位参数结果。
  */
-import type { AgentMessage } from "../../../core/agent/types";
+import { computed } from "vue";
+import type { AgentMessage, AgentStage } from "../../../core/agent/types";
 import { t } from "../../i18n/zh-CN";
+import AgentStageBar, { type ChatProgress } from "./AgentStageBar.vue";
 
 const props = defineProps<{
   /** 消息列表。 */
   messages: readonly AgentMessage[];
+  stage: AgentStage;
+  busy: boolean;
+  progress?: ChatProgress | null;
 }>();
+const latestAgentIndex = computed(() =>
+  props.messages.reduce((latest, message, index) => (message.role === "agent" ? index : latest), -1),
+);
 </script>
 
 <template>
@@ -23,6 +31,12 @@ const props = defineProps<{
         >
           {{ t(message.role === "user" ? "agent.you" : "agent.title") }}
         </strong>
+        <AgentStageBar
+          v-if="message.role === 'agent' && props.busy && index === latestAgentIndex"
+          :stage="props.stage"
+          :busy="props.busy"
+          :progress="props.progress ?? null"
+        />
         <span class="agent-messages__text" dir="auto">{{ message.text }}</span>
       </li>
       <slot name="after" :message="message" />

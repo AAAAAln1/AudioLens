@@ -34,6 +34,9 @@ export class LiveSession implements AudioEngine {
   private pending: Input | null = null;
   private loading: symbol | null = null;
   private writing = false;
+  get transactionPending() {
+    return this.writing || !!this.pending || !!this.loading;
+  }
   private values = Array.from({ length: 4 }, defaults);
   readonly sessionId = crypto.randomUUID();
   sources: (Input | null)[] = [null, null, null, null];

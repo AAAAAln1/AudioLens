@@ -33,11 +33,14 @@ function submit(text: string) {
   help.value = false;
   emit("intent", text);
 }
-watch(() => props.activity, async () => {
-  help.value = false;
-  await nextTick();
-  if (scroll.value) scroll.value.scrollTop = scroll.value.scrollHeight;
-});
+watch(
+  () => props.activity,
+  async () => {
+    help.value = false;
+    await nextTick();
+    if (scroll.value) scroll.value.scrollTop = scroll.value.scrollHeight;
+  },
+);
 </script>
 
 <template>
@@ -45,6 +48,7 @@ watch(() => props.activity, async () => {
     <AgentChat
       :offline-target="target"
       :offline-busy="busy"
+      :offline-activity="activity"
       :offline-disabled="!!disabled"
       :agent-input-height="inputHeight"
       :offline-badge="badge"
@@ -58,9 +62,9 @@ watch(() => props.activity, async () => {
       @collapse="emit('collapse')"
     >
       <template #default="{ input, fillInput }">
-        <div class="agent-zone__controls"><slot name="controls" /></div>
+        <div class="agent-zone__controls"><slot name="controls" :input="input" :fill-input="fillInput" /></div>
         <div ref="scroll" class="agent-zone__scroll" role="region" :aria-label="copy.label" tabindex="0">
-          <slot />
+          <slot :input="input" />
         </div>
         <div v-show="help" class="live-dock__help" @click="help = false">
           <button type="button" :aria-label="copy.closeHelp" @click="help = false">×</button>
@@ -77,7 +81,10 @@ watch(() => props.activity, async () => {
             :title="key.text"
             :aria-pressed="input === key.text"
             :disabled="busy"
-            @click="help = false; fillInput(key.text)"
+            @click="
+              help = false;
+              fillInput(key.text);
+            "
           >
             <PixelIcon :name="key.icon" />{{ key.label }}
           </AppButton>
@@ -89,7 +96,12 @@ watch(() => props.activity, async () => {
       <template #privacy>{{ privacy }}</template>
     </AgentChat>
     <Teleport to="body">
-      <SettingsDialog :open="settings !== undefined" :start="settings ?? ''" theme="dark" @close="settings = undefined" />
+      <SettingsDialog
+        :open="settings !== undefined"
+        :start="settings ?? ''"
+        theme="dark"
+        @close="settings = undefined"
+      />
     </Teleport>
   </div>
 </template>

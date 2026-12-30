@@ -10,6 +10,7 @@ import type { DiagnosisReport } from "../../../src/core/diagnose/types";
 import type { ParamState } from "../../../src/core/params/types";
 import type { ProcessResult } from "../../../src/core/process/types";
 import { measurementFixture } from "./measurement-fixture";
+import { studioFixture } from "./agent-ui-fixture";
 
 const DIAGNOSIS: DiagnosisReport = {
   schemaVersion: 1,
@@ -63,17 +64,17 @@ function mountChat(
 ) {
   const applyParams = vi.fn(options.applyParams ?? (async () => processResult()));
   const restoreParams = vi.fn(options.restoreParams ?? (() => undefined));
+  const studio = studioFixture();
   const wrapper = mount(AgentChat, {
     props: {
       diagnosis: DIAGNOSIS,
-      measurement: measurementFixture(),
-      params: createDefaultState(),
+      ...studio.props,
       applyParams,
       restoreParams,
       getResultFingerprint: () => "fixture-fingerprint",
     },
   });
-  return { wrapper, applyParams, restoreParams };
+  return { wrapper, applyParams, restoreParams, ...studio };
 }
 
 describe("Agent UI", () => {
@@ -112,25 +113,39 @@ describe("Agent UI", () => {
     wrapper.unmount();
   });
 
-  it("直接执行可逆参数、展示事务并支持撤销", async () => {
-    const { wrapper, applyParams, restoreParams } = mountChat();
+  it("自动模式只准备试听，显式提交一次并通过同一事务撤销", async () => {
+    const { wrapper, applyParams, restoreParams, process, commitChosen, undoCommitted, props } = mountChat();
     await wrapper.find("#agent-input").setValue("让声音更清晰一点，别太刺耳");
     await buttonByText(wrapper, "发送")?.trigger("click");
     await flushPromises();
-    expect(applyParams).toHaveBeenCalled();
+    expect(process).toHaveBeenCalled();
+    expect(applyParams).not.toHaveBeenCalled();
+    expect(props.params).toEqual(createDefaultState());
+    expect(wrapper.find(".agent-txn").exists()).toBe(false);
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    expect(wrapper.text()).toContain("仍未改全曲");
+    expect(commitChosen).not.toHaveBeenCalled();
+    const apply = wrapper.get('[data-testid="agent-apply-whole"]');
+    await Promise.all([apply.trigger("click"), apply.trigger("click")]);
+    await flushPromises();
+    expect(commitChosen).toHaveBeenCalledTimes(1);
+    expect(commitChosen.mock.calls[0]?.[0].params).not.toEqual(props.params);
     expect(wrapper.find('[data-testid^="agent-transaction-"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("第 1 轮");
     const undo = buttonByText(wrapper, "撤销本次修改");
     expect(undo).toBeDefined();
     await undo?.trigger("click");
     await flushPromises();
-    expect(restoreParams).toHaveBeenCalled();
-    expect(wrapper.text()).toContain("已撤销本次修改");
+    expect(restoreParams).not.toHaveBeenCalled();
+    expect(undoCommitted).toHaveBeenCalledTimes(1);
+    expect(undoCommitted).toHaveBeenCalledWith("txn-1");
+    expect(wrapper.text()).toContain("已撤销本次全曲修改");
+    expect(wrapper.find('[data-testid="agent-apply-whole"]').exists()).toBe(false);
     wrapper.unmount();
   });
 
   it("执行前确认模式不自动执行，确认后才应用", async () => {
-    const { wrapper, applyParams } = mountChat();
+    const { wrapper, applyParams, commitChosen, undoCommitted } = mountChat();
     const modeSwitch = wrapper.get('[role="switch"][aria-label="执行前确认"]');
     await modeSwitch.trigger("click");
     expect(modeSwitch.attributes("aria-checked")).toBe("true");
@@ -138,12 +153,48 @@ describe("Agent UI", () => {
     await buttonByText(wrapper, "发送")?.trigger("click");
     await flushPromises();
     expect(applyParams).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain("等待你确认");
-    expect(wrapper.find('[data-testid="agent-pending"]').exists()).toBe(true);
-    await buttonByText(wrapper, "确认应用")?.trigger("click");
+    expect(wrapper.get('[data-testid="agent-candidate-details"]').attributes("open")).toBeDefined();
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    await wrapper.get('[data-testid="agent-withdraw"]').trigger("click");
+    expect(wrapper.find('[data-testid="agent-apply-whole"]').exists()).toBe(false);
+    expect(undoCommitted).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    expect(commitChosen).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="agent-apply-whole"]').trigger("click");
     await flushPromises();
-    expect(applyParams).toHaveBeenCalled();
+    expect(commitChosen).toHaveBeenCalledTimes(1);
+    expect(applyParams).not.toHaveBeenCalled();
     wrapper.unmount();
+  });
+
+  it("宿主确认只提交当前选中的试听方案，撤回和提交后均清空差异", async () => {
+    const { wrapper, applyParams, commitChosen } = mountChat();
+    try {
+      await wrapper.get('[role="switch"][aria-label="执行前确认"]').trigger("click");
+      await wrapper.get("#agent-input").setValue("让声音更清晰一点");
+      await wrapper.get("#agent-input").trigger("keydown.enter");
+      await flushPromises();
+      expect(wrapper.vm.pendingCount).toBe(0);
+      await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+      expect(wrapper.vm.pendingCount).toBe(0);
+      expect(wrapper.findAll(".agent-pending__row").length).toBeGreaterThan(0);
+      await wrapper.get('[data-testid="agent-withdraw"]').trigger("click");
+      expect(wrapper.vm.pendingChanges).toHaveLength(0);
+      await wrapper.vm.applyPending();
+      expect(commitChosen).not.toHaveBeenCalled();
+      await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+      await wrapper.vm.applyPending();
+      await flushPromises();
+      expect(commitChosen).not.toHaveBeenCalled();
+      await wrapper.get('[data-testid="agent-apply-whole"]').trigger("click");
+      await flushPromises();
+      expect(commitChosen).toHaveBeenCalledTimes(1);
+      expect(applyParams).not.toHaveBeenCalled();
+      expect(wrapper.vm.pendingCount).toBe(0);
+      expect(wrapper.get(".agent-txn").exists()).toBe(true);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("缺少目标时追问", async () => {

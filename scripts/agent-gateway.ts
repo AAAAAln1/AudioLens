@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-
+import { readLimitedJson, withAbort } from "../src/core/agent/sse";
+import { checkedContent } from "../src/core/agent/redact";
+import { hasDuplicateKeys } from "../src/core/agent/stream-json";
 import {
   allowsEffort,
   completionUrl,
@@ -9,16 +11,23 @@ import {
   type ModelDraft,
   type ReasoningEffort,
 } from "../src/core/llm/models";
+import { forwardStream, primaryChoice } from "./agent-gateway-stream";
+
 export const OPENCODE_GO_URL = "https://opencode.ai/inference/go/openai/v1";
 const maxBytes = 65536;
 const maxTimeoutMs = 600000;
-
-function fail(res: ServerResponse, status: number, code?: "TRUNCATED") {
+type Message = { role: string; content: string };
+interface CompletionResult {
+  status: number;
+  content: string | null;
+  code?: "TRUNCATED" | "STREAM_UNSUPPORTED";
+}
+function fail(res: ServerResponse, status: number, code?: CompletionResult["code"]) {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   res.end(JSON.stringify({ error: `AGENT_GATEWAY_${status}`, code }));
 }
 
-function validMessages(input: unknown): input is { role: string; content: string }[] {
+export function validMessages(input: unknown): input is Message[] {
   return (
     Array.isArray(input) &&
     input.length >= 2 &&
@@ -33,44 +42,40 @@ function validMessages(input: unknown): input is { role: string; content: string
   );
 }
 
-export async function readProviderJson(response: Response, byteLimit: number) {
-  const reader = response.body?.getReader();
-  if (!reader) return null;
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > byteLimit) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
+export async function readProviderJson(response: Response, byteLimit: number, signal = new AbortController().signal) {
+  try {
+    return await readLimitedJson(response, byteLimit, signal);
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
   }
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-interface CompletionResult {
-  status: number;
-  content: string | null;
-  code?: "TRUNCATED";
-}
-
-async function upstreamStatus(response: Response, signal: AbortSignal) {
+async function upstreamError(response: Response, signal: AbortSignal, stream: boolean): Promise<CompletionResult> {
   const { status } = response;
-  if (status === 400 || status === 422) {
-    // 只识别结构化错误标识，正文和上游错误信息均不回传。
-    try {
-      const error = (await readProviderJson(response, maxBytes))?.error;
-      if (error?.code === "context_length_exceeded" || error?.type === "context_length_exceeded") return 413;
-    } catch {
-      signal.throwIfAborted();
-    }
-  } else {
-    await response.body?.cancel();
-  }
-  return [400, 401, 403, 404, 413, 422, 429].includes(status) ? status : 502;
+  if (status === 400 || status === 422 || (stream && [406, 415, 501].includes(status))) {
+    // 只识别结构化拒绝，绝不按错误文案自动重发。
+    const issue = await readProviderJson(response, maxBytes, signal).catch(() => null);
+    signal.throwIfAborted();
+    const error = issue?.error;
+    const codes = [error?.code, error?.type, issue?.code];
+    if (codes.includes("context_length_exceeded")) return { status: 413, content: null };
+    if (
+      stream &&
+      codes.some(
+        (code) =>
+          typeof code === "string" &&
+          (/^(?:stream(?:ing)?_(?:unsupported|not_supported)|unsupported_stream(?:ing)?)$/i.test(code) ||
+            (error?.param === "stream" &&
+              /^(?:unsupported_parameter|unsupported_value|unknown_parameter|not_supported)$/.test(code))),
+      )
+    )
+      return { status, content: null, code: "STREAM_UNSUPPORTED" };
+  } else void response.body?.cancel().catch(() => undefined);
+  return {
+    status: (stream && status >= 400) || [400, 401, 403, 404, 413, 422, 429].includes(status) ? status : 502,
+    content: null,
+  };
 }
 
 export interface StoredModel {
@@ -78,7 +83,6 @@ export interface StoredModel {
   draft: ModelDraft;
   key: string;
 }
-
 interface Upstream {
   url: string;
   key: string;
@@ -86,7 +90,7 @@ interface Upstream {
   body: Record<string, unknown>;
 }
 
-// 仅对 Go 官方端点的 DeepSeek 模型应用专用思考参数，其他同名模型沿用兼容协议。
+// 仅对 Go 官方端点的 DeepSeek 模型应用专用思考参数。
 export function customTarget({ draft, key }: StoredModel, effort: ReasoningEffort, session?: string): Upstream {
   const url = completionUrl(draft.url, draft.fullUrl);
   const go = isOpenCodeGoTarget(url);
@@ -110,61 +114,94 @@ export function customTarget({ draft, key }: StoredModel, effort: ReasoningEffor
   };
 }
 
+async function exchange(
+  send: typeof fetch,
+  target: Upstream,
+  messages: Message[],
+  signal: AbortSignal,
+  streamRes?: ServerResponse,
+): Promise<CompletionResult | undefined> {
+  const { url, key, session, body } = target;
+  const result = await withAbort(signal, () =>
+    send(url, {
+      method: "POST",
+      redirect: "error",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "AudioLens/1.0",
+        ...(streamRes ? { Accept: "text/event-stream" } : {}),
+        ...(session ? { "x-opencode-session": session } : {}),
+        ...(key ? { Authorization: `Bearer ${key}` } : {}),
+      },
+      body: JSON.stringify({ ...body, messages, ...(streamRes ? { stream: true } : {}) }),
+    }),
+  );
+  signal.throwIfAborted();
+  if (!result.ok) return upstreamError(result, signal, Boolean(streamRes));
+  if (
+    streamRes &&
+    result.body &&
+    result.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() === "text/event-stream"
+  ) {
+    await forwardStream(result.body, streamRes, signal, key);
+    return;
+  }
+  // 上游忽略 stream 时复用本次响应，不增加请求次数。
+  const choice = primaryChoice(await readProviderJson(result, maxBytes * 2, signal));
+  if (choice?.finish_reason === "length") return { status: 422, code: "TRUNCATED", content: null };
+  const message = choice?.message as Record<string, unknown> | undefined;
+  const raw = message?.content;
+  if (
+    (choice?.finish_reason !== undefined && choice.finish_reason !== "stop") ||
+    message?.refusal ||
+    message?.tool_calls ||
+    message?.function_call ||
+    (message?.role !== undefined && message.role !== "assistant") ||
+    typeof raw !== "string" ||
+    (key && raw.includes(key))
+  )
+    return { status: 502, content: null };
+  const content = checkedContent(raw, key, false);
+  return { status: content ? 200 : 502, content };
+}
+
 export async function complete(
   send: typeof fetch,
   target: Upstream,
-  messages: { role: string; content: string }[],
+  messages: Message[],
   signal: AbortSignal,
 ): Promise<CompletionResult> {
-  const { url, key, session, body } = target;
-  const result = await send(url, {
-    method: "POST",
-    redirect: "error",
-    headers: {
-      "Content-Type": "application/json",
-      "User-Agent": "AudioLens/1.0",
-      ...(session ? { "x-opencode-session": session } : {}),
-      ...(key ? { Authorization: `Bearer ${key}` } : {}),
-    },
-    signal,
-    body: JSON.stringify({ ...body, messages }),
-  });
-  if (!result.ok) return { status: await upstreamStatus(result, signal), content: null };
-  const choice = (await readProviderJson(result, maxBytes * 2))?.choices?.[0];
-  if (choice?.finish_reason === "length") return { status: 422, code: "TRUNCATED", content: null };
-  const content = choice?.message?.content;
-  if (typeof content !== "string" || !content.trim() || content.length > 20000 || (key && content.includes(key)))
-    return { status: 502, content: null };
-  return { status: 200, content };
+  return (await exchange(send, target, messages, signal))!;
 }
 
-/** 仅代理本机同源请求，每次按目录 ID 解析最新的模型配置。 */
 export function createAgentGateway(
   origin: string,
   lookup: (id: string) => StoredModel | undefined,
   send: typeof fetch = fetch,
   timeoutMs = 60000,
+  slots = { active: 0 },
 ) {
   if (!Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > maxTimeoutMs) throw new RangeError("timeoutMs");
   const session = randomUUID();
-  let active = 0;
   const handle = async (req: IncomingMessage, res: ServerResponse) => {
     if (req.method !== "POST") return fail(res, 405);
     if (req.headers.origin !== origin || `http://${req.headers.host}` !== origin) return fail(res, 403);
     if (req.headers["content-type"]?.split(";")[0]?.trim() !== "application/json") return fail(res, 415);
-    if (active >= 2) return fail(res, 429);
+    if (slots.active >= 2) return fail(res, 429);
     if (Number(req.headers["content-length"]) > maxBytes) return fail(res, 413);
-    active++;
+    slots.active++;
     const abort = new AbortController();
+    const stop = () => abort.abort();
+    res.once("close", stop);
     let timer = setTimeout(() => {
-      abort.abort();
+      stop();
       if (!req.complete && !res.headersSent && !res.destroyed) {
         res.setHeader("Connection", "close");
         res.once("finish", () => req.destroy());
         fail(res, 408);
       }
     }, timeoutMs);
-    res.on("close", () => abort.abort());
     let upstream = false;
     try {
       const chunks: Buffer[] = [];
@@ -174,41 +211,61 @@ export function createAgentGateway(
         if (size > maxBytes) return fail(res, 413);
         chunks.push(chunk);
       }
-      const payload = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+      const raw = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks));
+      const payload = JSON.parse(raw);
       const selected = payload?.model;
-      if (typeof selected !== "string" || !isCustomModel(selected)) return fail(res, 400);
+      if (!isCustomModel(selected) || hasDuplicateKeys(raw)) return fail(res, 400);
       const custom = lookup(selected);
       if (!custom || custom.id !== selected) return fail(res, 400);
-      const effort = payload.reasoningEffort === undefined ? custom.draft.effort : payload.reasoningEffort;
-      const requested = payload.timeoutMs;
+      const {
+        timeoutMs: requested,
+        reasoningEffort: effort = custom.draft.effort,
+        stream = false,
+        messages: input,
+      } = payload;
       if (requested !== undefined && (!Number.isInteger(requested) || requested < 1000 || requested > maxTimeoutMs))
         return fail(res, 400);
-      if (!allowsEffort(custom.draft, effort) || !validMessages(payload?.messages)) return fail(res, 400);
-      const messages = payload.messages.map(({ role, content }: { role: string; content: string }) => ({
-        role,
-        content,
-      }));
-      if (abort.signal.aborted) return;
+      if (typeof stream !== "boolean" || !allowsEffort(custom.draft, effort) || !validMessages(input))
+        return fail(res, 400);
+      const messages = input.map(({ role, content }) => ({ role, content }));
       if (
         messages.some(
-          ({ content }: { content: string }) =>
-            /oc_sk_[\w-]+|\bsk-[\w-]{12,}/.test(content) || (custom.key && content.includes(custom.key)),
+          ({ content }) =>
+            /oc_sk_[\w-]+|\bsk-[\w-]{6,}|Bearer\s+\S+|(?:api[_-]?key|token)["']?\s*[:=]\s*\S+|data:audio|blob:https?:|[a-z]:\\|\/(?:home|Users|mnt|tmp)\/|["'](?:reasoning_content|deviceName|approvalToken|pcm)["']\s*:/i.test(
+              content,
+            ) ||
+            (custom.key && content.includes(custom.key)),
         )
       )
         return fail(res, 400);
+      // 未声明 Accept 的旧 HTTP 调用保留原整包语义。显式协商不匹配时拒绝。
+      const accept = req.headers.accept;
+      const sse = stream && accept !== undefined;
+      if (sse && !accept.split(",").some((part) => part.split(";")[0]?.trim().toLowerCase() === "text/event-stream"))
+        return fail(res, 406, "STREAM_UNSUPPORTED");
+      if (abort.signal.aborted) return;
       upstream = true;
       clearTimeout(timer);
-      timer = setTimeout(() => abort.abort(), requested ?? timeoutMs);
-      const target = customTarget(custom, effort, session);
-      const { content, status, code } = await complete(send, target, messages, abort.signal);
-      if (!content) return fail(res, status, code);
+      timer = setTimeout(stop, requested ?? timeoutMs);
+      const result = await exchange(
+        send,
+        customTarget(custom, effort, session),
+        messages,
+        abort.signal,
+        sse ? res : undefined,
+      );
+      if (!result || res.destroyed) return;
+      if (!result.content) return fail(res, result.status, result.code);
       res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-      res.end(JSON.stringify({ model: selected, choices: [{ message: { role: "assistant", content } }] }));
+      res.end(
+        JSON.stringify({ model: selected, choices: [{ message: { role: "assistant", content: result.content } }] }),
+      );
     } catch {
       if (!res.destroyed && !res.headersSent) fail(res, abort.signal.aborted ? 504 : upstream ? 502 : 400);
     } finally {
       clearTimeout(timer);
-      active--;
+      res.off("close", stop);
+      slots.active--;
     }
   };
   return { handle };

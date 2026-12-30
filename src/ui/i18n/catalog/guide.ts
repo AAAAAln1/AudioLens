@@ -108,7 +108,7 @@ export const GUIDE_MESSAGES: Record<string, string> = {
   "guide.tour.ab.title": "先对比，再导出",
   "guide.tour.ab.body": "点 A / B 切换原声和处理后，确认好听再下载。",
   "guide.tour.agent.title": "拿不准就问 AI 助手",
-  "guide.tour.agent.body": "自动模式可能直接应用可撤销的调整。开启执行前确认可先看差异。导出仍需单独确认。",
+  "guide.tour.agent.body": "自动模式只准备片段试听。选好方案后，应用到全曲和导出均需单独确认。",
 
   // 术语表
   "glossary.title": "术语表",

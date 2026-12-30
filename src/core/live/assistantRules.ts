@@ -1,4 +1,5 @@
 // 实时调音助手的纯规则：不依赖 Vue、DOM、存储或网络，供离线助手与单元测试复用。
+import { parseLiveNumeric, type LiveNumericParam } from "./liveProposals";
 
 export type ToneDirection = 1 | -1;
 
@@ -9,10 +10,12 @@ export type NativeIntent =
   | { kind: "redo" }
   | { kind: "keep" }
   | { kind: "restore" }
-  | { kind: "audition" }
+  | { kind: "audition"; index?: 1 | 2 }
   | { kind: "half" }
   | { kind: "more" }
   | { kind: "tone"; speech?: ToneDirection; width?: ToneDirection }
+  | { kind: "numeric"; param: LiveNumericParam; mode: "relative" | "absolute"; value: number }
+  | { kind: "comfort" }
   | { kind: "clarify"; text: string }
   | { kind: "forbidden"; text: string }
   | { kind: "unsupported" };
@@ -69,7 +72,8 @@ export function cleanPhrase(text: string) {
   return text
     .normalize("NFKC")
     .trim()
-    .replace(/[\s,，。.!！?？、;；:：]/g, "")
+    .replace(/[\s,，。!！?？、;；:：]/g, "")
+    .replace(/\.(?!\d)|(?<!\d)\./g, "")
     .replace(/^(请|帮我|麻烦|能不能|可以)+/, "")
     .replace(/[吧好吗呢啊]+$/, "");
 }
@@ -84,9 +88,8 @@ const undoPattern =
   /^(撤销|撤回|撤消|退回|回退|取消|还原|退到|回到)(上一步|上次调整|上次改动|刚才那步|刚才一步|刚刚那步|刚才的调整|刚才的改动|刚才的修改|刚才那次调整|最后一次调整|这次调整|上一笔|一步|上一个操作|上次操作|上次|这一步)$|^(撤销|撤回|撤消|退回|回退|上一步)$/;
 
 const redoPattern = /^(重做|再做一次|再应用一次|重来|恢复刚才)$/;
-const keepPattern = /^(保留|确认|就用这个|就这个|就这样|应用|要这个|采用|留下)$/;
-const restorePattern =
-  /^(还原|还原刚才的试听|取消试听|放弃试听|恢复原来的|还原到之前|不要了|放弃|取消|算了)$/;
+const keepPattern = /^(保留|保留当前|确认保留|确认)$/;
+const restorePattern = /^(还原|还原刚才的试听|取消试听|放弃试听|恢复原来的|还原到之前|不要了|放弃|取消|算了)$/;
 const auditionPattern = /^(试听|试听一下|听一下|听听|预览|试一下|试试)$/;
 
 const halfPattern =
@@ -109,16 +112,26 @@ export function parsePresetName(text: string) {
 export function parseNativeIntent(text: string): NativeIntent {
   const input = cleanPhrase(text);
   if (!input) return { kind: "clarify", text: "请描述想调整的听感，例如“歌声靠前一点，低音别动”。" };
-  if (diagnosePattern.test(input)) return { kind: "diagnose" };
+  if (diagnosePattern.test(input) || /没听出|听不出|为什么|为啥|什么原因|问原因/.test(input))
+    return { kind: "diagnose" };
   if (forbiddenPattern.test(input))
     return { kind: "forbidden", text: "助手不能开麦、录音、接管设备、改系统路由或解除紧急静音，也不会调整系统音量。" };
+  if (/(人声|歌声|对白|空间感|宽度)(别动|不变|保持原样|还是原样)/.test(input) && !/\d/.test(input))
+    return { kind: "clarify", text: "已保留你指定的控制，请单独描述需要调整的频段。" };
   if (undoPattern.test(input)) return { kind: "undo" };
   if (redoPattern.test(input)) return { kind: "redo" };
   if (keepPattern.test(input)) return { kind: "keep" };
   if (restorePattern.test(input)) return { kind: "restore" };
+  if (/^(都不喜欢|调前)$/.test(input)) return { kind: "restore" };
+  const auditionChoice = /^试听(?:第)?([12一二])(?:套|版)?$/.exec(input);
+  if (auditionChoice)
+    return { kind: "audition", index: auditionChoice[1] === "2" || auditionChoice[1] === "二" ? 2 : 1 };
   if (auditionPattern.test(input)) return { kind: "audition" };
   if (halfPattern.test(input)) return { kind: "half" };
   if (morePattern.test(input)) return { kind: "more" };
+  const numeric = parseLiveNumeric(input);
+  if (numeric && "error" in numeric) return { kind: "clarify", text: numeric.error };
+  if (numeric) return { kind: "numeric", ...numeric };
   if (saveOnlyPattern.test(input))
     return { kind: "clarify", text: "请告诉我保存名称和适用设备，例如“保存成晚上听歌”。" };
   const saveName = parsePresetName(text);
@@ -140,9 +153,7 @@ export function parseNativeIntent(text: string): NativeIntent {
     );
   const hasWidth = /(空间感|空间|声场|宽度|有点空|太空|空旷|发空|回声|环绕|立体声)/.test(input);
   const widthPositive =
-    /(更宽|宽一点|宽些|宽点|宽阔|打开|展开|放开|拉开|大一点|大些|多一点|多些|增强|立体一点|更立体|更开阔)/.test(
-      input,
-    );
+    /(更宽|宽一点|宽些|宽点|宽阔|打开|展开|放开|拉开|大一点|大些|多一点|多些|增强|立体一点|更立体|更开阔)/.test(input);
   const widthNegative =
     /(收一点|收窄|收小|收紧|收|窄一点|窄些|窄点|小一点|小些|紧一点|紧些|轻一点|轻些|弱一点|淡一点|少一点|少些|压一点|降低|减弱|别太宽|别那么宽|不要太宽|太宽|有点空|太空|空旷|发空|别空)/.test(
       input,
@@ -152,13 +163,15 @@ export function parseNativeIntent(text: string): NativeIntent {
     return { kind: "clarify", text: "请明确想调得更强还是更弱，例如“歌声靠前一点”或“空间感收一点”。" };
   if (hasSpeech && !speechPositive && !speechNegative)
     return { kind: "clarify", text: "你希望歌声更靠前还是更靠后一点？" };
-  if (hasWidth && !widthPositive && !widthNegative)
-    return { kind: "clarify", text: "空间感想更宽还是收一点？" };
+  if (hasWidth && !widthPositive && !widthNegative) return { kind: "clarify", text: "空间感想更宽还是收一点？" };
   if (hasSpeech || hasWidth) {
     const intent: Extract<NativeIntent, { kind: "tone" }> = { kind: "tone" };
     if (hasSpeech) intent.speech = speechPositive ? 1 : -1;
     if (hasWidth) intent.width = widthPositive ? 1 : -1;
     return intent;
+  }
+  if (/耐听|听着舒服|想听.*舒服|舒服一点|柔和一点|不那么刺耳|不刺耳/.test(input)) {
+    return { kind: "comfort" };
   }
   return { kind: "unsupported" };
 }
@@ -218,24 +231,16 @@ export function diagnoseNative(
     );
   if (options.muting || s.emergency)
     add("emergency", "fault", "紧急静音已开启", "确认输出安全后由本机手动解除，助手不会解除紧急静音");
-  else if (params.mute)
-    add("mute", "fault", "当前通道静音已开启", "请在调音台手动关闭静音后复测");
+  else if (params.mute) add("mute", "fault", "当前通道静音已开启", "请在调音台手动关闭静音后复测");
   else add("mute", "ok", "没有通道静音或紧急静音", "");
-  if (s.state !== "running")
-    add("state", "fault", `引擎未运行（${s.state ?? "未知"}）`, "请先在本机手动启动电脑声音");
+  if (s.state !== "running") add("state", "fault", `引擎未运行（${s.state ?? "未知"}）`, "请先在本机手动启动电脑声音");
   else add("state", "ok", "引擎正在运行", "");
   if (params.bypass)
     add("enhance", "fault", "当前是原声，增强已关闭（旁路），调节听不出区别", "请在调音台手动开启增强后再试听");
   else add("enhance", "ok", "增强已开启", "");
   if (s.outputSuppressed || !s.outputId)
     add("output", "fault", "处理结果没有送到输出设备（仅分析或输出被抑制）", "请在调音台手动选择可用的输出设备后复测");
-  else
-    add(
-      "output",
-      "ok",
-      `输出设备已设置${options.output ? `（${options.output}）` : ""}`,
-      "",
-    );
+  else add("output", "ok", `输出设备已设置${options.output ? `（${options.output}）` : ""}`, "");
   if (s.micId) add("mic", "unknown", "当前混入了麦克风，无法确认只是电脑声音", "请在调音台手动移除麦克风混入后复测");
 
   const rows = levels ?? s.levels;
@@ -259,12 +264,7 @@ export function diagnoseNative(
         "请确认播放器正在播放、系统未静音，并核对应用实际输出",
       );
     else if (peak > 0)
-      add(
-        "signal",
-        "ok",
-        `已检测到电脑输入信号（峰值 ${(20 * Math.log10(peak)).toFixed(1)} dBFS）`,
-        "",
-      );
+      add("signal", "ok", `已检测到电脑输入信号（峰值 ${(20 * Math.log10(peak)).toFixed(1)} dBFS）`, "");
     else add("signal", "unknown", "输入读数无法判断信号", "请播放有声内容后复测");
     const output = rows[2]!;
     if (output[0] === 0 && output[1] === 0 && (rmsLeft > 0 || rmsRight > 0) && !params.mute && !s.emergency)

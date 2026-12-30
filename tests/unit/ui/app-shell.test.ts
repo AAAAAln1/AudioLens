@@ -128,17 +128,22 @@ describe("App 三栏工作台", () => {
     await wrapper.get('[role="switch"][aria-label="执行前确认"]').trigger("click");
     await agentInput.setValue("让声音更清楚一点");
     await button(wrapper, "发送")?.trigger("click");
+    await waitFor(() => wrapper.find('[data-testid="agent-select-1"]').exists(), 30000);
+    expect(wrapper.get('[data-testid="agent-candidate-details"]').attributes("open")).toBeDefined();
+    await wrapper.get('[data-testid="agent-select-1"]').trigger("click");
+    expect(wrapper.get('[data-testid="agent-local-diff"]').findAll(".agent-pending__row").length).toBeGreaterThan(0);
+    expect(wrapper.find('[data-testid="agent-pending"]').exists()).toBe(false);
+    await wrapper.get('[data-testid="agent-withdraw"]').trigger("click");
+    await wrapper.get('[data-testid="agent-reject-none"]').trigger("click");
     await flushPromises();
-    expect(wrapper.find('[data-testid="agent-pending"]').exists()).toBe(true);
-    await button(wrapper, "拒绝")?.trigger("click");
-    await flushPromises();
-    expect(wrapper.text()).toContain("已拒绝本次参数调整");
+    expect(wrapper.find(".agent-txn").exists()).toBe(false);
+    expect(wrapper.text()).toContain("本轮挑战不再作为最终方案");
 
     await button(wrapper, "一键复位演示")?.trigger("click");
     await flushPromises();
     document.querySelector<HTMLButtonElement>('[data-testid="session-cancel"]')?.click();
     await flushPromises();
-    expect(wrapper.text()).toContain("已拒绝本次参数调整");
+    expect(wrapper.text()).toContain("本轮挑战不再作为最终方案");
     expect(wrapper.text()).toContain(SAMPLE_LABEL + ".mp4");
     await button(wrapper, "一键复位演示")?.trigger("click");
     await flushPromises();

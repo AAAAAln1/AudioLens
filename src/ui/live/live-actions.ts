@@ -2,15 +2,23 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowReactive, shallowRef,
 import { LiveSession } from "../../app/live/session";
 import { calibrate } from "../../app/live/output";
 import { errorName, type SourceKind } from "../../app/live/sources";
-import { diagnose, propose, LiveApproval } from "../../app/live/assistant";
+import { diagnose } from "../../app/live/assistant";
 import { errors, type Device } from "../../core/live/protocol";
-import { defaults, preset, presetForInput, filters, frequencies, response, type Patch } from "../../core/live/parameters";
+import {
+  defaults,
+  preset,
+  presetForInput,
+  filters,
+  frequencies,
+  response,
+  type Patch,
+} from "../../core/live/parameters";
 import { effectPatch, removeEffectPatch, type EffectId, type EffectLevel } from "../../core/live/webEffects";
 import { isWebPreset, presetDifference, presetGoal } from "../../core/live/webListening";
 import { soundForRate } from "../../core/live/webSoundBook";
 import { WebGesture, type CurveGesture } from "../../app/live/webGesture";
 import { useLiveHandoff } from "./live-handoff";
-import type { AgentApprovalRequest } from "../../app/agent-approval";
+import { useWebAudition } from "./webAudition";
 import type { Take } from "../../core/live/segments";
 import { liveText as l } from "../i18n/catalog/live";
 
@@ -24,12 +32,11 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     mic = ref(""),
     bus = ref(1),
     free = ref<number | null>(null);
-  const path = ref<ReturnType<typeof diagnose>>([]),
-    query = ref(""),
-    approval = shallowRef<AgentApprovalRequest | null>(null),
-    host = new LiveApproval();
+  const path = ref<ReturnType<typeof diagnose>>([]);
   // 手动编辑只改变显示的「自定义」，草稿仍属于上次真正生效的预设和档位。
-  const selections = ref(Array.from({ length: 4 }, () => ({ id: "flat", intensity: 1, custom: false, inputOffset: 0 })));
+  const selections = ref(
+    Array.from({ length: 4 }, () => ({ id: "flat", intensity: 1, custom: false, inputOffset: 0 })),
+  );
   const binding = computed(() => selections.value[session.selected]!);
   const current = computed(() => (binding.value.custom ? "" : binding.value.id));
   const strength = computed(() => binding.value.intensity);
@@ -44,6 +51,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     if (busy.value) throw Error("DEVICE_BUSY");
     busy.value = true;
     try {
+      if (audition.card.value && !(await audition.restore())) throw Error("REVISION_CONFLICT");
       const before = selections.value.slice(),
         beforeBases = bases.map((item) => ({ ...item }));
       const edits = patches.map((p, i) => {
@@ -101,7 +109,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
       await session.undo(forward);
       const scene = sceneSelections.get(change);
       if (scene) {
-        selections.value = scene.choices.map((item) => forward ? { ...item, custom: true, inputOffset: 0 } : item);
+        selections.value = scene.choices.map((item) => (forward ? { ...item, custom: true, inputOffset: 0 } : item));
         const restored = forward ? scene.afterBases : scene.bases;
         for (let i = 0; i < 4; i++) bases[i] = { ...restored[i]! };
         return;
@@ -133,6 +141,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     error.value = "";
     session.error = "";
     try {
+      if (audition.card.value && !(await audition.restore())) return;
       await fn();
     } catch (e) {
       error.value = message(e);
@@ -282,40 +291,24 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
         patch = preset("flat", 1);
       if (Object.keys(patch).every((key) => session.params[key] === patch[key])) {
         bases[ch] = { ...bases[ch]!, ...patch };
-        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, { ...bases[ch]! });
+        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, {
+          ...bases[ch]!,
+        });
         return;
       }
       if (await applyPatch(patch, "还原内置", true, ch))
-        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, { ...bases[ch]! });
+        selectPreset(before, { id: "flat", intensity: 1, custom: false, inputOffset: 0 }, beforeBase, {
+          ...bases[ch]!,
+        });
     });
   }
-  function ask(patch?: Patch) {
-    return act(async () => {
-      approval.value = host.preview(session, patch ?? propose(query.value, session));
-    });
-  }
-  function approve() {
-    return act(async () => {
-      const request = approval.value;
-      approval.value = null;
-      if (!request) return;
-      const ch = session.selected,
-        before = binding.value,
-        beforeBase = { ...bases[ch]! };
-      await host.execute(session, request);
-      const patch = request.args.patch as Patch | undefined;
-      if (patch) {
-        const nextBase = { ...bases[ch]! };
-        for (const key of Object.keys(patch)) nextBase[key] = session.params[key] ?? nextBase[key]!;
-        bases[ch] = nextBase;
-      }
-      selectPreset(before, { ...before, custom: true }, beforeBase, { ...bases[ch]! });
-    });
-  }
-  function reject() {
-    approval.value = null;
-    host.cancel();
-  }
+  const audition = useWebAudition(session, (patch) => {
+    const ch = session.selected,
+      before = binding.value,
+      base = bases[ch]!;
+    bases[ch] = { ...base, ...patch };
+    selectPreset(before, { ...before, custom: true }, base, bases[ch]);
+  });
   function scan() {
     return act(async () => {
       const found = await session.list();
@@ -324,7 +317,11 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     });
   }
   const { track, volumes, volume, invalidateSelection, fileAction, leave } = useLiveHandoff(
-    session, visible, back, act, message,
+    session,
+    visible,
+    back,
+    act,
+    message,
   );
   const tap = computed(() => session.saved?.tracks.find((t) => t.tap === track.value));
   const selectDirectory = (
@@ -356,9 +353,12 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
   }
   function close() {
     invalidateSelection();
-    void session.close().catch((e) => {
-      error.value = message(e);
-    });
+    void audition
+      .restore()
+      .then(() => session.close())
+      .catch((e) => {
+        error.value = message(e);
+      });
   }
   const effectBase = computed(() => bases[session.selected]!);
   const builtinId = computed(() => {
@@ -409,7 +409,10 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
       visible,
       (active) => {
         clearInterval(timer);
-        if (!active) return;
+        if (!active) {
+          void audition.restore();
+          return;
+        }
         timer = window.setInterval(() => {
           now.value = performance.now();
           tick.value++;
@@ -468,11 +471,7 @@ export function useLive(back: (file?: File) => Promise<void>, visible: () => boo
     check: () => {
       path.value = diagnose(session);
     },
-    query,
-    approval,
-    ask,
-    approve,
-    reject,
+    audition,
     track,
     tap,
     takes,

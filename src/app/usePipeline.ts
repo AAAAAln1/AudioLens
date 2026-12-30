@@ -114,6 +114,29 @@ export function usePipeline(deps: PipelineDeps = {}): UsePipelineReturn {
     return wrapped;
   };
 
+  /** 原子发布已确认的 Agent 全曲提交：状态、结果、报告与 identity 一次切换。 */
+  const publishPrepared = (input: import("./runtime-types").PublishPreparedInput): void => {
+    const before = state.value;
+    if (before.stage !== "verifying") {
+      throw new AudioLensError("PIPELINE_INVALID_TRANSITION", "当前阶段不能发布全曲提交");
+    }
+    const change = classifyChange(before.params, input.params);
+    state.value = {
+      ...before,
+      stage: "done",
+      params: cloneParamState(input.params),
+      processResult: input.result,
+      processedAudio: input.processedAudio,
+      verifyReport: input.verifyReport,
+      resultStale: false,
+      error: null,
+      progress: null,
+      transitions: [...before.transitions, { from: "verifying", to: "done", reason: "Agent 全曲提交已发布" }],
+    };
+    identity.commit(change);
+    identity.publish(false);
+  };
+
   const runtime = createPipelineRuntime({
     decodeFile: deps.decodeFile ?? video.decode,
     ...(deps.measure ? { measure: deps.measure } : {}),
@@ -127,6 +150,8 @@ export function usePipeline(deps: PipelineDeps = {}): UsePipelineReturn {
     },
     discard: identity.discard,
     publish: identity.publish,
+    publishPrepared,
+    getOwnership: () => `${identity.sessionId.value}/${identity.paramsRevision.value}/${identity.resultId.value}`,
     moveTo,
     fail,
   });
@@ -220,6 +245,7 @@ export function usePipeline(deps: PipelineDeps = {}): UsePipelineReturn {
     translateIntent,
     cancelTranslation,
     applyParams: runtime.applyParams,
+    prepareCommit: runtime.prepareCommit,
     cancelProcessing: runtime.cancelProcessing,
     reset,
     updateParam,
